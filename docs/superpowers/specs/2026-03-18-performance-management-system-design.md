@@ -36,6 +36,8 @@ Five-tier role model with hierarchical visibility:
 
 Access control: Managers see their direct reports. HR Admin sees everyone. Department Heads see their department. Executives see aggregate data.
 
+Department Head status is derived from `Department.HeadId`, not from Employee.Role. This means a Manager who is also a Department Head gets both permission scopes. The Role flags enum handles other multi-role cases (e.g., an HR Admin who is also a Manager).
+
 ## Architecture
 
 ### Tech Stack
@@ -109,11 +111,14 @@ Both channels call the same Application layer use cases. The Conversation Engine
 - `Title`, `JobLevel`
 - `ManagerId` (FK → Employee, self-referencing)
 - `DepartmentId` (FK → Department)
-- `Role` (enum: Employee, Manager, DepartmentHead, HRAdmin, Executive)
+- `Role` (flags enum: Employee, Manager, HRAdmin, Executive — supports multiple roles)
 - `PhoneNumber` — for WhatsApp channel identification
 - `PreferredChannel` (enum: Web, WhatsApp)
 - `HireDate`
 - `Status` (Active, Inactive)
+- `CreatedAt`, `UpdatedAt` (DateTime)
+
+All entities inherit `CreatedAt` and `UpdatedAt` from a `BaseEntity` class.
 
 **Department**
 - `Id` (Guid, PK)
@@ -132,6 +137,19 @@ Both channels call the same Application layer use cases. The Conversation Engine
 
 Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand. Fields sourced from Sage are read-only in the PMS.
 
+**AuditLog**
+- `Id` (Guid, PK)
+- `EntityType` (string — e.g. "Review", "PIP", "Goal")
+- `EntityId` (Guid)
+- `Action` (enum: Created, Updated, Deleted, StateChanged)
+- `ChangedById` (FK → Employee)
+- `Channel` (enum: Web, WhatsApp, System)
+- `OldValues` (JSON, nullable)
+- `NewValues` (JSON, nullable)
+- `Timestamp` (DateTime)
+
+Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance — PIP data may surface in labor disputes.
+
 ### Goals & OKRs
 
 **Goal**
@@ -140,7 +158,7 @@ Sage is the source of truth. Employee and Department records are synced on a sch
 - `Title`, `Description`
 - `Type` (enum: Individual, Team, Organization)
 - `ParentGoalId` (FK → Goal, nullable — for goal cascading)
-- `Period` (string, e.g. "Q1 2026")
+- `PeriodStart`, `PeriodEnd` (DateTime — structured period for reliable querying)
 - `Status` — state machine: Draft → Active → Completed | Cancelled
 - `DueDate`
 - `Progress` (int, 0-100)
@@ -191,6 +209,28 @@ Each Goal has 1-5 measurable Key Results. Goals can cascade (ParentGoalId) from 
 
 HR Admin configures which perspectives to include per review cycle. The system auto-generates Review records for each employee based on the cycle's perspective configuration.
 
+#### Review Generation
+
+When a ReviewCycle transitions from **Setup → Open**, the system generates Review records:
+
+1. **Scope:** All active employees (filterable by department during Setup)
+2. **Self reviews:** One Review per employee (Type=Self, ReviewerId=EmployeeId)
+3. **Manager reviews:** One Review per employee (Type=Manager, ReviewerId=ManagerId)
+4. **Peer reviews:** Manager nominates 2-3 peers per employee during Setup; HR Admin can override
+5. **Direct report reviews:** Auto-generated for employees who have direct reports (ReviewerId=each direct report)
+
+Peer reviewer nomination is the only step requiring manual input before a cycle can move from Setup to Open.
+
+#### Calibration
+
+When a ReviewCycle transitions from **InProgress → Calibration**:
+
+1. All reviews must be in Submitted status (or HR Admin forces the transition with overdue reviews flagged)
+2. Calibration is a web-only workflow — HR Admin and Department Heads see rating distributions by department/manager
+3. Managers can adjust OverallRating with a required justification comment (captured in AuditLog)
+4. Employees see only the final post-calibration rating when the cycle moves to Closed
+5. HR Admin approves the calibrated ratings to advance the cycle to Closed
+
 ### Continuous Feedback
 
 **Feedback**
@@ -219,11 +259,19 @@ Feedback can be spontaneous or in response to a request. Visibility controls who
 - `Name`, `Description`
 - `Category` (string)
 
+**JobTitle** (lookup entity)
+- `Id` (Guid, PK)
+- `Name` (string — normalized title, e.g. "Senior Engineer")
+- `SageTitle` (string — raw title from Sage, for mapping)
+- `JobLevel` (string, nullable)
+
 **RoleCompetency**
 - `Id` (Guid, PK)
-- `RoleTitle` (string — maps to Employee.Title)
+- `JobTitleId` (FK → JobTitle)
 - `CompetencyId` (FK → Competency)
 - `ExpectedLevel` (int, 1-5)
+
+Employee.Title is mapped to a JobTitle record during Sage sync. New unique titles from Sage are auto-created as JobTitle records; HR Admin then maps them to competency profiles. The SageSync process includes JobTitle discovery as part of employee processing.
 
 **CompetencyAssessment**
 - `Id` (Guid, PK)
@@ -243,7 +291,7 @@ HR Admin defines competencies and assigns expected levels per role. Assessments 
 - `EmployeeId` (FK → Employee)
 - `InitiatedById` (FK → Employee)
 - `Reason` (text)
-- `Goals` (text)
+- `Goals` (JSON array — structured items with title, target, status)
 - `StartDate`, `EndDate`
 - `Status` — state machine: Draft → Active → Extended → Completed | Terminated
 
@@ -278,6 +326,41 @@ HR Admin defines competencies and assigns expected levels per role. Assessments 
 - `SentAt`
 - `DeliveryStatus` (enum: Sent, Delivered, Read, Failed)
 
+## Notifications
+
+**Notification**
+- `Id` (Guid, PK)
+- `EmployeeId` (FK → Employee)
+- `Type` (enum — see triggers below)
+- `Title`, `Body` (text)
+- `EntityType` (string), `EntityId` (Guid) — link to related entity
+- `Channel` (enum: Web, WhatsApp, Email)
+- `Status` (enum: Pending, Sent, Delivered, Failed)
+- `ScheduledAt`, `SentAt`
+- `RetryCount` (int, max 3)
+
+### Notification Triggers
+
+| Event | Recipients | Channel |
+|-------|-----------|---------|
+| Review cycle opened | All employees in scope | WhatsApp template + web in-app |
+| Review deadline approaching (3 days, 1 day) | Employees with incomplete reviews | WhatsApp template + email |
+| Feedback received | Recipient | WhatsApp message + web in-app |
+| Feedback requested | Responder | WhatsApp message + web in-app |
+| Goal deadline approaching | Goal owner | WhatsApp template + web in-app |
+| PIP check-in due | Employee + Manager | WhatsApp template + email |
+| Sage sync completed with errors | HR Admin | Email + web in-app |
+| Manager change during active cycle | HR Admin | Email + web in-app |
+
+### Delivery Strategy
+
+- Web channel: In-app notification bell (stored in DB, fetched on page load)
+- WhatsApp: Template messages for proactive notifications (require pre-approval from Meta), interactive messages for in-flow notifications
+- Email: Fallback for web-only users and critical HR Admin alerts
+- Failed deliveries retry up to 3 times with exponential backoff
+- WhatsApp Cloud API rate limits: batch outbound messages, respect per-phone and per-business throughput limits
+- A background worker (hosted service in ASP.NET Core) polls the Notification table for pending/scheduled notifications and processes delivery. Runs on a configurable interval (default: 30 seconds).
+
 ## State Machines
 
 All state transitions use the Stateless library. Each entity with a `Status` field has a corresponding state machine configuration in the Domain layer.
@@ -291,7 +374,14 @@ Draft ──→ Active ──→ Completed
 ### ReviewCycle States
 ```
 Setup ──→ Open ──→ InProgress ──→ Calibration ──→ Closed
+  │         │
+  └──→ Cancelled
 ```
+- **Setup → Open:** Triggered by HR Admin after peer nominations are complete. Generates Review records.
+- **Open → InProgress:** Automatic when the first Review moves to InProgress.
+- **InProgress → Calibration:** Triggered by HR Admin (may force-advance with overdue reviews flagged).
+- **Calibration → Closed:** Triggered by HR Admin after approving calibrated ratings.
+- **Setup/Open → Cancelled:** HR Admin can cancel a cycle that hasn't progressed past Open.
 
 ### Review States
 ```
@@ -315,8 +405,10 @@ Draft ──→ Active ──→ Extended ──→ Completed
 ### ConversationSession States
 ```
 Active ──→ Completed
-       └──→ Expired (timeout after inactivity)
+       └──→ Expired (timeout after 30 minutes of inactivity)
 ```
+
+Session timeout is configurable (default: 30 minutes). Expired sessions discard uncommitted flow data. The employee can restart the flow from the main menu.
 
 ## WhatsApp Channel Design
 
@@ -330,6 +422,14 @@ Blue collar employees are identified by their phone number, which is linked to t
 4. If not found, the system replies asking them to contact HR
 
 No passwords required. The phone number is the identity.
+
+**First interaction flow:**
+1. Employee sends any message to the PMS WhatsApp number
+2. System looks up phone number → if found, prompts employee to set a 4-digit PIN
+3. Employee sets PIN → confirmation message → main menu
+4. If not found, system replies asking them to contact HR
+
+**Security model:** Authentication relies on WhatsApp's sender identity guarantee — the Cloud API verifies the sender's phone number at the platform level. For sensitive actions (review submission, PIP acknowledgment, rating changes), the system requires the 4-digit PIN. The PIN can be reset by HR Admin. This mitigates SIM-swap and shared-device risks common in blue collar environments.
 
 ### Conversation Flows
 
@@ -374,6 +474,19 @@ The `PMS.WhatsApp` project contains:
 5. Mark employees as Inactive if no longer in Sage
 6. Log results to SageSync record
 
+#### Conflict Resolution
+
+Manager reassignment during an active review cycle:
+- **In-progress reviews keep the original manager** as reviewer — the review was started under that relationship
+- A new Review record is NOT auto-created for the new manager mid-cycle
+- The next review cycle will use the updated manager from Sage
+- HR Admin is notified of manager changes that affect in-progress reviews via a sync change report
+
+Department changes during an active cycle:
+- Reviews and goals remain under the original department for the current cycle
+- Analytics reflect the department at the time of the review, not the current department
+- `SageSync` logs all org structure changes for HR Admin review
+
 ### Synced Fields (Read-Only in PMS)
 
 - Employee: Name, Email, Title, JobLevel, ManagerId, DepartmentId, HireDate, PhoneNumber
@@ -381,8 +494,15 @@ The `PMS.WhatsApp` project contains:
 
 ### PMS-Owned Fields
 
-- Employee: Role (PMS role), PreferredChannel
+- Employee: Role (PMS role), PreferredChannel, WhatsApp PIN
 - All performance data (goals, reviews, feedback, competencies, PIPs)
+
+### Data Retention
+
+- Employees marked Inactive retain all performance data (legal requirement)
+- Soft-delete: Entities use `IsDeleted` + `DeletedAt` fields rather than hard deletes
+- HR Admin can archive employees after a configurable retention period (default: 7 years)
+- Archived data is read-only but remains queryable for compliance
 
 ## Analytics & Reporting (Phase 5)
 
@@ -409,6 +529,10 @@ Available to HR Admin (full detail) and Executives (aggregate/department level).
 | 5 | Week 6 | Analytics & Reporting | Dashboards, charts, export, org-wide insights |
 
 Each phase delivers both the web UI and WhatsApp conversation flows for the module.
+
+## API Versioning
+
+The API uses URL-based versioning (`/api/v1/goals`, `/api/v1/reviews`, etc.). Both the Blazor web client and WhatsApp webhook handler target a specific API version. This allows non-breaking evolution as modules are added during phased delivery.
 
 ## Testing Strategy
 
