@@ -14,9 +14,8 @@ public class PmsDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SageSync> SageSyncs => Set<SageSync>();
 
-    // Goal and KeyResult DbSets will be added in Task 4 once those entities exist
-    // public DbSet<Goal> Goals => Set<Goal>();
-    // public DbSet<KeyResult> KeyResults => Set<KeyResult>();
+    public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<KeyResult> KeyResults => Set<KeyResult>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

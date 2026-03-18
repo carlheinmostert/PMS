@@ -23,8 +23,7 @@ public class Employee : BaseEntity
     public Guid? DepartmentId { get; set; }
     public Department? Department { get; set; }
 
-    // Goals collection — Goal entity will be added in Task 4
-    // public ICollection<Goal> Goals { get; set; } = new List<Goal>();
+    public ICollection<Goal> Goals { get; set; } = new List<Goal>();
 
     // PMS-owned fields
     public Role Role { get; set; } = Role.Employee;
