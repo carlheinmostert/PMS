@@ -10,14 +10,12 @@
         Upload an Excel file (.xlsx) exported from Sage with Employees and Departments sheets.
     </MudText>
 
-    <MudFileUpload T="IBrowserFile" Accept=".xlsx" FilesChanged="OnFileSelected">
-        <ActivatorContent>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.CloudUpload">
-                Select Excel File
-            </MudButton>
-        </ActivatorContent>
-    </MudFileUpload>
+    <InputFile OnChange="OnFileSelected" accept=".xlsx" style="display:none" id="fileInput" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.CloudUpload"
+               HtmlTag="label" for="fileInput">
+        Select Excel File
+    </MudButton>
 
     @if (_selectedFile is not null)
     {
@@ -71,7 +69,7 @@
     private PMS.Web.Models.SyncResultDto? _result;
     private bool _uploading;
 
-    private void OnFileSelected(IBrowserFile file) => _selectedFile = file;
+    private void OnFileSelected(InputFileChangeEventArgs e) => _selectedFile = e.File;
 
     private async Task Upload()
     {
