@@ -1,0 +1,37 @@
+@page "/"
+@using MudBlazor
+@inject HttpClient Http
+
+<PageTitle>Dashboard — PMS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Dashboard</MudText>
+
+<MudGrid>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Active Goals</MudText>
+            <MudText Typo="Typo.h4">—</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Pending Reviews</MudText>
+            <MudText Typo="Typo.h4">—</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Feedback Given</MudText>
+            <MudText Typo="Typo.h4">—</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.caption" Color="Color.Secondary">Action Items</MudText>
+            <MudText Typo="Typo.h4">—</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudText Typo="Typo.h6" Class="mt-6 mb-3">Team Goal Progress</MudText>
+<MudText Color="Color.Secondary">Goal tracking data will populate once goals are created.</MudText>

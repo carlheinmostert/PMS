@@ -1,0 +1,83 @@
+@page "/goals/new"
+@page "/goals/{GoalId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>@(GoalId.HasValue ? "Edit Goal" : "New Goal") — PMS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">@(GoalId.HasValue ? "Edit Goal" : "New Goal")</MudText>
+
+<MudPaper Class="pa-4" Style="max-width: 800px;">
+    <MudTextField @bind-Value="_title" Label="Goal Title" Required="true" Class="mb-3" />
+    <MudTextField @bind-Value="_description" Label="Description" Lines="3" Class="mb-3" />
+    <MudSelect @bind-Value="_type" Label="Goal Type" Class="mb-3">
+        <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
+        <MudSelectItem Value="@("Team")">Team</MudSelectItem>
+        <MudSelectItem Value="@("Department")">Department</MudSelectItem>
+        <MudSelectItem Value="@("Company")">Company</MudSelectItem>
+    </MudSelect>
+    <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Class="mb-3" />
+
+    <MudText Typo="Typo.h6" Class="mt-4 mb-2">Key Results</MudText>
+    @for (var i = 0; i < _keyResults.Count; i++)
+    {
+        var index = i;
+        <MudGrid Class="mb-2">
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_keyResults[index].Title" Label="Key Result" />
+            </MudItem>
+            <MudItem xs="3">
+                <MudNumericField @bind-Value="_keyResults[index].TargetValue" Label="Target" />
+            </MudItem>
+            <MudItem xs="3">
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="@(() => _keyResults.RemoveAt(index))" />
+            </MudItem>
+        </MudGrid>
+    }
+    <MudButton Variant="Variant.Text" OnClick="AddKeyResult" StartIcon="@Icons.Material.Filled.Add">
+        Add Key Result
+    </MudButton>
+
+    <MudDivider Class="my-4" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save Goal</MudButton>
+    <MudButton Variant="Variant.Text" OnClick="@(() => Nav.NavigateTo("/goals"))">Cancel</MudButton>
+</MudPaper>
+
+@code {
+    [Parameter] public Guid? GoalId { get; set; }
+
+    private string _title = "";
+    private string _description = "";
+    private string _type = "Individual";
+    private DateTime? _dueDate;
+    private List<CreateKeyResultModel> _keyResults = [];
+
+    private void AddKeyResult() => _keyResults.Add(new CreateKeyResultModel { Title = "", TargetValue = 100 });
+
+    private async Task Save()
+    {
+        var command = new
+        {
+            EmployeeId = Guid.Empty, // Will be resolved from auth context on server
+            Title = _title,
+            Description = _description,
+            Type = _type,
+            DueDate = _dueDate,
+            KeyResults = _keyResults.Select(kr => new { kr.Title, Unit = "Percentage", kr.TargetValue }).ToList()
+        };
+
+        var response = await Http.PostAsJsonAsync("api/v1/goals", command);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Goal created", Severity.Success);
+            Nav.NavigateTo("/goals");
+        }
+        else
+        {
+            Snackbar.Add("Failed to create goal", Severity.Error);
+        }
+    }
+}

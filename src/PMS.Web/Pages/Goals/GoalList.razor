@@ -1,0 +1,50 @@
+@page "/goals"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>Goals — PMS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Goals</MudText>
+<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo("/goals/new"))">
+    New Goal
+</MudButton>
+
+<MudTable Items="@_goals" Loading="@_loading" Hover="true" Striped="true" Class="mt-4">
+    <HeaderContent>
+        <MudTh>Title</MudTh>
+        <MudTh>Status</MudTh>
+        <MudTh>Type</MudTh>
+        <MudTh>Progress</MudTh>
+        <MudTh>Due Date</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Title">
+            <MudLink Href="@($"/goals/{context.Id}")">@context.Title</MudLink>
+        </MudTd>
+        <MudTd DataLabel="Status">
+            <MudChip T="string" Size="Size.Small">@context.Status</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Type">@context.Type</MudTd>
+        <MudTd DataLabel="Progress">
+            <MudProgressLinear Value="@context.Progress" Color="Color.Primary" Size="Size.Medium" />
+        </MudTd>
+        <MudTd DataLabel="Due">@context.DueDate?.ToString("d")</MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<GoalDto> _goals = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _goals = await Http.GetFromJsonAsync<List<GoalDto>>("api/v1/goals") ?? [];
+        }
+        catch { /* API may not be running */ }
+        finally { _loading = false; }
+    }
+}
