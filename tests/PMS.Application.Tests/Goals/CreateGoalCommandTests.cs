@@ -1,0 +1,53 @@
+using PMS.Application.Goals.Commands;
+using PMS.Application.Goals.DTOs;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Domain.Interfaces;
+using NSubstitute;
+
+namespace PMS.Application.Tests.Goals;
+
+public class CreateGoalCommandTests
+{
+    private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
+    private readonly IRepository<Employee> _empRepo = Substitute.For<IRepository<Employee>>();
+
+    [Fact]
+    public async Task Creates_goal_with_key_results()
+    {
+        var employeeId = Guid.NewGuid();
+        _empRepo.GetByIdAsync(employeeId).Returns(new Employee { FirstName = "A", LastName = "B", Email = "a@b.com" });
+        _goalRepo.AddAsync(Arg.Any<Goal>()).Returns(ci => ci.Arg<Goal>());
+
+        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo);
+        var command = new CreateGoalCommand
+        {
+            EmployeeId = employeeId,
+            Title = "Ship MVP",
+            Type = GoalType.Individual,
+            KeyResults = [
+                new CreateKeyResultDto { Title = "Complete Phase 1", TargetValue = 100 }
+            ]
+        };
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("Ship MVP", result.Title);
+        await _goalRepo.Received(1).AddAsync(Arg.Is<Goal>(g => g.KeyResults.Count == 1));
+    }
+
+    [Fact]
+    public async Task Throws_when_employee_not_found()
+    {
+        _empRepo.GetByIdAsync(Arg.Any<Guid>()).Returns((Employee?)null);
+        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.Handle(new CreateGoalCommand
+            {
+                EmployeeId = Guid.NewGuid(),
+                Title = "Test"
+            }, CancellationToken.None));
+    }
+}
