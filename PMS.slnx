@@ -5,6 +5,7 @@
     <Project Path="src/PMS.Domain/PMS.Domain.csproj" />
     <Project Path="src/PMS.Infrastructure/PMS.Infrastructure.csproj" />
     <Project Path="src/PMS.Web/PMS.Web.csproj" />
+    <Project Path="src/PMS.WhatsApp/PMS.WhatsApp.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PMS.Api.Tests/PMS.Api.Tests.csproj" />
