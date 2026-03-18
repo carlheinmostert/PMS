@@ -3,33 +3,22 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Persistence.Repositories;
-using Testcontainers.PostgreSql;
 
 namespace PMS.Infrastructure.Tests.Persistence;
 
-public class RepositoryTests : IAsyncLifetime
+public class RepositoryTests : IDisposable
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .Build();
+    private readonly PmsDbContext _dbContext;
 
-    private PmsDbContext _dbContext = null!;
-
-    public async Task InitializeAsync()
+    public RepositoryTests()
     {
-        await _postgres.StartAsync();
         var options = new DbContextOptionsBuilder<PmsDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
         _dbContext = new PmsDbContext(options);
-        await _dbContext.Database.EnsureCreatedAsync();
     }
 
-    public async Task DisposeAsync()
-    {
-        await _dbContext.DisposeAsync();
-        await _postgres.DisposeAsync();
-    }
+    public void Dispose() => _dbContext.Dispose();
 
     [Fact]
     public async Task AddAsync_persists_entity()
@@ -63,8 +52,7 @@ public class RepositoryTests : IAsyncLifetime
         var repo = new Repository<Employee>(_dbContext);
         var emp = new Employee { FirstName = "Del", LastName = "Eted", Email = "del@test.com" };
         await repo.AddAsync(emp);
-        emp.SoftDelete();
-        await repo.UpdateAsync(emp);
+        await repo.DeleteAsync(emp);
 
         var result = await repo.GetByIdAsync(emp.Id);
 

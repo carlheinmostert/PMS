@@ -13,5 +13,10 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.Property(a => a.EntityType).HasMaxLength(100).IsRequired();
         builder.HasIndex(a => new { a.EntityType, a.EntityId });
         builder.HasIndex(a => a.CreatedAt);
+
+        builder.HasOne(a => a.ChangedBy)
+            .WithMany()
+            .HasForeignKey(a => a.ChangedById)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
