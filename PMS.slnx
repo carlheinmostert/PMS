@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PMS.Api/PMS.Api.csproj" />
+    <Project Path="src/PMS.Application/PMS.Application.csproj" />
+    <Project Path="src/PMS.Domain/PMS.Domain.csproj" />
+    <Project Path="src/PMS.Infrastructure/PMS.Infrastructure.csproj" />
+    <Project Path="src/PMS.Web/PMS.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PMS.Api.Tests/PMS.Api.Tests.csproj" />
+    <Project Path="tests/PMS.Application.Tests/PMS.Application.Tests.csproj" />
+    <Project Path="tests/PMS.Domain.Tests/PMS.Domain.Tests.csproj" />
+    <Project Path="tests/PMS.Infrastructure.Tests/PMS.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
