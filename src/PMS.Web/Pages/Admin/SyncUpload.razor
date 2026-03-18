@@ -1,0 +1,103 @@
+@page "/admin/sync"
+@using MudBlazor
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h4" Class="mb-4">Data Sync — Excel Upload</MudText>
+
+<MudPaper Class="pa-4" MaxWidth="600px">
+    <MudText Class="mb-3">
+        Upload an Excel file (.xlsx) exported from Sage with Employees and Departments sheets.
+    </MudText>
+
+    <MudFileUpload T="IBrowserFile" Accept=".xlsx" FilesChanged="OnFileSelected">
+        <ActivatorContent>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.CloudUpload">
+                Select Excel File
+            </MudButton>
+        </ActivatorContent>
+    </MudFileUpload>
+
+    @if (_selectedFile is not null)
+    {
+        <MudText Class="mt-2">Selected: @_selectedFile.Name (@(_selectedFile.Size / 1024) KB)</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="mt-2"
+                   OnClick="Upload" Disabled="_uploading">
+            @(_uploading ? "Uploading..." : "Run Sync")
+        </MudButton>
+    }
+
+    @if (_result is not null)
+    {
+        <MudDivider Class="my-4" />
+        <MudText Typo="Typo.h6">Sync Results</MudText>
+        <MudSimpleTable Dense="true" Class="mt-2">
+            <tbody>
+                <tr><td>Employees Created</td><td>@_result.EmployeesCreated</td></tr>
+                <tr><td>Employees Updated</td><td>@_result.EmployeesUpdated</td></tr>
+                <tr><td>Employees Deactivated</td><td>@_result.EmployeesDeactivated</td></tr>
+                <tr><td>Employees Skipped</td><td>@_result.EmployeesSkipped</td></tr>
+                <tr><td>Departments Created</td><td>@_result.DepartmentsCreated</td></tr>
+                <tr><td>Departments Updated</td><td>@_result.DepartmentsUpdated</td></tr>
+            </tbody>
+        </MudSimpleTable>
+
+        @if (_result.Errors.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-3">
+                @foreach (var error in _result.Errors)
+                {
+                    <MudText>@error</MudText>
+                }
+            </MudAlert>
+        }
+
+        @if (_result.ManagerChanges.Count > 0)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3">
+                <MudText Typo="Typo.subtitle2">Manager Changes Detected</MudText>
+                @foreach (var change in _result.ManagerChanges)
+                {
+                    <MudText>@change</MudText>
+                }
+            </MudAlert>
+        }
+    }
+</MudPaper>
+
+@code {
+    private IBrowserFile? _selectedFile;
+    private PMS.Web.Models.SyncResultDto? _result;
+    private bool _uploading;
+
+    private void OnFileSelected(IBrowserFile file) => _selectedFile = file;
+
+    private async Task Upload()
+    {
+        if (_selectedFile is null) return;
+        _uploading = true;
+        _result = null;
+
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            var stream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            content.Add(new StreamContent(stream), "file", _selectedFile.Name);
+
+            var response = await Http.PostAsync("api/v1/sync/upload", content);
+            _result = await response.Content.ReadFromJsonAsync<PMS.Web.Models.SyncResultDto>();
+
+            Snackbar.Add(_result?.Errors.Count > 0 ? "Sync completed with errors" : "Sync completed successfully",
+                _result?.Errors.Count > 0 ? Severity.Warning : Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Upload failed: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+}
