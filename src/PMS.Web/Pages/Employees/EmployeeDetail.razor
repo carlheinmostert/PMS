@@ -156,20 +156,23 @@ else
                 <MudText Typo="Typo.caption" Color="Color.Secondary">Role</MudText>
                 @if (IsEditMode)
                 {
-                    <MudSelect T="string" @bind-Value="_editRole" Label="Role" Margin="Margin.Dense"
-                               Variant="Variant.Outlined" Class="mt-1">
+                    <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
+                               Label="Role" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-1"
+                               MultiSelectionTextFunc="@(selected => string.Join(", ", selected))">
                         @foreach (var role in _allRoles)
                         {
-                            <MudSelectItem Value="@role">@role</MudSelectItem>
+                            <MudSelectItem T="string" Value="@role">@role</MudSelectItem>
                         }
                     </MudSelect>
-                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
-                        Use comma-separated values for multiple roles (e.g. "Employee, Manager")
-                    </MudText>
                 }
                 else
                 {
-                    <MudText Typo="Typo.body1" Class="mt-1">@FormatRole(_employee.Role)</MudText>
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        @foreach (var role in ParseRoles(_employee.Role))
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@role</MudChip>
+                        }
+                    </div>
                 }
             </MudItem>
             <MudItem xs="12" sm="6">
@@ -256,13 +259,11 @@ else
     private bool _saving;
 
     // Edit fields (PMS-owned only)
-    private string _editRole = "";
+    private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
     private string _editPhoneNumber = "";
     private string _editPreferredChannel = "Web";
 
-    private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive",
-        "Employee, Manager", "Employee, DepartmentHead", "Employee, Manager, DepartmentHead",
-        "Employee, HRAdmin", "Employee, Executive"];
+    private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive"];
 
     private List<BreadcrumbItem> _breadcrumbs = [];
 
@@ -324,7 +325,7 @@ else
     private void PopulateEditFields()
     {
         if (_employee is null) return;
-        _editRole = _employee.Role;
+        _selectedRoles = ParseRoles(_employee.Role).ToHashSet();
         _editPhoneNumber = _employee.PhoneNumber ?? "";
         _editPreferredChannel = _employee.PreferredChannel;
     }
@@ -353,7 +354,7 @@ else
         {
             var command = new UpdateEmployeeModel
             {
-                Role = _editRole,
+                Role = string.Join(", ", _selectedRoles),
                 PhoneNumber = _editPhoneNumber,
                 PreferredChannel = _editPreferredChannel
             };
@@ -378,7 +379,12 @@ else
         finally { _saving = false; }
     }
 
-    private string FormatRole(string role) => string.IsNullOrEmpty(role) ? "Employee" : role;
+    private static string[] ParseRoles(string role)
+    {
+        if (string.IsNullOrWhiteSpace(role))
+            return ["Employee"];
+        return role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
 
     private Color GetStatusColor(string status) => status switch
     {
