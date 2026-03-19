@@ -9,34 +9,218 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">Departments</MudText>
 
-<MudTable Items="@_departments" Loading="@_loading" Hover="true" Striped="true" Class="mt-2"
-          OnRowClick="@(args => Nav.NavigateTo($"/departments/{args.Item!.Id}"))" T="DepartmentListDto"
-          RowStyle="cursor: pointer;">
-    <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Head</MudTh>
-        <MudTh>Employees</MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="Name">
-            <MudLink Href="@($"/departments/{context.Id}")">@context.Name</MudLink>
-        </MudTd>
-        <MudTd DataLabel="Head">@(context.HeadName ?? "—")</MudTd>
-        <MudTd DataLabel="Employees">@context.EmployeeCount</MudTd>
-    </RowTemplate>
-</MudTable>
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else
+{
+    <MudGrid>
+        @* ── Left Panel: Department Tree ── *@
+        <MudItem xs="12" md="4">
+            <MudPaper Class="pa-3" Style="min-height: 400px; overflow-y: auto; max-height: calc(100vh - 200px);">
+                <MudText Typo="Typo.h6" Class="mb-2">Department Tree</MudText>
+                <MudDivider Class="mb-2" />
+
+                @if (_treeItems.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No departments found.</MudText>
+                }
+                else
+                {
+                    <MudTreeView T="DepartmentTreeNode"
+                                 Items="@_treeItems"
+                                 SelectedValueChanged="@OnNodeSelected"
+                                 ExpandOnClick="true"
+                                 Hover="true"
+                                 Dense="true" />
+                }
+            </MudPaper>
+        </MudItem>
+
+        @* ── Right Panel: Department Detail ── *@
+        <MudItem xs="12" md="8">
+            <MudPaper Class="pa-4" Style="min-height: 400px;">
+                @if (_selectedDepartment is null && !_detailLoading)
+                {
+                    <div class="d-flex flex-column align-center justify-center" style="min-height: 300px;">
+                        <MudIcon Icon="@Icons.Material.Filled.AccountTree" Size="Size.Large" Color="Color.Secondary" />
+                        <MudText Typo="Typo.h6" Color="Color.Secondary" Class="mt-3">
+                            Select a department from the tree
+                        </MudText>
+                    </div>
+                }
+                else if (_detailLoading)
+                {
+                    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+                }
+                else if (_selectedDepartment is not null)
+                {
+                    @* Department Header *@
+                    <MudText Typo="Typo.h5">@_selectedDepartment.Name</MudText>
+
+                    <MudGrid Class="mt-3 mb-4">
+                        <MudItem xs="12" sm="6">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head</MudText>
+                            @if (_selectedDepartment.HeadId.HasValue)
+                            {
+                                <MudLink Href="@($"/employees/{_selectedDepartment.HeadId}")" Typo="Typo.body1" Class="mt-1">
+                                    @(_selectedDepartment.HeadName ?? "—")
+                                </MudLink>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
+                            }
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Employees</MudText>
+                            <MudText Typo="Typo.body1" Class="mt-1">@_selectedDepartment.Employees.Count</MudText>
+                        </MudItem>
+                        @if (_selectedDepartment.ParentDepartmentName is not null)
+                        {
+                            <MudItem xs="12" sm="6">
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department</MudText>
+                                <MudText Typo="Typo.body1" Class="mt-1">@_selectedDepartment.ParentDepartmentName</MudText>
+                            </MudItem>
+                        }
+                    </MudGrid>
+
+                    <MudDivider Class="mb-4" />
+
+                    @* Employee Table *@
+                    <MudText Typo="Typo.h6" Class="mb-2">
+                        Employees
+                        <MudChip T="string" Size="Size.Small" Class="ml-2">@_selectedDepartment.Employees.Count</MudChip>
+                    </MudText>
+
+                    @if (_selectedDepartment.Employees.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No employees in this department.</MudText>
+                    }
+                    else
+                    {
+                        <MudTable Items="@_selectedDepartment.Employees" Hover="true" Striped="true" Dense="true" T="EmployeeSummaryModel">
+                            <HeaderContent>
+                                <MudTh>Name</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Name">
+                                    <MudLink Href="@($"/employees/{context.Id}")">@context.FullName</MudLink>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+
+                    @* Action Buttons *@
+                    <div class="d-flex gap-2 mt-4">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Edit"
+                                   Href="@($"/departments/{_selectedDepartment.Id}/edit")">
+                            Edit
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined"
+                                   StartIcon="@Icons.Material.Filled.OpenInNew"
+                                   Href="@($"/departments/{_selectedDepartment.Id}")">
+                            View Full Detail
+                        </MudButton>
+                    </div>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
 
 @code {
     private List<DepartmentListDto> _departments = [];
+    private IReadOnlyCollection<TreeItemData<DepartmentTreeNode>> _treeItems = [];
+    private DepartmentDetailModel? _selectedDepartment;
     private bool _loading = true;
+    private bool _detailLoading;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             _departments = await Http.GetFromJsonAsync<List<DepartmentListDto>>("api/v1/departments") ?? [];
+            _treeItems = BuildTree(_departments);
         }
         catch { /* API may not be running */ }
         finally { _loading = false; }
+    }
+
+    private static List<TreeItemData<DepartmentTreeNode>> BuildTree(List<DepartmentListDto> flatList)
+    {
+        // Build DepartmentTreeNode lookup from flat list
+        var nodeLookup = flatList.ToDictionary(d => d.Id, d => new DepartmentTreeNode
+        {
+            Id = d.Id,
+            Name = d.Name,
+            ParentDepartmentId = d.ParentDepartmentId,
+            EmployeeCount = d.EmployeeCount,
+            HeadName = d.HeadName
+        });
+
+        // Establish parent-child relationships
+        var roots = new List<DepartmentTreeNode>();
+        foreach (var node in nodeLookup.Values)
+        {
+            if (node.ParentDepartmentId.HasValue && nodeLookup.TryGetValue(node.ParentDepartmentId.Value, out var parent))
+                parent.Children.Add(node);
+            else
+                roots.Add(node);
+        }
+
+        // Sort alphabetically at each level
+        SortChildren(roots);
+
+        // Convert to TreeItemData hierarchy
+        return roots.Select(ToTreeItemData).ToList();
+    }
+
+    private static TreeItemData<DepartmentTreeNode> ToTreeItemData(DepartmentTreeNode node)
+    {
+        return new TreeItemData<DepartmentTreeNode>
+        {
+            Value = node,
+            Text = node.DisplayText,
+            Icon = Icons.Material.Filled.Folder,
+            Expanded = node.Children.Count > 0,
+            Children = node.Children.Count > 0
+                ? node.Children.Select(ToTreeItemData).ToList()
+                : null
+        };
+    }
+
+    private static void SortChildren(List<DepartmentTreeNode> nodes)
+    {
+        nodes.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        foreach (var node in nodes)
+        {
+            if (node.Children.Count > 0)
+                SortChildren(node.Children);
+        }
+    }
+
+    private async Task OnNodeSelected(DepartmentTreeNode? node)
+    {
+        if (node is null) return;
+
+        _detailLoading = true;
+        _selectedDepartment = null;
+        StateHasChanged();
+
+        try
+        {
+            _selectedDepartment = await Http.GetFromJsonAsync<DepartmentDetailModel>($"api/v1/departments/{node.Id}");
+        }
+        catch
+        {
+            Snackbar.Add("Failed to load department details", Severity.Error);
+        }
+        finally
+        {
+            _detailLoading = false;
+        }
     }
 }

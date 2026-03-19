@@ -25,3 +25,15 @@ public class UpdateDepartmentModel
 {
     public Guid? HeadId { get; set; }
 }
+
+public class DepartmentTreeNode
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public Guid? ParentDepartmentId { get; set; }
+    public int EmployeeCount { get; set; }
+    public string? HeadName { get; set; }
+    public List<DepartmentTreeNode> Children { get; set; } = [];
+
+    public string DisplayText => $"{Name} ({EmployeeCount})";
+}
