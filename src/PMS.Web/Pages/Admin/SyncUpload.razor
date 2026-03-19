@@ -7,93 +7,107 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">Data Sync</MudText>
 
-@* Top Row: Download & Upload *@
-<MudGrid>
-    <MudItem xs="12" md="6">
-        <MudPaper Class="pa-4" Style="height:100%">
-            <MudText Typo="Typo.h6" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.Download" Class="mr-1" /> Download Current Data
-            </MudText>
+@* ============================================================ *@
+@* SECTION 1: PMS Bulk Edit (primary workflow)                   *@
+@* ============================================================ *@
+<MudPaper Class="pa-4 mb-4" Elevation="2">
+    <MudText Typo="Typo.h5" Class="mb-2">
+        <MudIcon Icon="@Icons.Material.Filled.EditNote" Class="mr-1" /> PMS Bulk Edit
+    </MudText>
+    <MudText Typo="Typo.body2" Class="mb-4" Style="color: var(--mud-palette-text-secondary)">
+        Export current employee data, edit PMS-owned fields (Role, Phone, Channel) in Excel, then upload the modified file.
+        Read-only fields (name, email, title, etc.) are shown for reference but ignored on import.
+    </MudText>
 
-            @if (_summary is not null)
-            {
-                <MudText Class="mb-2">
-                    <strong>@_summary.ActiveEmployees</strong> active employees,
-                    <strong>@_summary.Departments</strong> departments
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true" Style="height:100%">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Download" Class="mr-1" /> Export Current Data
                 </MudText>
-                @if (_summary.LastSyncAt.HasValue)
+
+                @if (_summary is not null)
                 {
-                    <MudText Typo="Typo.body2" Class="mb-3" Style="color: var(--mud-palette-text-secondary)">
-                        Last synced: @_summary.LastSyncAt.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")
+                    <MudText Class="mb-2">
+                        <strong>@_summary.ActiveEmployees</strong> active employees,
+                        <strong>@_summary.Departments</strong> departments
                     </MudText>
                 }
+                else
+                {
+                    <MudSkeleton Width="60%" Height="20px" Class="mb-2" />
+                }
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.FileDownload"
+                           OnClick="DownloadExcel" Disabled="_downloading">
+                    @(_downloading ? "Downloading..." : "Download Excel")
+                </MudButton>
+
+                @if (_showDownloadHint)
+                {
+                    <MudAlert Severity="Severity.Info" Class="mt-3" Dense="true">
+                        Edit the Role, PhoneNumber, or PreferredChannel columns, then upload the file below.
+                        Grey columns are read-only and will be ignored on import.
+                    </MudAlert>
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudPaper Class="pa-4" Outlined="true" Style="height:100%">
+                <MudText Typo="Typo.h6" Class="mb-3">
+                    <MudIcon Icon="@Icons.Material.Filled.Upload" Class="mr-1" /> Upload Changes
+                </MudText>
+
+                <MudFileUpload T="IBrowserFile" Accept=".xlsx" MaximumFileCount="1"
+                               OnFilesChanged="OnBulkEditFileSelected">
+                    <CustomContent>
+                        <MudPaper Outlined="true" Class="pa-4 d-flex flex-column align-center justify-center"
+                                  Style="border-style: dashed; cursor: pointer; min-height: 80px;"
+                                  @onclick="@context.OpenFilePickerAsync">
+                            <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large"
+                                     Color="Color.Primary" />
+                            <MudText Typo="Typo.body2" Class="mt-1">
+                                Click or drag a PMS export .xlsx file here
+                            </MudText>
+                        </MudPaper>
+                    </CustomContent>
+                </MudFileUpload>
+
+                @if (_bulkEditFile is not null)
+                {
+                    <MudText Class="mt-2" Typo="Typo.body2">
+                        <MudIcon Icon="@Icons.Material.Filled.InsertDriveFile" Size="Size.Small" Class="mr-1" />
+                        @_bulkEditFile.Name (@((_bulkEditFile.Size / 1024.0).ToString("F1")) KB)
+                    </MudText>
+                    <div class="d-flex gap-2 mt-2">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.Preview"
+                                   OnClick="PreviewBulkEdit" Disabled="_previewing">
+                            @(_previewing ? "Analyzing..." : "Preview Changes")
+                        </MudButton>
+                    </div>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@* Preview Panel (shared between both workflows) *@
+@if (_preview is not null)
+{
+    <MudPaper Class="pa-4 mb-4">
+        <MudText Typo="Typo.h6" Class="mb-3">
+            <MudIcon Icon="@Icons.Material.Filled.CompareArrows" Class="mr-1" /> Change Preview
+            @if (_activeSyncMode == SyncMode.BulkEdit)
+            {
+                <MudChip T="string" Color="Color.Primary" Size="Size.Small" Class="ml-2">PMS Bulk Edit</MudChip>
             }
             else
             {
-                <MudSkeleton Width="60%" Height="20px" Class="mb-2" />
-                <MudSkeleton Width="40%" Height="16px" Class="mb-3" />
+                <MudChip T="string" Color="Color.Warning" Size="Size.Small" Class="ml-2">Sage Import</MudChip>
             }
-
-            <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.FileDownload"
-                       OnClick="DownloadExcel" Disabled="_downloading">
-                @(_downloading ? "Downloading..." : "Download Excel")
-            </MudButton>
-
-            @if (_showDownloadHint)
-            {
-                <MudAlert Severity="Severity.Info" Class="mt-3" Dense="true">
-                    Edit the file in Excel, then upload the modified file on the right.
-                </MudAlert>
-            }
-        </MudPaper>
-    </MudItem>
-
-    <MudItem xs="12" md="6">
-        <MudPaper Class="pa-4" Style="height:100%">
-            <MudText Typo="Typo.h6" Class="mb-3">
-                <MudIcon Icon="@Icons.Material.Filled.Upload" Class="mr-1" /> Upload Changes
-            </MudText>
-
-            <MudFileUpload T="IBrowserFile" Accept=".xlsx" MaximumFileCount="1"
-                           OnFilesChanged="OnFileSelected">
-                <CustomContent>
-                    <MudPaper Outlined="true" Class="pa-4 d-flex flex-column align-center justify-center"
-                              Style="border-style: dashed; cursor: pointer; min-height: 80px;"
-                              @onclick="@context.OpenFilePickerAsync">
-                        <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large"
-                                 Color="Color.Primary" />
-                        <MudText Typo="Typo.body2" Class="mt-1">
-                            Click or drag an .xlsx file here
-                        </MudText>
-                    </MudPaper>
-                </CustomContent>
-            </MudFileUpload>
-
-            @if (_selectedFile is not null)
-            {
-                <MudText Class="mt-2" Typo="Typo.body2">
-                    <MudIcon Icon="@Icons.Material.Filled.InsertDriveFile" Size="Size.Small" Class="mr-1" />
-                    @_selectedFile.Name (@((_selectedFile.Size / 1024.0).ToString("F1")) KB)
-                </MudText>
-                <div class="d-flex gap-2 mt-2">
-                    <MudButton Variant="Variant.Outlined" Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.Preview"
-                               OnClick="PreviewChanges" Disabled="_previewing">
-                        @(_previewing ? "Analyzing..." : "Preview Changes")
-                    </MudButton>
-                </div>
-            }
-        </MudPaper>
-    </MudItem>
-</MudGrid>
-
-@* Preview Panel *@
-@if (_preview is not null)
-{
-    <MudPaper Class="pa-4 mt-4">
-        <MudText Typo="Typo.h6" Class="mb-3">
-            <MudIcon Icon="@Icons.Material.Filled.CompareArrows" Class="mr-1" /> Change Preview
         </MudText>
 
         @if (_preview.Errors.Count > 0)
@@ -119,6 +133,10 @@
             @if (_preview.Summary.EmployeesDeactivated > 0)
             {
                 <MudChip T="string" Color="Color.Error" Size="Size.Small">-@_preview.Summary.EmployeesDeactivated deactivated employees</MudChip>
+            }
+            @if (_preview.Summary.EmployeesUnchanged > 0)
+            {
+                <MudChip T="string" Color="Color.Default" Size="Size.Small">@_preview.Summary.EmployeesUnchanged unchanged</MudChip>
             }
             @if (_preview.Summary.DepartmentsCreated > 0)
             {
@@ -148,7 +166,6 @@
                             <thead>
                                 <tr>
                                     <th>Action</th>
-                                    <th>Sage ID</th>
                                     <th>Name</th>
                                     <th>Details</th>
                                 </tr>
@@ -158,7 +175,6 @@
                                 {
                                     <tr>
                                         <td><MudChip T="string" Color="GetActionColor(emp.Action)" Size="Size.Small">@emp.Action</MudChip></td>
-                                        <td>@emp.SageId</td>
                                         <td>@emp.Name</td>
                                         <td><MudText Typo="Typo.body2">@emp.Details</MudText></td>
                                     </tr>
@@ -177,12 +193,12 @@
                         {
                             <MudSimpleTable Dense="true" Class="mt-1">
                                 <thead>
-                                    <tr><th>Sage ID</th><th>Name</th></tr>
+                                    <tr><th>Name</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach (var emp in empUnchanged)
                                     {
-                                        <tr><td>@emp.SageId</td><td>@emp.Name</td></tr>
+                                        <tr><td>@emp.Name</td></tr>
                                     }
                                 </tbody>
                             </MudSimpleTable>
@@ -191,96 +207,97 @@
                 </ChildContent>
             </MudExpansionPanel>
 
-            @{
+            @if (_activeSyncMode == SyncMode.SageImport)
+            {
                 var deptChanges = _preview.Departments.Where(d => d.Action != "Unchanged").ToList();
                 var deptUnchanged = _preview.Departments.Where(d => d.Action == "Unchanged").ToList();
-            }
-            <MudExpansionPanel Expanded="deptChanges.Count > 0">
-                <TitleContent>
-                    <MudText Typo="Typo.subtitle1">
-                        Departments (@deptChanges.Count @(deptChanges.Count == 1 ? "change" : "changes"))
-                    </MudText>
-                </TitleContent>
-                <ChildContent>
-                    @if (deptChanges.Count > 0)
-                    {
-                        <MudSimpleTable Dense="true" Hover="true" Bordered="true">
-                            <thead>
-                                <tr>
-                                    <th>Action</th>
-                                    <th>Sage ID</th>
-                                    <th>Name</th>
-                                    <th>Details</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var dept in deptChanges)
-                                {
-                                    <tr>
-                                        <td><MudChip T="string" Color="GetActionColor(dept.Action)" Size="Size.Small">@dept.Action</MudChip></td>
-                                        <td>@dept.SageId</td>
-                                        <td>@dept.Name</td>
-                                        <td><MudText Typo="Typo.body2">@dept.Details</MudText></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
-                    }
-
-                    @if (deptUnchanged.Count > 0)
-                    {
-                        <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-2"
-                                   OnClick="() => _showUnchangedDepartments = !_showUnchangedDepartments">
-                            @(_showUnchangedDepartments ? "Hide" : "Show") @deptUnchanged.Count unchanged
-                        </MudButton>
-                        @if (_showUnchangedDepartments)
-                        {
-                            <MudSimpleTable Dense="true" Class="mt-1">
-                                <thead>
-                                    <tr><th>Sage ID</th><th>Name</th></tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var dept in deptUnchanged)
-                                    {
-                                        <tr><td>@dept.SageId</td><td>@dept.Name</td></tr>
-                                    }
-                                </tbody>
-                            </MudSimpleTable>
-                        }
-                    }
-                </ChildContent>
-            </MudExpansionPanel>
-
-            @if (_preview.ManagerChanges.Count > 0)
-            {
-                <MudExpansionPanel Expanded="true">
+                <MudExpansionPanel Expanded="deptChanges.Count > 0">
                     <TitleContent>
                         <MudText Typo="Typo.subtitle1">
-                            Manager Changes (@_preview.ManagerChanges.Count)
+                            Departments (@deptChanges.Count @(deptChanges.Count == 1 ? "change" : "changes"))
                         </MudText>
                     </TitleContent>
                     <ChildContent>
-                        <MudSimpleTable Dense="true" Hover="true" Bordered="true">
-                            <thead>
-                                <tr>
-                                    <th>Employee</th>
-                                    <th>Previous Manager</th>
-                                    <th>New Manager</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var mc in _preview.ManagerChanges)
-                                {
+                        @if (deptChanges.Count > 0)
+                        {
+                            <MudSimpleTable Dense="true" Hover="true" Bordered="true">
+                                <thead>
                                     <tr>
-                                        <td>@mc.EmployeeName</td>
-                                        <td>@(mc.PreviousManager ?? "(none)")</td>
-                                        <td>@(mc.NewManager ?? "(none)")</td>
+                                        <th>Action</th>
+                                        <th>Sage ID</th>
+                                        <th>Name</th>
+                                        <th>Details</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </MudSimpleTable>
+                                </thead>
+                                <tbody>
+                                    @foreach (var dept in deptChanges)
+                                    {
+                                        <tr>
+                                            <td><MudChip T="string" Color="GetActionColor(dept.Action)" Size="Size.Small">@dept.Action</MudChip></td>
+                                            <td>@dept.SageId</td>
+                                            <td>@dept.Name</td>
+                                            <td><MudText Typo="Typo.body2">@dept.Details</MudText></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        }
+
+                        @if (deptUnchanged.Count > 0)
+                        {
+                            <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-2"
+                                       OnClick="() => _showUnchangedDepartments = !_showUnchangedDepartments">
+                                @(_showUnchangedDepartments ? "Hide" : "Show") @deptUnchanged.Count unchanged
+                            </MudButton>
+                            @if (_showUnchangedDepartments)
+                            {
+                                <MudSimpleTable Dense="true" Class="mt-1">
+                                    <thead>
+                                        <tr><th>Sage ID</th><th>Name</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var dept in deptUnchanged)
+                                        {
+                                            <tr><td>@dept.SageId</td><td>@dept.Name</td></tr>
+                                        }
+                                    </tbody>
+                                </MudSimpleTable>
+                            }
+                        }
                     </ChildContent>
                 </MudExpansionPanel>
+
+                @if (_preview.ManagerChanges.Count > 0)
+                {
+                    <MudExpansionPanel Expanded="true">
+                        <TitleContent>
+                            <MudText Typo="Typo.subtitle1">
+                                Manager Changes (@_preview.ManagerChanges.Count)
+                            </MudText>
+                        </TitleContent>
+                        <ChildContent>
+                            <MudSimpleTable Dense="true" Hover="true" Bordered="true">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Previous Manager</th>
+                                        <th>New Manager</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var mc in _preview.ManagerChanges)
+                                    {
+                                        <tr>
+                                            <td>@mc.EmployeeName</td>
+                                            <td>@(mc.PreviousManager ?? "(none)")</td>
+                                            <td>@(mc.NewManager ?? "(none)")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </ChildContent>
+                    </MudExpansionPanel>
+                }
             }
         </MudExpansionPanels>
 
@@ -290,7 +307,18 @@
                        StartIcon="@Icons.Material.Filled.Sync"
                        OnClick="ConfirmSync"
                        Disabled="_preview.Errors.Count > 0 || _uploading">
-                @(_uploading ? "Syncing..." : "Confirm & Run Sync")
+                @if (_uploading)
+                {
+                    @("Applying...")
+                }
+                else if (_activeSyncMode == SyncMode.BulkEdit)
+                {
+                    @("Confirm & Apply Changes")
+                }
+                else
+                {
+                    @("Confirm & Run Sage Sync")
+                }
             </MudButton>
         </div>
     </MudPaper>
@@ -299,20 +327,32 @@
 @* Sync Results (shown after sync) *@
 @if (_result is not null)
 {
-    <MudPaper Class="pa-4 mt-4">
+    <MudPaper Class="pa-4 mb-4">
         <MudText Typo="Typo.h6" Class="mb-3">
             <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Class="mr-1"
                      Color="@(_result.Errors.Count > 0 ? Color.Error : Color.Success)" />
-            Sync Results
+            Results
         </MudText>
         <MudSimpleTable Dense="true">
             <tbody>
-                <tr><td>Employees Created</td><td><strong>@_result.EmployeesCreated</strong></td></tr>
-                <tr><td>Employees Updated</td><td><strong>@_result.EmployeesUpdated</strong></td></tr>
-                <tr><td>Employees Deactivated</td><td><strong>@_result.EmployeesDeactivated</strong></td></tr>
+                @if (_result.EmployeesUpdated > 0 || _activeSyncMode == SyncMode.SageImport)
+                {
+                    <tr><td>Employees Updated</td><td><strong>@_result.EmployeesUpdated</strong></td></tr>
+                }
+                @if (_result.EmployeesCreated > 0)
+                {
+                    <tr><td>Employees Created</td><td><strong>@_result.EmployeesCreated</strong></td></tr>
+                }
+                @if (_result.EmployeesDeactivated > 0)
+                {
+                    <tr><td>Employees Deactivated</td><td><strong>@_result.EmployeesDeactivated</strong></td></tr>
+                }
                 <tr><td>Employees Unchanged</td><td><strong>@_result.EmployeesSkipped</strong></td></tr>
-                <tr><td>Departments Created</td><td><strong>@_result.DepartmentsCreated</strong></td></tr>
-                <tr><td>Departments Updated</td><td><strong>@_result.DepartmentsUpdated</strong></td></tr>
+                @if (_activeSyncMode == SyncMode.SageImport)
+                {
+                    <tr><td>Departments Created</td><td><strong>@_result.DepartmentsCreated</strong></td></tr>
+                    <tr><td>Departments Updated</td><td><strong>@_result.DepartmentsUpdated</strong></td></tr>
+                }
             </tbody>
         </MudSimpleTable>
 
@@ -328,8 +368,58 @@
     </MudPaper>
 }
 
+@* ============================================================ *@
+@* SECTION 2: Sage Import (secondary, for future use)            *@
+@* ============================================================ *@
+<MudExpansionPanels Class="mb-4">
+    <MudExpansionPanel>
+        <TitleContent>
+            <MudText Typo="Typo.h6">
+                <MudIcon Icon="@Icons.Material.Filled.CloudSync" Class="mr-1" /> Import from Sage (HR System)
+            </MudText>
+        </TitleContent>
+        <ChildContent>
+            <MudAlert Severity="Severity.Info" Class="mb-4" Dense="true">
+                Upload a Sage HR system export file. This will sync all employee and department data,
+                including creating new records and deactivating employees no longer in the Sage extract.
+                This is intended for use once a real Sage system is connected.
+            </MudAlert>
+
+            <MudFileUpload T="IBrowserFile" Accept=".xlsx" MaximumFileCount="1"
+                           OnFilesChanged="OnSageFileSelected">
+                <CustomContent>
+                    <MudPaper Outlined="true" Class="pa-4 d-flex flex-column align-center justify-center"
+                              Style="border-style: dashed; cursor: pointer; min-height: 80px;"
+                              @onclick="@context.OpenFilePickerAsync">
+                        <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large"
+                                 Color="Color.Warning" />
+                        <MudText Typo="Typo.body2" Class="mt-1">
+                            Click or drag a Sage export .xlsx file here
+                        </MudText>
+                    </MudPaper>
+                </CustomContent>
+            </MudFileUpload>
+
+            @if (_sageFile is not null)
+            {
+                <MudText Class="mt-2" Typo="Typo.body2">
+                    <MudIcon Icon="@Icons.Material.Filled.InsertDriveFile" Size="Size.Small" Class="mr-1" />
+                    @_sageFile.Name (@((_sageFile.Size / 1024.0).ToString("F1")) KB)
+                </MudText>
+                <div class="d-flex gap-2 mt-2">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Warning"
+                               StartIcon="@Icons.Material.Filled.Preview"
+                               OnClick="PreviewSageImport" Disabled="_previewing">
+                        @(_previewing ? "Analyzing..." : "Preview Changes")
+                    </MudButton>
+                </div>
+            }
+        </ChildContent>
+    </MudExpansionPanel>
+</MudExpansionPanels>
+
 @* Sync History *@
-<MudPaper Class="pa-4 mt-4">
+<MudPaper Class="pa-4">
     <MudText Typo="Typo.h6" Class="mb-3">
         <MudIcon Icon="@Icons.Material.Filled.History" Class="mr-1" /> Sync History
     </MudText>
@@ -372,12 +462,16 @@
 </MudPaper>
 
 @code {
+    private enum SyncMode { BulkEdit, SageImport }
+
     // State
     private PMS.Web.Models.SyncSummaryDto? _summary;
-    private IBrowserFile? _selectedFile;
+    private IBrowserFile? _bulkEditFile;
+    private IBrowserFile? _sageFile;
     private PMS.Web.Models.SyncPreviewDto? _preview;
     private PMS.Web.Models.SyncResultDto? _result;
     private List<PMS.Web.Models.SyncHistoryDto> _historyItems = [];
+    private SyncMode _activeSyncMode = SyncMode.BulkEdit;
 
     // UI flags
     private bool _downloading;
@@ -430,7 +524,7 @@
         try
         {
             var bytes = await Http.GetByteArrayAsync("api/v1/sync/export");
-            var fileName = $"pms-org-data-{DateTime.Now:yyyy-MM-dd}.xlsx";
+            var fileName = $"pms-bulk-edit-{DateTime.Now:yyyy-MM-dd}.xlsx";
             await JS.InvokeVoidAsync("downloadFileFromBytes", fileName,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
             _showDownloadHint = true;
@@ -446,16 +540,40 @@
         }
     }
 
-    private void OnFileSelected(InputFileChangeEventArgs e)
+    private void OnBulkEditFileSelected(InputFileChangeEventArgs e)
     {
-        _selectedFile = e.File;
+        _bulkEditFile = e.File;
+        _sageFile = null;
         _preview = null;
         _result = null;
+        _activeSyncMode = SyncMode.BulkEdit;
     }
 
-    private async Task PreviewChanges()
+    private void OnSageFileSelected(InputFileChangeEventArgs e)
     {
-        if (_selectedFile is null) return;
+        _sageFile = e.File;
+        _bulkEditFile = null;
+        _preview = null;
+        _result = null;
+        _activeSyncMode = SyncMode.SageImport;
+    }
+
+    private async Task PreviewBulkEdit()
+    {
+        if (_bulkEditFile is null) return;
+        _activeSyncMode = SyncMode.BulkEdit;
+        await PreviewFile(_bulkEditFile);
+    }
+
+    private async Task PreviewSageImport()
+    {
+        if (_sageFile is null) return;
+        _activeSyncMode = SyncMode.SageImport;
+        await PreviewFile(_sageFile);
+    }
+
+    private async Task PreviewFile(IBrowserFile file)
+    {
         _previewing = true;
         _preview = null;
         _result = null;
@@ -463,8 +581,8 @@
         try
         {
             using var content = new MultipartFormDataContent();
-            var stream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            content.Add(new StreamContent(stream), "file", _selectedFile.Name);
+            var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            content.Add(new StreamContent(stream), "file", file.Name);
 
             var response = await Http.PostAsync("api/v1/sync/preview", content);
             _preview = await response.Content.ReadFromJsonAsync<PMS.Web.Models.SyncPreviewDto>();
@@ -481,17 +599,27 @@
 
     private async Task ConfirmSync()
     {
-        if (_preview is null || _selectedFile is null) return;
+        if (_preview is null) return;
 
         var s = _preview.Summary;
-        var message = $"This will create {s.EmployeesCreated}, update {s.EmployeesUpdated}, " +
+        string message;
+
+        if (_activeSyncMode == SyncMode.BulkEdit)
+        {
+            message = $"This will update {s.EmployeesUpdated} employee(s). " +
+                      $"{s.EmployeesUnchanged} unchanged. Proceed?";
+        }
+        else
+        {
+            message = $"This will create {s.EmployeesCreated}, update {s.EmployeesUpdated}, " +
                       $"deactivate {s.EmployeesDeactivated} employees and " +
                       $"create {s.DepartmentsCreated}, update {s.DepartmentsUpdated} departments. Proceed?";
+        }
 
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            "Confirm Sync",
+            _activeSyncMode == SyncMode.BulkEdit ? "Confirm Bulk Edit" : "Confirm Sage Sync",
             message,
-            yesText: "Confirm & Sync",
+            yesText: "Confirm",
             cancelText: "Cancel");
 
         if (confirmed != true) return;
@@ -501,21 +629,23 @@
 
     private async Task RunSync()
     {
-        if (_selectedFile is null) return;
+        var file = _activeSyncMode == SyncMode.BulkEdit ? _bulkEditFile : _sageFile;
+        if (file is null) return;
+
         _uploading = true;
 
         try
         {
             using var content = new MultipartFormDataContent();
-            var stream = _selectedFile.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-            content.Add(new StreamContent(stream), "file", _selectedFile.Name);
+            var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            content.Add(new StreamContent(stream), "file", file.Name);
 
             var response = await Http.PostAsync("api/v1/sync/upload", content);
             _result = await response.Content.ReadFromJsonAsync<PMS.Web.Models.SyncResultDto>();
             _preview = null;
 
             Snackbar.Add(
-                _result?.Errors.Count > 0 ? "Sync completed with errors" : "Sync completed successfully",
+                _result?.Errors.Count > 0 ? "Completed with errors" : "Changes applied successfully",
                 _result?.Errors.Count > 0 ? Severity.Warning : Severity.Success);
 
             // Refresh summary and history
@@ -523,7 +653,7 @@
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"Sync failed: {ex.Message}", Severity.Error);
+            Snackbar.Add($"Failed: {ex.Message}", Severity.Error);
         }
         finally
         {
@@ -534,7 +664,8 @@
     private void CancelPreview()
     {
         _preview = null;
-        _selectedFile = null;
+        _bulkEditFile = null;
+        _sageFile = null;
         _showUnchangedEmployees = false;
         _showUnchangedDepartments = false;
     }
@@ -544,6 +675,7 @@
         "New" => Color.Success,
         "Update" => Color.Info,
         "Deactivate" => Color.Error,
+        "Error" => Color.Error,
         _ => Color.Default
     };
 }

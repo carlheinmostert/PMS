@@ -3,6 +3,7 @@ using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common;
+using PMS.Application.Sync;
 using PMS.Application.Sync.DTOs;
 using PMS.Application.Sync.Services;
 using PMS.Domain.Entities;
@@ -18,17 +19,23 @@ public class SyncController : ControllerBase
 {
     private readonly SyncEngine _syncEngine;
     private readonly SyncPreviewService _previewService;
+    private readonly BulkEditEngine _bulkEditEngine;
+    private readonly BulkEditPreviewService _bulkEditPreviewService;
     private readonly PmsDbContext _dbContext;
     private readonly ICurrentUserService _currentUser;
 
     public SyncController(
         SyncEngine syncEngine,
         SyncPreviewService previewService,
+        BulkEditEngine bulkEditEngine,
+        BulkEditPreviewService bulkEditPreviewService,
         PmsDbContext dbContext,
         ICurrentUserService currentUser)
     {
         _syncEngine = syncEngine;
         _previewService = previewService;
+        _bulkEditEngine = bulkEditEngine;
+        _bulkEditPreviewService = bulkEditPreviewService;
         _dbContext = dbContext;
         _currentUser = currentUser;
     }
@@ -52,6 +59,10 @@ public class SyncController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// PMS Bulk Edit export — includes internal Id as key column, human-readable fields,
+    /// and editable PMS-owned fields (Role, PhoneNumber, PreferredChannel).
+    /// </summary>
     [HttpGet("export")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> Export(CancellationToken ct)
@@ -61,64 +72,67 @@ public class SyncController : ControllerBase
             .Include(e => e.Department)
             .ToListAsync(ct);
 
-        var departments = await _dbContext.Departments
-            .Include(d => d.ParentDepartment)
-            .Include(d => d.Head)
-            .ToListAsync(ct);
-
         using var workbook = new XLWorkbook();
 
         // Employees sheet
         var empSheet = workbook.Worksheets.Add("Employees");
-        var empHeaders = new[] { "SageEmployeeId", "FirstName", "LastName", "Email", "Title", "JobLevel", "PhoneNumber", "HireDate", "SageManagerId", "SageDepartmentId" };
+
+        // Columns: Id (key), then read-only reference fields, then editable fields
+        var empHeaders = new[]
+        {
+            "Id",
+            "FirstName", "LastName", "Email", "Title", "JobLevel", "Department", "Manager", "HireDate",
+            "Role", "PhoneNumber", "PreferredChannel"
+        };
+
         for (var i = 0; i < empHeaders.Length; i++)
+        {
             empSheet.Cell(1, i + 1).Value = empHeaders[i];
+            empSheet.Cell(1, i + 1).Style.Font.Bold = true;
+        }
+
+        // Mark read-only columns with a light grey background
+        for (var i = 2; i <= 9; i++) // FirstName through HireDate (columns 2-9)
+            empSheet.Cell(1, i).Style.Fill.BackgroundColor = XLColor.LightGray;
 
         var empRow = 2;
         foreach (var emp in employees)
         {
-            empSheet.Cell(empRow, 1).Value = emp.SageEmployeeId ?? "";
+            empSheet.Cell(empRow, 1).Value = emp.Id.ToString();
             empSheet.Cell(empRow, 2).Value = emp.FirstName;
             empSheet.Cell(empRow, 3).Value = emp.LastName;
             empSheet.Cell(empRow, 4).Value = emp.Email;
             empSheet.Cell(empRow, 5).Value = emp.Title ?? "";
             empSheet.Cell(empRow, 6).Value = emp.JobLevel ?? "";
-            empSheet.Cell(empRow, 7).Value = emp.PhoneNumber ?? "";
+            empSheet.Cell(empRow, 7).Value = emp.Department?.Name ?? "";
+            empSheet.Cell(empRow, 8).Value = emp.Manager != null ? emp.Manager.FullName : "";
             if (emp.HireDate.HasValue)
-                empSheet.Cell(empRow, 8).Value = emp.HireDate.Value;
-            empSheet.Cell(empRow, 9).Value = emp.Manager?.SageEmployeeId ?? "";
-            empSheet.Cell(empRow, 10).Value = emp.Department?.SageDepartmentId ?? "";
+                empSheet.Cell(empRow, 9).Value = emp.HireDate.Value;
+            empSheet.Cell(empRow, 10).Value = emp.Role.ToString();
+            empSheet.Cell(empRow, 11).Value = emp.PhoneNumber ?? "";
+            empSheet.Cell(empRow, 12).Value = emp.PreferredChannel.ToString();
+
+            // Grey out read-only cells
+            for (var col = 2; col <= 9; col++)
+                empSheet.Cell(empRow, col).Style.Fill.BackgroundColor = XLColor.FromArgb(245, 245, 245);
+
             empRow++;
         }
 
         empSheet.Columns().AdjustToContents();
 
-        // Departments sheet
-        var deptSheet = workbook.Worksheets.Add("Departments");
-        var deptHeaders = new[] { "SageDepartmentId", "Name", "ParentSageDepartmentId", "HeadSageEmployeeId" };
-        for (var i = 0; i < deptHeaders.Length; i++)
-            deptSheet.Cell(1, i + 1).Value = deptHeaders[i];
-
-        var deptRow = 2;
-        foreach (var dept in departments)
-        {
-            deptSheet.Cell(deptRow, 1).Value = dept.SageDepartmentId ?? "";
-            deptSheet.Cell(deptRow, 2).Value = dept.Name;
-            deptSheet.Cell(deptRow, 3).Value = dept.ParentDepartment?.SageDepartmentId ?? "";
-            deptSheet.Cell(deptRow, 4).Value = dept.Head?.SageEmployeeId ?? "";
-            deptRow++;
-        }
-
-        deptSheet.Columns().AdjustToContents();
-
         var stream = new MemoryStream();
         workbook.SaveAs(stream);
         stream.Position = 0;
 
-        var fileName = $"pms-org-data-{DateTime.UtcNow:yyyy-MM-dd}.xlsx";
+        var fileName = $"pms-bulk-edit-{DateTime.UtcNow:yyyy-MM-dd}.xlsx";
         return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
 
+    /// <summary>
+    /// Detects file type (PMS Bulk Edit vs Sage Import) and returns appropriate preview.
+    /// PMS Bulk Edit files have an "Id" column; Sage files have "SageEmployeeId".
+    /// </summary>
     [HttpPost("preview")]
     [ProducesResponseType(typeof(SyncPreviewDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -133,9 +147,18 @@ public class SyncController : ControllerBase
             await using (var stream = new FileStream(tempPath, FileMode.Create))
                 await file.CopyToAsync(stream, ct);
 
-            var provider = new ExcelSyncProvider(tempPath);
-            var preview = await _previewService.PreviewAsync(provider, ct);
-            return Ok(preview);
+            if (IsBulkEditFile(tempPath))
+            {
+                var provider = new ExcelBulkEditProvider(tempPath);
+                var preview = await _bulkEditPreviewService.PreviewAsync(provider, ct);
+                return Ok(preview);
+            }
+            else
+            {
+                var provider = new ExcelSyncProvider(tempPath);
+                var preview = await _previewService.PreviewAsync(provider, ct);
+                return Ok(preview);
+            }
         }
         finally
         {
@@ -144,6 +167,11 @@ public class SyncController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Detects file type and runs appropriate sync.
+    /// PMS Bulk Edit: matches by Id, only updates Role/PhoneNumber/PreferredChannel, no deactivation.
+    /// Sage Import: matches by SageEmployeeId, full sync with deactivation.
+    /// </summary>
     [HttpPost("upload")]
     [ProducesResponseType(typeof(SyncResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -158,8 +186,18 @@ public class SyncController : ControllerBase
             await using (var stream = new FileStream(tempPath, FileMode.Create))
                 await file.CopyToAsync(stream, ct);
 
-            var provider = new ExcelSyncProvider(tempPath);
-            var result = await _syncEngine.RunAsync(provider, ct);
+            SyncResultDto result;
+
+            if (IsBulkEditFile(tempPath))
+            {
+                var provider = new ExcelBulkEditProvider(tempPath);
+                result = await _bulkEditEngine.RunAsync(provider, ct);
+            }
+            else
+            {
+                var provider = new ExcelSyncProvider(tempPath);
+                result = await _syncEngine.RunAsync(provider, ct);
+            }
 
             // Record sync history
             var syncRecord = new SageSync
@@ -221,5 +259,25 @@ public class SyncController : ControllerBase
             .ToListAsync(ct);
 
         return Ok(new PagedResult<SyncHistoryDto>(items, totalCount, page, pageSize));
+    }
+
+    /// <summary>
+    /// Checks if the uploaded Excel file is a PMS Bulk Edit file (has "Id" column)
+    /// vs a Sage Import file (has "SageEmployeeId" column).
+    /// </summary>
+    private static bool IsBulkEditFile(string filePath)
+    {
+        using var wb = new XLWorkbook(filePath);
+        if (!wb.TryGetWorksheet("Employees", out var sheet))
+            return false;
+
+        var headerRow = sheet.Row(1);
+        for (var col = 1; col <= headerRow.LastCellUsed()?.Address.ColumnNumber; col++)
+        {
+            if (headerRow.Cell(col).GetString() == "Id")
+                return true;
+        }
+
+        return false;
     }
 }

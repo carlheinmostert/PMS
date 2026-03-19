@@ -14,7 +14,9 @@ public static class SeedData
         var operations = new Department { Name = "Operations" };
         var hr = new Department { Name = "Human Resources" };
 
+        // Save departments first (without heads to avoid circular dependency)
         context.Departments.AddRange(engineering, operations, hr);
+        await context.SaveChangesAsync();
 
         // Employees
         var sarah = new Employee
@@ -30,7 +32,6 @@ public static class SeedData
             Title = "Engineering Manager", Role = Role.Employee | Role.Manager | Role.DepartmentHead,
             Department = engineering, JobLevel = "7"
         };
-        engineering.Head = thabo;
 
         var nomsa = new Employee
         {
@@ -38,7 +39,6 @@ public static class SeedData
             Title = "Operations Manager", Role = Role.Employee | Role.Manager | Role.DepartmentHead,
             Department = operations, JobLevel = "7"
         };
-        operations.Head = nomsa;
 
         var sipho = new Employee
         {
@@ -63,12 +63,18 @@ public static class SeedData
         };
 
         context.Employees.AddRange(sarah, thabo, nomsa, sipho, lerato, bongani);
+        await context.SaveChangesAsync();
+
+        // Now set department heads (circular ref resolved by saving in two passes)
+        engineering.Head = thabo;
+        operations.Head = nomsa;
+        await context.SaveChangesAsync();
 
         // Sample goals
         var goal1 = new Goal
         {
             Title = "Ship PMS Phase 1", Status = GoalStatus.Active,
-            Type = GoalType.Team, Employee = thabo, DueDate = DateTime.Parse("2026-04-03"),
+            Type = GoalType.Team, Employee = thabo, DueDate = DateTime.Parse("2026-04-03").ToUniversalTime(),
             KeyResults =
             {
                 new KeyResult { Title = "Foundation complete", TargetValue = 100, CurrentValue = 0 },
@@ -79,7 +85,7 @@ public static class SeedData
         var goal2 = new Goal
         {
             Title = "Complete .NET certification", Status = GoalStatus.Active,
-            Employee = sipho, DueDate = DateTime.Parse("2026-06-30"),
+            Employee = sipho, DueDate = DateTime.Parse("2026-06-30").ToUniversalTime(),
             ManualProgress = 25
         };
 
