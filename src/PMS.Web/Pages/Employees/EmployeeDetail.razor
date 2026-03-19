@@ -1,0 +1,389 @@
+@page "/employees/{EmployeeId:guid}"
+@page "/employees/{EmployeeId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>@PageTitle — PMS</PageTitle>
+
+@* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
+<div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
+    <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+
+    @if (!_loading && _employee is not null)
+    {
+        <MudGrid Class="mt-1">
+            <MudItem xs="12" md="8" Class="d-flex align-center">
+                <MudText Typo="Typo.h4">@PageTitle</MudText>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                @if (IsViewMode)
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                               OnClick="EnterEditMode">Edit</MudButton>
+                }
+                @if (IsEditMode)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                        @(_saving ? "Saving..." : "Save Changes")
+                    </MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                }
+            </MudItem>
+        </MudGrid>
+    }
+    <MudDivider Class="mt-2" />
+</div>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (_employee is null)
+{
+    <MudText Typo="Typo.h5" Class="mt-4">Employee not found</MudText>
+}
+else
+{
+    <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+
+        @* ── Personal Information (Sage-owned) ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">Personal Information</MudText>
+        @if (IsEditMode)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                Fields synced from Sage cannot be edited here.
+            </MudAlert>
+        }
+
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    First Name
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@_employee.FirstName</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Last Name
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@_employee.LastName</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Email
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@_employee.Email</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Job Title
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.Title ?? "—")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Job Level
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.JobLevel ?? "—")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Hire Date
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Status
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)" Class="mt-1">@_employee.Status</MudChip>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="mb-4" />
+
+        @* ── Organisation (Sage-owned) ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">Organisation</MudText>
+
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Department
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                @if (_employee.DepartmentId.HasValue)
+                {
+                    <MudLink Href="@($"/departments/{_employee.DepartmentId}")" Class="mt-1">@(_employee.DepartmentName ?? "—")</MudLink>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Manager
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                @if (_employee.ManagerId.HasValue)
+                {
+                    <MudLink Href="@($"/employees/{_employee.ManagerId}")" Class="mt-1">@(_employee.ManagerName ?? "—")</MudLink>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
+                }
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="mb-4" />
+
+        @* ── System Settings (PMS-owned — editable) ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">System Settings</MudText>
+
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Role</MudText>
+                @if (IsEditMode)
+                {
+                    <MudSelect T="string" @bind-Value="_editRole" Label="Role" Margin="Margin.Dense"
+                               Variant="Variant.Outlined" Class="mt-1">
+                        @foreach (var role in _allRoles)
+                        {
+                            <MudSelectItem Value="@role">@role</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
+                        Use comma-separated values for multiple roles (e.g. "Employee, Manager")
+                    </MudText>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">@FormatRole(_employee.Role)</MudText>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Phone Number</MudText>
+                @if (IsEditMode)
+                {
+                    <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
+                                  Variant="Variant.Outlined" Class="mt-1" Placeholder="+27..." />
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">@(_employee.PhoneNumber ?? "—")</MudText>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Preferred Channel</MudText>
+                @if (IsEditMode)
+                {
+                    <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
+                               Variant="Variant.Outlined" Class="mt-1">
+                        <MudSelectItem Value="@("Web")">Web</MudSelectItem>
+                        <MudSelectItem Value="@("WhatsApp")">WhatsApp</MudSelectItem>
+                    </MudSelect>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">@_employee.PreferredChannel</MudText>
+                }
+            </MudItem>
+        </MudGrid>
+
+        @* ── Direct Reports ── *@
+        @if (_employee.DirectReports.Count > 0)
+        {
+            <MudDivider Class="mb-4" />
+            <MudText Typo="Typo.h6" Class="mb-3">
+                Direct Reports
+                <MudChip T="string" Size="Size.Small" Class="ml-2">@_employee.DirectReports.Count</MudChip>
+            </MudText>
+            <MudList T="EmployeeSummaryModel" Dense="true">
+                @foreach (var report in _employee.DirectReports)
+                {
+                    <MudListItem T="EmployeeSummaryModel" OnClick="@(() => Nav.NavigateTo($"/employees/{report.Id}"))">
+                        <MudLink Href="@($"/employees/{report.Id}")">@report.FullName</MudLink>
+                    </MudListItem>
+                }
+            </MudList>
+        }
+
+        @* ── Goals Summary ── *@
+        @if (_employee.GoalCount > 0)
+        {
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.h6" Class="mb-3">
+                Goals
+                <MudChip T="string" Size="Size.Small" Class="ml-2">@_employee.GoalCount</MudChip>
+            </MudText>
+            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Flag"
+                       OnClick="@(() => Nav.NavigateTo("/goals"))">View Goals</MudButton>
+        }
+
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public Guid EmployeeId { get; set; }
+
+    // ── Mode logic ──
+    private enum FormMode { View, Edit }
+    private FormMode _mode;
+
+    private bool IsEditMode => _mode == FormMode.Edit;
+    private bool IsViewMode => _mode == FormMode.View;
+
+    private string PageTitle => _mode switch
+    {
+        FormMode.Edit => $"Edit: {_employee?.FullName}",
+        _ => _employee?.FullName ?? "Employee"
+    };
+
+    // ── State ──
+    private EmployeeDetailModel? _employee;
+    private bool _loading = true;
+    private bool _saving;
+
+    // Edit fields (PMS-owned only)
+    private string _editRole = "";
+    private string _editPhoneNumber = "";
+    private string _editPreferredChannel = "Web";
+
+    private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive",
+        "Employee, Manager", "Employee, DepartmentHead", "Employee, Manager, DepartmentHead",
+        "Employee, HRAdmin", "Employee, Executive"];
+
+    private List<BreadcrumbItem> _breadcrumbs = [];
+
+    protected override void OnInitialized()
+    {
+        DetermineMode();
+        UpdateBreadcrumbs();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadEmployee();
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
+    }
+
+    private void DetermineMode()
+    {
+        var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        _mode = uri.EndsWith("/edit") ? FormMode.Edit : FormMode.View;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var items = new List<BreadcrumbItem>
+        {
+            new("Directory", href: "/employees")
+        };
+
+        if (_mode == FormMode.View)
+        {
+            items.Add(new(_employee?.FullName ?? "Employee", href: null, disabled: true));
+        }
+        else
+        {
+            items.Add(new(_employee?.FullName ?? "Employee", href: $"/employees/{EmployeeId}"));
+            items.Add(new("Edit", href: null, disabled: true));
+        }
+
+        _breadcrumbs = items;
+    }
+
+    private async Task LoadEmployee()
+    {
+        _loading = true;
+        try
+        {
+            _employee = await Http.GetFromJsonAsync<EmployeeDetailModel>($"api/v1/employees/{EmployeeId}");
+            if (_employee is not null)
+                PopulateEditFields();
+        }
+        catch { Snackbar.Add("Failed to load employee", Severity.Error); }
+        finally { _loading = false; }
+    }
+
+    private void PopulateEditFields()
+    {
+        if (_employee is null) return;
+        _editRole = _employee.Role;
+        _editPhoneNumber = _employee.PhoneNumber ?? "";
+        _editPreferredChannel = _employee.PreferredChannel;
+    }
+
+    private void EnterEditMode()
+    {
+        PopulateEditFields();
+        _mode = FormMode.Edit;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/employees/{EmployeeId}/edit", replace: true);
+    }
+
+    private void CancelEdit()
+    {
+        if (_employee is not null)
+            PopulateEditFields();
+        _mode = FormMode.View;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            var command = new UpdateEmployeeModel
+            {
+                Role = _editRole,
+                PhoneNumber = _editPhoneNumber,
+                PreferredChannel = _editPreferredChannel
+            };
+
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{EmployeeId}", command);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Employee updated", Severity.Success);
+                await LoadEmployee();
+                _mode = FormMode.View;
+                UpdateBreadcrumbs();
+                Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
+            }
+            else
+                Snackbar.Add($"Failed to update employee: {response.StatusCode}", Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    private string FormatRole(string role) => string.IsNullOrEmpty(role) ? "Employee" : role;
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Active" => Color.Success,
+        "Inactive" => Color.Default,
+        _ => Color.Default
+    };
+}

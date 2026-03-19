@@ -1,0 +1,42 @@
+@page "/departments"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>Departments — PMS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Departments</MudText>
+
+<MudTable Items="@_departments" Loading="@_loading" Hover="true" Striped="true" Class="mt-2"
+          OnRowClick="@(args => Nav.NavigateTo($"/departments/{args.Item!.Id}"))" T="DepartmentListDto"
+          RowStyle="cursor: pointer;">
+    <HeaderContent>
+        <MudTh>Name</MudTh>
+        <MudTh>Head</MudTh>
+        <MudTh>Employees</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Name">
+            <MudLink Href="@($"/departments/{context.Id}")">@context.Name</MudLink>
+        </MudTd>
+        <MudTd DataLabel="Head">@(context.HeadName ?? "—")</MudTd>
+        <MudTd DataLabel="Employees">@context.EmployeeCount</MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<DepartmentListDto> _departments = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _departments = await Http.GetFromJsonAsync<List<DepartmentListDto>>("api/v1/departments") ?? [];
+        }
+        catch { /* API may not be running */ }
+        finally { _loading = false; }
+    }
+}

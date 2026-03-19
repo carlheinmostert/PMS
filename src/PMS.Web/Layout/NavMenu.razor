@@ -1,11 +1,17 @@
 @using MudBlazor
 
 <MudNavMenu>
-    <MudNavGroup Title="Monitoring" Expanded="true" Icon="@Icons.Material.Filled.Dashboard">
-        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Dashboard</MudNavLink>
-        <MudNavLink Href="/goals" Icon="@Icons.Material.Filled.Flag">Goals</MudNavLink>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+
+    <MudNavGroup Title="Organisation" Expanded="true" Icon="@Icons.Material.Filled.Business">
         <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Directory</MudNavLink>
+        <MudNavLink Href="/departments" Icon="@Icons.Material.Filled.AccountTree">Departments</MudNavLink>
     </MudNavGroup>
+
+    <MudNavGroup Title="Goals" Expanded="true" Icon="@Icons.Material.Filled.Flag">
+        <MudNavLink Href="/goals" Icon="@Icons.Material.Filled.TrackChanges">Goals</MudNavLink>
+    </MudNavGroup>
+
     <MudNavGroup Title="Administration" Icon="@Icons.Material.Filled.Settings">
         <MudNavLink Href="/admin/sync" Icon="@Icons.Material.Filled.Sync">Data Sync</MudNavLink>
     </MudNavGroup>

@@ -1,0 +1,265 @@
+@page "/departments/{DepartmentId:guid}"
+@page "/departments/{DepartmentId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>@PageTitle — PMS</PageTitle>
+
+@* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
+<div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
+    <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+
+    @if (!_loading && _department is not null)
+    {
+        <MudGrid Class="mt-1">
+            <MudItem xs="12" md="8" Class="d-flex align-center">
+                <MudText Typo="Typo.h4">@PageTitle</MudText>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                @if (IsViewMode)
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                               OnClick="EnterEditMode">Edit</MudButton>
+                }
+                @if (IsEditMode)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                        @(_saving ? "Saving..." : "Save Changes")
+                    </MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                }
+            </MudItem>
+        </MudGrid>
+    }
+    <MudDivider Class="mt-2" />
+</div>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (_department is null)
+{
+    <MudText Typo="Typo.h5" Class="mt-4">Department not found</MudText>
+}
+else
+{
+    <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+
+        @* ── Department Info ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">Department Information</MudText>
+
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Name
+                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
+                </MudText>
+                <MudText Typo="Typo.body1" Class="mt-1">@_department.Name</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department</MudText>
+                @if (_department.ParentDepartmentId.HasValue)
+                {
+                    <MudLink Href="@($"/departments/{_department.ParentDepartmentId}")" Class="mt-1">
+                        @(_department.ParentDepartmentName ?? "—")
+                    </MudLink>
+                }
+                else
+                {
+                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head</MudText>
+                @if (IsEditMode)
+                {
+                    <MudSelect T="Guid?" @bind-Value="_editHeadId" Margin="Margin.Dense"
+                               Variant="Variant.Outlined" Class="mt-1" Clearable="true"
+                               Placeholder="Select head...">
+                        @foreach (var emp in _department.Employees)
+                        {
+                            <MudSelectItem T="Guid?" Value="@emp.Id">@emp.FullName</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                else
+                {
+                    @if (_department.HeadId.HasValue)
+                    {
+                        <MudLink Href="@($"/employees/{_department.HeadId}")" Class="mt-1">
+                            @(_department.HeadName ?? "—")
+                        </MudLink>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
+                    }
+                }
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="mb-4" />
+
+        @* ── Employees in Department ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">
+            Employees
+            <MudChip T="string" Size="Size.Small" Class="ml-2">@_department.Employees.Count</MudChip>
+        </MudText>
+
+        @if (_department.Employees.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">No employees in this department.</MudText>
+        }
+        else
+        {
+            <MudList T="EmployeeSummaryModel" Dense="true">
+                @foreach (var emp in _department.Employees)
+                {
+                    <MudListItem T="EmployeeSummaryModel" OnClick="@(() => Nav.NavigateTo($"/employees/{emp.Id}"))">
+                        <MudLink Href="@($"/employees/{emp.Id}")">@emp.FullName</MudLink>
+                    </MudListItem>
+                }
+            </MudList>
+        }
+
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public Guid DepartmentId { get; set; }
+
+    // ── Mode logic ──
+    private enum FormMode { View, Edit }
+    private FormMode _mode;
+
+    private bool IsEditMode => _mode == FormMode.Edit;
+    private bool IsViewMode => _mode == FormMode.View;
+
+    private string PageTitle => _mode switch
+    {
+        FormMode.Edit => $"Edit: {_department?.Name}",
+        _ => _department?.Name ?? "Department"
+    };
+
+    // ── State ──
+    private DepartmentDetailModel? _department;
+    private bool _loading = true;
+    private bool _saving;
+
+    // Edit fields (PMS-owned only)
+    private Guid? _editHeadId;
+
+    private List<BreadcrumbItem> _breadcrumbs = [];
+
+    protected override void OnInitialized()
+    {
+        DetermineMode();
+        UpdateBreadcrumbs();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadDepartment();
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
+    }
+
+    private void DetermineMode()
+    {
+        var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        _mode = uri.EndsWith("/edit") ? FormMode.Edit : FormMode.View;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var items = new List<BreadcrumbItem>
+        {
+            new("Departments", href: "/departments")
+        };
+
+        if (_mode == FormMode.View)
+        {
+            items.Add(new(_department?.Name ?? "Department", href: null, disabled: true));
+        }
+        else
+        {
+            items.Add(new(_department?.Name ?? "Department", href: $"/departments/{DepartmentId}"));
+            items.Add(new("Edit", href: null, disabled: true));
+        }
+
+        _breadcrumbs = items;
+    }
+
+    private async Task LoadDepartment()
+    {
+        _loading = true;
+        try
+        {
+            _department = await Http.GetFromJsonAsync<DepartmentDetailModel>($"api/v1/departments/{DepartmentId}");
+            if (_department is not null)
+                PopulateEditFields();
+        }
+        catch { Snackbar.Add("Failed to load department", Severity.Error); }
+        finally { _loading = false; }
+    }
+
+    private void PopulateEditFields()
+    {
+        if (_department is null) return;
+        _editHeadId = _department.HeadId;
+    }
+
+    private void EnterEditMode()
+    {
+        PopulateEditFields();
+        _mode = FormMode.Edit;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/departments/{DepartmentId}/edit", replace: true);
+    }
+
+    private void CancelEdit()
+    {
+        if (_department is not null)
+            PopulateEditFields();
+        _mode = FormMode.View;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            var command = new UpdateDepartmentModel
+            {
+                HeadId = _editHeadId
+            };
+
+            var response = await Http.PutAsJsonAsync($"api/v1/departments/{DepartmentId}", command);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Department updated", Severity.Success);
+                await LoadDepartment();
+                _mode = FormMode.View;
+                UpdateBreadcrumbs();
+                Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+            }
+            else
+                Snackbar.Add($"Failed to update department: {response.StatusCode}", Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+}

@@ -1,0 +1,75 @@
+@page "/employees"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>Directory — PMS</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Employee Directory</MudText>
+
+<MudTextField @bind-Value="_searchString" Placeholder="Search by name..." Adornment="Adornment.Start"
+              AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mb-4"
+              Immediate="true" />
+
+<MudTable Items="@_filteredEmployees" Loading="@_loading" Hover="true" Striped="true" Class="mt-2"
+          OnRowClick="@(args => Nav.NavigateTo($"/employees/{args.Item!.Id}"))" T="EmployeeListDto"
+          RowStyle="cursor: pointer;">
+    <HeaderContent>
+        <MudTh>Name</MudTh>
+        <MudTh>Email</MudTh>
+        <MudTh>Title</MudTh>
+        <MudTh>Department</MudTh>
+        <MudTh>Role</MudTh>
+        <MudTh>Status</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Name">
+            <MudLink Href="@($"/employees/{context.Id}")">@context.FullName</MudLink>
+        </MudTd>
+        <MudTd DataLabel="Email">@context.Email</MudTd>
+        <MudTd DataLabel="Title">@(context.Title ?? "—")</MudTd>
+        <MudTd DataLabel="Department">@(context.DepartmentName ?? "—")</MudTd>
+        <MudTd DataLabel="Role">
+            <MudChip T="string" Size="Size.Small">@FormatRole(context.Role)</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Status">
+            <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<EmployeeListDto> _employees = [];
+    private bool _loading = true;
+    private string _searchString = "";
+
+    private IEnumerable<EmployeeListDto> _filteredEmployees => string.IsNullOrWhiteSpace(_searchString)
+        ? _employees
+        : _employees.Where(e => e.FullName.Contains(_searchString, StringComparison.OrdinalIgnoreCase)
+            || (e.Email?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _employees = await Http.GetFromJsonAsync<List<EmployeeListDto>>("api/v1/employees") ?? [];
+        }
+        catch { /* API may not be running */ }
+        finally { _loading = false; }
+    }
+
+    private string FormatRole(string role)
+    {
+        // Flags enum comes as comma-separated from the API
+        return string.IsNullOrEmpty(role) ? "Employee" : role;
+    }
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Active" => Color.Success,
+        "Inactive" => Color.Default,
+        _ => Color.Default
+    };
+}

@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Application.Common;
+using PMS.Application.Departments.Commands;
+using PMS.Application.Employees.Commands;
 using PMS.Application.Goals.Commands;
 using PMS.Application.Goals.Queries;
 using PMS.Application.Sync.Services;
@@ -38,6 +40,10 @@ public static class DependencyInjection
         services.AddScoped<GetGoalQueryHandler>();
         services.AddScoped<ListGoalsQueryHandler>();
         services.AddScoped<ListTeamGoalsQueryHandler>();
+
+        // Employee/Department handlers
+        services.AddScoped<UpdateEmployeeCommandHandler>();
+        services.AddScoped<UpdateDepartmentCommandHandler>();
 
         return services;
     }

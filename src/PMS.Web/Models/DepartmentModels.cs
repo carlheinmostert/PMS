@@ -1,0 +1,27 @@
+namespace PMS.Web.Models;
+
+public class DepartmentListDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public Guid? HeadId { get; set; }
+    public Guid? ParentDepartmentId { get; set; }
+    public int EmployeeCount { get; set; }
+    public string? HeadName { get; set; }
+}
+
+public class DepartmentDetailModel
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public Guid? HeadId { get; set; }
+    public Guid? ParentDepartmentId { get; set; }
+    public string? HeadName { get; set; }
+    public string? ParentDepartmentName { get; set; }
+    public List<EmployeeSummaryModel> Employees { get; set; } = [];
+}
+
+public class UpdateDepartmentModel
+{
+    public Guid? HeadId { get; set; }
+}
