@@ -1,5 +1,8 @@
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using Microsoft.JSInterop;
+using PMS.Web.Models;
 
 namespace PMS.Web.Services;
 
@@ -29,6 +32,35 @@ public class AuthService
     }
 
     public bool IsAuthenticated => _token is not null;
+
+    /// <summary>
+    /// Extracts the role flags from the current JWT token.
+    /// Returns <see cref="UserRole.Employee"/> as fallback if the claim is missing or unparseable.
+    /// </summary>
+    public UserRole GetRoleFromToken()
+    {
+        if (_token is null) return UserRole.Employee;
+
+        try
+        {
+            var payload = _token.Split('.')[1];
+            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+            var doc = JsonDocument.Parse(json);
+
+            if (doc.RootElement.TryGetProperty("role_flags", out var roleProp)
+                && int.TryParse(roleProp.GetString(), out var flags))
+            {
+                return (UserRole)flags;
+            }
+        }
+        catch
+        {
+            // Token decode failure — fall back to Employee
+        }
+
+        return UserRole.Employee;
+    }
 }
 
 public class AuthDelegatingHandler : DelegatingHandler

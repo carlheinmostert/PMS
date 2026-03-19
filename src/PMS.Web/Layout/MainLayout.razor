@@ -1,26 +1,93 @@
 @inherits LayoutComponentBase
 @using MudBlazor
+@using PMS.Web.Models
+@inject AuthService AuthService
+@inject NavigationManager Nav
 
-<MudLayout>
-    <MudAppBar Elevation="1" Color="Color.Surface">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit"
-                       Edge="Edge.Start" OnClick="@ToggleDrawer" />
-        <MudText Typo="Typo.h6" Class="ml-3">PMS</MudText>
-        <MudSpacer />
-        <MudIconButton Icon="@Icons.Material.Filled.Notifications" Color="Color.Inherit" />
-    </MudAppBar>
+@if (!_authChecked)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Class="ma-auto d-block mt-16" />
+}
+else if (!_isAuthenticated)
+{
+    @Body
+}
+else
+{
+    <MudLayout>
+        <MudAppBar Elevation="1" Color="Color.Surface">
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit"
+                           Edge="Edge.Start" OnClick="@ToggleDrawer" />
+            <MudText Typo="Typo.h6" Class="ml-3">PMS</MudText>
+            <MudSpacer />
+            <MudText Class="mr-3" Typo="Typo.body2">@_userEmail</MudText>
+            <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit"
+                           OnClick="Logout" aria-label="Sign out" />
+        </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always"
-               Elevation="2" Variant="DrawerVariant.Mini">
-        <NavMenu />
-    </MudDrawer>
+        <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always"
+                   Elevation="2" Variant="DrawerVariant.Mini">
+            <NavMenu UserRole="_userRole" />
+        </MudDrawer>
 
-    <MudMainContent Class="pa-4">
-        @Body
-    </MudMainContent>
-</MudLayout>
+        <MudMainContent Class="pa-4 pt-6" Style="margin-top: 64px;">
+            @Body
+        </MudMainContent>
+    </MudLayout>
+}
 
 @code {
     private bool _drawerOpen = true;
+    private bool _authChecked;
+    private bool _isAuthenticated;
+    private string? _userEmail;
+    private UserRole _userRole = UserRole.Employee;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var token = await AuthService.GetTokenAsync();
+            _isAuthenticated = token is not null;
+
+            if (_isAuthenticated)
+            {
+                // Decode email from JWT payload
+                try
+                {
+                    var payload = token!.Split('.')[1];
+                    // Pad base64 if needed
+                    payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+                    var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+                    var doc = System.Text.Json.JsonDocument.Parse(json);
+                    _userEmail = doc.RootElement
+                        .GetProperty("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress")
+                        .GetString();
+                }
+                catch { _userEmail = "User"; }
+
+                _userRole = AuthService.GetRoleFromToken();
+            }
+            else
+            {
+                // Allow the login page through, redirect everything else
+                var uri = Nav.ToBaseRelativePath(Nav.Uri);
+                if (!uri.StartsWith("login", StringComparison.OrdinalIgnoreCase))
+                {
+                    Nav.NavigateTo("/login");
+                }
+            }
+
+            _authChecked = true;
+            StateHasChanged();
+        }
+    }
+
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private async Task Logout()
+    {
+        await AuthService.LogoutAsync();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
 }

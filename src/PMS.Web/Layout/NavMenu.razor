@@ -1,18 +1,32 @@
 @using MudBlazor
+@using PMS.Web.Models
 
 <MudNavMenu>
     <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
 
-    <MudNavGroup Title="Organisation" Expanded="true" Icon="@Icons.Material.Filled.Business">
-        <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Directory</MudNavLink>
-        <MudNavLink Href="/departments" Icon="@Icons.Material.Filled.AccountTree">Departments</MudNavLink>
-    </MudNavGroup>
+    @if (HasAnyRole(UserRole.Manager | UserRole.DepartmentHead | UserRole.HRAdmin | UserRole.Executive))
+    {
+        <MudNavGroup Title="Organisation" Expanded="true" Icon="@Icons.Material.Filled.Business">
+            <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Directory</MudNavLink>
+            <MudNavLink Href="/departments" Icon="@Icons.Material.Filled.AccountTree">Departments</MudNavLink>
+        </MudNavGroup>
+    }
 
     <MudNavGroup Title="Goals" Expanded="true" Icon="@Icons.Material.Filled.Flag">
         <MudNavLink Href="/goals" Icon="@Icons.Material.Filled.TrackChanges">Goals</MudNavLink>
     </MudNavGroup>
 
-    <MudNavGroup Title="Administration" Icon="@Icons.Material.Filled.Settings">
-        <MudNavLink Href="/admin/sync" Icon="@Icons.Material.Filled.Sync">Data Sync</MudNavLink>
-    </MudNavGroup>
+    @if (HasAnyRole(UserRole.HRAdmin))
+    {
+        <MudNavGroup Title="Administration" Icon="@Icons.Material.Filled.Settings">
+            <MudNavLink Href="/admin/sync" Icon="@Icons.Material.Filled.Sync">Data Sync</MudNavLink>
+        </MudNavGroup>
+    }
 </MudNavMenu>
+
+@code {
+    [Parameter]
+    public UserRole UserRole { get; set; } = UserRole.Employee;
+
+    private bool HasAnyRole(UserRole roles) => (UserRole & roles) != 0;
+}
