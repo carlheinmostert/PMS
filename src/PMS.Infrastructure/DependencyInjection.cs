@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<SyncEngine>();
+        services.AddScoped<SyncPreviewService>();
         services.AddHttpContextAccessor();
 
         services.AddScoped<SageSyncJob>();
