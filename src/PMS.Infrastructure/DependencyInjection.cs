@@ -7,6 +7,7 @@ using PMS.Application.Goals.Queries;
 using PMS.Application.Sync.Services;
 using PMS.Domain.Interfaces;
 using PMS.Infrastructure.Auth;
+using PMS.Infrastructure.Jobs;
 using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Persistence.Repositories;
 using PMS.Infrastructure.Services;
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<SyncEngine>();
         services.AddHttpContextAccessor();
+
+        services.AddScoped<SageSyncJob>();
 
         // Command/query handlers
         services.AddScoped<CreateGoalCommandHandler>();

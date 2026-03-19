@@ -1,3 +1,5 @@
+using Hangfire;
+using Hangfire.InMemory;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,17 @@ public class ApiTestFixture : WebApplicationFactory<Program>
             // share the same in-memory database instance.
             services.AddDbContext<PmsDbContext>(options =>
                 options.UseInMemoryDatabase("PmsApiTests", _dbRoot));
+
+            // Remove Hangfire registrations that require PostgreSQL
+            var hangfireDescriptors = services
+                .Where(d =>
+                    d.ServiceType.FullName?.StartsWith("Hangfire") == true ||
+                    d.ImplementationType?.FullName?.StartsWith("Hangfire") == true)
+                .ToList();
+            foreach (var d in hangfireDescriptors) services.Remove(d);
+
+            services.AddHangfire(config => config
+                .UseInMemoryStorage(new InMemoryStorageOptions()));
         });
     }
 }
