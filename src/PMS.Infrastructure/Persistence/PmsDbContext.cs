@@ -17,6 +17,9 @@ public class PmsDbContext : DbContext
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<KeyResult> KeyResults => Set<KeyResult>();
 
+    public DbSet<ConversationSession> ConversationSessions => Set<ConversationSession>();
+    public DbSet<MessageLog> MessageLogs => Set<MessageLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PmsDbContext).Assembly);
