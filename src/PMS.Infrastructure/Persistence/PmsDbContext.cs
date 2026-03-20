@@ -20,6 +20,8 @@ public class PmsDbContext : DbContext
     public DbSet<ConversationSession> ConversationSessions => Set<ConversationSession>();
     public DbSet<MessageLog> MessageLogs => Set<MessageLog>();
 
+    public DbSet<Notification> Notifications => Set<Notification>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PmsDbContext).Assembly);
