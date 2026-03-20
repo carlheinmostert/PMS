@@ -1,41 +1,92 @@
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
-using PMS.Domain.Interfaces;
+using PMS.Infrastructure.Persistence;
 
 namespace PMS.WhatsApp.Services;
 
 public class PinAuthService
 {
-    private readonly IRepository<Employee> _empRepo;
+    private readonly PmsDbContext _db;
 
-    public PinAuthService(IRepository<Employee> empRepo)
+    public PinAuthService(PmsDbContext db)
     {
-        _empRepo = empRepo;
+        _db = db;
     }
 
-    public async Task<Employee?> AuthenticateAsync(string phoneNumber, string pin, CancellationToken ct)
+    public async Task<Employee?> FindEmployeeByPhoneAsync(string phoneNumber, CancellationToken ct)
     {
-        var employees = await _empRepo.FindAsync(e => e.PhoneNumber == phoneNumber, ct);
-        var employee = employees.FirstOrDefault();
-        if (employee?.WhatsAppPinHash is null) return null;
-
-        return VerifyPin(pin, employee.WhatsAppPinHash) ? employee : null;
+        return await _db.Set<Employee>()
+            .FirstOrDefaultAsync(e => e.PhoneNumber == phoneNumber && !e.IsDeleted, ct);
     }
 
-    public static string HashPin(string pin)
+    public string HashPin(string pin)
     {
-        var salt = RandomNumberGenerator.GetBytes(16);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(pin, salt, 100_000, HashAlgorithmName.SHA256, 32);
-        return $"{Convert.ToBase64String(salt)}.{Convert.ToBase64String(hash)}";
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        byte[] hash = Rfc2898DeriveBytes.Pbkdf2(pin, salt, 100_000, HashAlgorithmName.SHA256, 32);
+        return $"{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
     }
 
-    public static bool VerifyPin(string pin, string storedHash)
+    public bool VerifyPin(string pin, string pinHash)
     {
-        var parts = storedHash.Split('.');
+        var parts = pinHash.Split(':');
         if (parts.Length != 2) return false;
-        var salt = Convert.FromBase64String(parts[0]);
-        var expectedHash = Convert.FromBase64String(parts[1]);
-        var actualHash = Rfc2898DeriveBytes.Pbkdf2(pin, salt, 100_000, HashAlgorithmName.SHA256, 32);
-        return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+
+        byte[] salt = Convert.FromBase64String(parts[0]);
+        byte[] expectedHash = Convert.FromBase64String(parts[1]);
+        byte[] actualHash = Rfc2898DeriveBytes.Pbkdf2(pin, salt, 100_000, HashAlgorithmName.SHA256, 32);
+
+        return CryptographicOperations.FixedTimeEquals(expectedHash, actualHash);
+    }
+
+    public async Task<(bool Success, string Message)> SetupPinAsync(
+        Guid employeeId, string pin, CancellationToken ct)
+    {
+        if (pin.Length != 4 || !pin.All(char.IsDigit))
+            return (false, "PIN must be exactly 4 digits.");
+
+        var employee = await _db.Set<Employee>().FindAsync([employeeId], ct);
+        if (employee == null) return (false, "Employee not found.");
+
+        employee.PinHash = HashPin(pin);
+        employee.ResetPinAttempts();
+        await _db.SaveChangesAsync(ct);
+
+        return (true, "PIN set up successfully. You can now use it for secure actions.");
+    }
+
+    public async Task<(bool Success, string Message)> VerifyPinAsync(
+        Guid employeeId, string pin, CancellationToken ct)
+    {
+        var employee = await _db.Set<Employee>().FindAsync([employeeId], ct);
+        if (employee == null) return (false, "Employee not found.");
+
+        if (employee.IsPinLocked)
+        {
+            var remaining = (employee.PinLockedUntil!.Value - DateTime.UtcNow).Minutes;
+            return (false, $"Too many failed attempts. Account locked for {remaining} more minutes.");
+        }
+
+        if (!employee.HasPinSetup)
+            return (false, "No PIN set up. Please set up your PIN first.");
+
+        if (VerifyPin(pin, employee.PinHash!))
+        {
+            employee.ResetPinAttempts();
+            await _db.SaveChangesAsync(ct);
+            return (true, "PIN verified.");
+        }
+
+        employee.PinFailedAttempts++;
+        if (employee.PinFailedAttempts >= Employee.MaxPinAttempts)
+        {
+            employee.LockPin();
+        }
+        await _db.SaveChangesAsync(ct);
+
+        var attemptsLeft = Employee.MaxPinAttempts - employee.PinFailedAttempts;
+        return (false, attemptsLeft > 0
+            ? $"Incorrect PIN. {attemptsLeft} attempt(s) remaining."
+            : "Too many failed attempts. Account locked for 15 minutes.");
     }
 }
