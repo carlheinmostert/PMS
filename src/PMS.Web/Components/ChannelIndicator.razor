@@ -1,0 +1,27 @@
+@namespace PMS.Web.Components
+
+<MudTooltip Text="@TooltipText">
+    <MudIcon Icon="@IconPath" Size="Size.Small" Color="IconColor" />
+</MudTooltip>
+
+@code {
+    [Parameter] public string Channel { get; set; } = "Web";
+
+    private string IconPath => Channel switch
+    {
+        "WhatsApp" => Icons.Material.Filled.Chat,
+        _ => Icons.Material.Filled.Computer
+    };
+
+    private Color IconColor => Channel switch
+    {
+        "WhatsApp" => Color.Success,
+        _ => Color.Info
+    };
+
+    private string TooltipText => Channel switch
+    {
+        "WhatsApp" => "WhatsApp user",
+        _ => "Web user"
+    };
+}

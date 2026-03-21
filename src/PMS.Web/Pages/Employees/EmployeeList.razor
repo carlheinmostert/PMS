@@ -9,20 +9,59 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">Employee Directory</MudText>
 
-<MudTextField @bind-Value="_searchString" Placeholder="Search by name..." Adornment="Adornment.Start"
-              AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mb-4"
-              Immediate="true" />
+<MudGrid Class="mb-2" Spacing="2">
+    <MudItem xs="12" sm="5">
+        <MudTextField @bind-Value="_searchString" Placeholder="Search name, email, title, department, role..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium" Immediate="true" Clearable="true" />
+    </MudItem>
+    <MudItem xs="6" sm="3">
+        <MudSelect T="string" @bind-Value="_selectedDepartment" Label="Department" Dense="true"
+                   AnchorOrigin="Origin.BottomCenter" Clearable="true">
+            <MudSelectItem T="string" Value="@("")">All Departments</MudSelectItem>
+            @foreach (var dept in _departments)
+            {
+                <MudSelectItem T="string" Value="@dept">@dept</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="4" sm="2">
+        <MudSelect T="string" @bind-Value="_selectedStatus" Label="Status" Dense="true"
+                   AnchorOrigin="Origin.BottomCenter">
+            <MudSelectItem T="string" Value="@("Active")">Active</MudSelectItem>
+            <MudSelectItem T="string" Value="@("Inactive")">Inactive</MudSelectItem>
+            <MudSelectItem T="string" Value="@("All")">All</MudSelectItem>
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="2" sm="2" Class="d-flex align-end justify-end">
+        <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
+            <MudToggleIconButton @bind-Toggled="_dense"
+                                 Icon="@Icons.Material.Filled.ViewCompact"
+                                 ToggledIcon="@Icons.Material.Filled.ViewComfy"
+                                 Size="Size.Medium" />
+        </MudTooltip>
+    </MudItem>
+</MudGrid>
 
-<MudTable Items="@_filteredEmployees" Loading="@_loading" Hover="true" Striped="true" Class="mt-2"
+<MudChipSet T="string" SelectionMode="SelectionMode.MultiSelection" @bind-SelectedValues="_selectedRoles"
+            Class="mb-3" CheckMark="true" Variant="Variant.Outlined" Color="Color.Primary">
+    <MudChip T="string" Value="@("Employee")">Employee</MudChip>
+    <MudChip T="string" Value="@("Manager")">Manager</MudChip>
+    <MudChip T="string" Value="@("DeptHead")">Dept Head</MudChip>
+    <MudChip T="string" Value="@("HRAdmin")">HR Admin</MudChip>
+    <MudChip T="string" Value="@("Executive")">Executive</MudChip>
+</MudChipSet>
+
+<MudTable Items="@_filteredEmployees" Loading="@_loading" Hover="true" Striped="true" Dense="@_dense"
           OnRowClick="@(args => Nav.NavigateTo($"/employees/{args.Item!.Id}"))" T="EmployeeListDto"
-          RowStyle="cursor: pointer;">
+          RowStyle="cursor: pointer;" AllowUnsorted="false">
     <HeaderContent>
-        <MudTh>Name</MudTh>
-        <MudTh>Email</MudTh>
-        <MudTh>Title</MudTh>
-        <MudTh>Department</MudTh>
-        <MudTh>Role</MudTh>
-        <MudTh>Status</MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByName">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByEmail">Email</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByTitle">Title</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByDepartment">Department</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByRole">Role</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Name">
@@ -38,23 +77,75 @@
             <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
         </MudTd>
     </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" />
+    </PagerContent>
 </MudTable>
 
 @code {
     private List<EmployeeListDto> _employees = [];
     private bool _loading = true;
     private string _searchString = "";
+    private string _selectedDepartment = "";
+    private string _selectedStatus = "Active";
+    private bool _dense;
+    private IReadOnlyCollection<string> _selectedRoles = [];
+    private List<string> _departments = [];
 
-    private IEnumerable<EmployeeListDto> _filteredEmployees => string.IsNullOrWhiteSpace(_searchString)
-        ? _employees
-        : _employees.Where(e => e.FullName.Contains(_searchString, StringComparison.OrdinalIgnoreCase)
-            || (e.Email?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ?? false));
+    // Sort functions — declared here to avoid generic angle-bracket issues in Razor markup
+    private readonly Func<EmployeeListDto, object> _sortByName = x => x.FullName;
+    private readonly Func<EmployeeListDto, object> _sortByEmail = x => x.Email ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByTitle = x => x.Title ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByDepartment = x => x.DepartmentName ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByRole = x => x.Role;
+    private readonly Func<EmployeeListDto, object> _sortByStatus = x => x.Status;
+
+    private IEnumerable<EmployeeListDto> _filteredEmployees
+    {
+        get
+        {
+            IEnumerable<EmployeeListDto> result = _employees;
+
+            // Status filter
+            if (_selectedStatus != "All")
+                result = result.Where(e => e.Status.Equals(_selectedStatus, StringComparison.OrdinalIgnoreCase));
+
+            // Department filter
+            if (!string.IsNullOrEmpty(_selectedDepartment))
+                result = result.Where(e => e.DepartmentName == _selectedDepartment);
+
+            // Role filter — if any chips selected, show employees matching ANY selected role
+            if (_selectedRoles.Count > 0)
+                result = result.Where(e => _selectedRoles.Any(r =>
+                    e.Role.Contains(r, StringComparison.OrdinalIgnoreCase)));
+
+            // Text search across name, email, title, department, role
+            if (!string.IsNullOrWhiteSpace(_searchString))
+            {
+                var search = _searchString;
+                result = result.Where(e =>
+                    e.FullName.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (e.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (e.Title?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (e.DepartmentName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || e.Role.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             _employees = await Http.GetFromJsonAsync<List<EmployeeListDto>>("api/v1/employees") ?? [];
+            _departments = _employees
+                .Where(e => !string.IsNullOrEmpty(e.DepartmentName))
+                .Select(e => e.DepartmentName!)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToList();
         }
         catch { /* API may not be running */ }
         finally { _loading = false; }
