@@ -6,6 +6,7 @@ using PMS.Application.Departments.Commands;
 using PMS.Application.Employees.Commands;
 using PMS.Application.Goals.Commands;
 using PMS.Application.Goals.Queries;
+using PMS.Application.Organogram;
 using PMS.Application.Sync.Services;
 using PMS.Domain.Interfaces;
 using PMS.Infrastructure.Auth;
@@ -47,6 +48,9 @@ public static class DependencyInjection
         // Employee/Department handlers
         services.AddScoped<UpdateEmployeeCommandHandler>();
         services.AddScoped<UpdateDepartmentCommandHandler>();
+
+        // Organogram handlers
+        services.AddScoped<GetOrganogramQueryHandler>();
 
         return services;
     }
