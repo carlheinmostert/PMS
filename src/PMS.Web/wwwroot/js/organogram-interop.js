@@ -157,6 +157,17 @@ window.pmsOrganogram = {
             + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
             + 'title="Focus on this node">\u2295</div>';
 
+        var expandIcon = '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + data.id + '\')" '
+            + 'style="position:absolute;top:28px;right:4px;width:20px;height:20px;border-radius:4px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#8b949e;z-index:1;transition:background 0.15s;padding:2px" '
+            + 'onmouseenter="this.style.background=\'rgba(16,185,129,0.4)\';this.style.color=\'#fff\'" '
+            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
+            + 'title="Expand hierarchy">'
+            + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+            + '<path d="M12 5v14M5 12h14"/>'
+            + '<path d="M12 3l3 3m-6 0l3-3"/>'
+            + '</svg>'
+            + '</div>';
+
         // SVG icons
         var buildingIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b949e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
             + '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>'
@@ -178,6 +189,7 @@ window.pmsOrganogram = {
                 : 'border:2px solid #3b82f6;';
             return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
                 + focusIcon
+                + expandIcon
                 + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + buildingIcon + data.name + '</div>'
                 + '<div style="color:#8b949e;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
@@ -199,6 +211,7 @@ window.pmsOrganogram = {
 
         return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer;' + dimStyle + '">'
             + focusIcon
+            + expandIcon
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
             + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
