@@ -1,0 +1,296 @@
+@page "/organogram"
+@using MudBlazor
+@using PMS.Web.Models
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>Organogram</PageTitle>
+
+<MudStack Spacing="2" Class="pa-4" Style="height: calc(100vh - 64px)">
+    @* Header: title + search *@
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudText Typo="Typo.h5" Style="font-weight: 700">Organogram</MudText>
+        <MudSpacer />
+        <MudAutocomplete T="OrganogramNodeModel"
+                         Value="_selectedSearchResult"
+                         ValueChanged="OnSearchResultSelected"
+                         SearchFunc="SearchNodes"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Placeholder="Search employees or departments..."
+                         Variant="Variant.Outlined"
+                         Dense="true"
+                         Style="max-width: 400px"
+                         Adornment="Adornment.Start"
+                         AdornmentIcon="@Icons.Material.Filled.Search"
+                         DebounceInterval="300" />
+    </MudStack>
+
+    @* Breadcrumbs *@
+    <MudBreadcrumbs Items="_breadcrumbs" Separator=">">
+        <ItemTemplate Context="item">
+            <MudButton Variant="Variant.Text" Size="Size.Small"
+                       OnClick="@(() => OnBreadcrumbClicked(item))">
+                @item.Text
+            </MudButton>
+        </ItemTemplate>
+    </MudBreadcrumbs>
+
+    @* Chart area *@
+    @if (_loading)
+    {
+        <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Style="flex: 1">
+            <MudProgressCircular Indeterminate="true" />
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Loading organisation data...</MudText>
+        </MudStack>
+    }
+    else if (_error != null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4">
+            @_error
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" OnClick="LoadData" Class="ml-4">Retry</MudButton>
+        </MudAlert>
+    }
+    else
+    {
+        <div style="flex: 1; background: #0d1117; border-radius: 8px; overflow: hidden; position: relative">
+            <PmsOrganogram @ref="_chart"
+                           Data="_nodes"
+                           EnableDragDrop="_isHrAdmin"
+                           OnNodeClicked="HandleNodeClicked"
+                           OnNodeReassigned="HandleNodeReassigned" />
+        </div>
+    }
+</MudStack>
+
+@* Context menu -- triggered programmatically via left-click on nodes *@
+<MudPopover Open="_contextMenuOpen" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter"
+            Style="@($"position:fixed;left:{_menuX}px;top:{_menuY}px")">
+    <MudPaper Elevation="8" Class="pa-1" Style="min-width: 180px">
+        @if (_contextNodeType == "employee")
+        {
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/employees/{_contextNodeId}"); })">View Profile</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/goals?employeeId={_contextNodeId}"); })">View Goals</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ViewTeam(_contextNodeId); })">View Team</MudMenuItem>
+            @if (_isHrAdmin)
+            {
+                <MudDivider />
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showReassignDialog = true; })">Reassign Manager</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showMoveDeptDialog = true; })">Move to Department</MudMenuItem>
+            }
+        }
+        else if (_contextNodeType == "department")
+        {
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/departments/{_contextNodeId}"); })">View Department</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ExpandDepartment(_contextNodeId); })">View Employees</MudMenuItem>
+        }
+    </MudPaper>
+</MudPopover>
+
+@* Reassign Manager dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showReassignDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Reassign Manager</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_reassignTarget"
+                         SearchFunc="SearchNodes"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Label="New Manager"
+                         Placeholder="Search for new manager..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showReassignDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmReassign">Reassign</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* Move to Department dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showMoveDeptDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Move to Department</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_moveDeptTarget"
+                         SearchFunc="SearchDepartments"
+                         ToStringFunc="@(n => n?.Name ?? "")"
+                         Label="Target Department"
+                         Placeholder="Search for department..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showMoveDeptDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmMoveDept">Move</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private PmsOrganogram? _chart;
+    private List<OrganogramNodeModel>? _nodes;
+    private bool _loading = true;
+    private string? _error;
+    private bool _isHrAdmin = false; // TODO: set from auth state
+    private OrganogramNodeModel? _selectedSearchResult = null;
+
+    // Context menu state
+    private bool _contextMenuOpen;
+    private Guid _contextNodeId;
+    private string _contextNodeType = "";
+    private double _menuX, _menuY;
+
+    // Breadcrumbs
+    private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
+
+    // HR Admin dialogs
+    private bool _showReassignDialog;
+    private bool _showMoveDeptDialog;
+    private OrganogramNodeModel? _reassignTarget;
+    private OrganogramNodeModel? _moveDeptTarget;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            _nodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>("api/v1/organogram");
+            _loading = false;
+        }
+        catch
+        {
+            _error = "Could not load organisation data. Please try again.";
+            _loading = false;
+        }
+    }
+
+    private async Task HandleNodeClicked((Guid Id, string NodeType) args)
+    {
+        _contextNodeId = args.Id;
+        _contextNodeType = args.NodeType;
+        // TODO: get click coordinates from JS for better positioning
+        _menuX = 400; _menuY = 300;
+        _contextMenuOpen = true;
+        StateHasChanged();
+    }
+
+    private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
+    {
+        // Drag-and-drop: show confirmation then call API
+        _contextNodeId = args.EmployeeId;
+        _reassignTarget = _nodes?.FirstOrDefault(n => n.Id == args.NewParentId);
+        _showReassignDialog = true;
+        StateHasChanged();
+    }
+
+    private string FormatSearchResult(OrganogramNodeModel? n)
+    {
+        if (n == null) return "";
+        if (n.NodeType == "department")
+            return $"{n.Name} ({n.EmployeeCount ?? 0} employees)";
+        return $"{n.Name} -- {n.Title ?? "No title"} ({n.DepartmentName ?? ""})";
+    }
+
+    private Task<IEnumerable<OrganogramNodeModel>> SearchNodes(string? value, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(value) || _nodes == null)
+            return Task.FromResult(Enumerable.Empty<OrganogramNodeModel>());
+        return Task.FromResult(_nodes
+            .Where(n => n.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10));
+    }
+
+    private Task<IEnumerable<OrganogramNodeModel>> SearchDepartments(string? value, CancellationToken ct)
+    {
+        if (_nodes == null)
+            return Task.FromResult(Enumerable.Empty<OrganogramNodeModel>());
+        return Task.FromResult(_nodes
+            .Where(n => n.NodeType == "department" &&
+                        (string.IsNullOrWhiteSpace(value) ||
+                         n.Name.Contains(value, StringComparison.OrdinalIgnoreCase)))
+            .Take(10));
+    }
+
+    private async Task OnSearchResultSelected(OrganogramNodeModel? node)
+    {
+        _selectedSearchResult = node;
+        if (node == null || _chart == null) return;
+        await _chart.CenterOnNode(node.Id);
+        UpdateBreadcrumbs(node);
+    }
+
+    private void ViewTeam(Guid nodeId)
+    {
+        if (_chart == null) return;
+        _ = _chart.CenterOnNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private void ExpandDepartment(Guid nodeId)
+    {
+        if (_chart == null) return;
+        _ = _chart.ExpandNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private void OnBreadcrumbClicked(BreadcrumbItem item)
+    {
+        if (item.Text == "All" && _chart != null)
+        {
+            _breadcrumbs = new() { new("All", "#") };
+            // Reset zoom to root
+            _ = _chart.CenterOnNode(_nodes?.FirstOrDefault(n => n.ParentId == null)?.Id ?? Guid.Empty);
+        }
+    }
+
+    private void UpdateBreadcrumbs(OrganogramNodeModel node)
+    {
+        _breadcrumbs = new() { new("All", "#"), new(node.Name, "#") };
+        StateHasChanged();
+    }
+
+    private async Task ConfirmReassign()
+    {
+        if (_reassignTarget == null) return;
+        try
+        {
+            var update = new { ManagerId = _reassignTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_contextNodeId}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showReassignDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+
+    private async Task ConfirmMoveDept()
+    {
+        if (_moveDeptTarget == null) return;
+        try
+        {
+            var update = new { DepartmentId = _moveDeptTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_contextNodeId}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showMoveDeptDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+}
