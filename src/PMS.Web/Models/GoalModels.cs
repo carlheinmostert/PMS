@@ -17,10 +17,10 @@ public class GoalDetailDto
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = "";
-    public string Description { get; set; } = "";
+    public string? Description { get; set; }
     public string Status { get; set; } = "";
     public string Type { get; set; } = "";
-    public decimal Weight { get; set; }
+    public int Weight { get; set; }
     public int Progress { get; set; }
     public DateTime? DueDate { get; set; }
     public Guid EmployeeId { get; set; }

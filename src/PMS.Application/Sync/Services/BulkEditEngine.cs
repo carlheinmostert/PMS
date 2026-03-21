@@ -24,7 +24,37 @@ public class BulkEditEngine
 
         foreach (var src in sourceEmps)
         {
-            if (!empById.TryGetValue(src.Id, out var existing))
+            // New employee (no Id)
+            if (src.Id is null)
+            {
+                if (string.IsNullOrWhiteSpace(src.FirstName) || string.IsNullOrWhiteSpace(src.LastName))
+                {
+                    result.Errors.Add($"New employee row missing required FirstName/LastName — skipped");
+                    result.EmployeesSkipped++;
+                    continue;
+                }
+
+                var newEmp = new Employee
+                {
+                    FirstName = src.FirstName,
+                    LastName = src.LastName,
+                    Email = src.Email ?? string.Empty,
+                    PhoneNumber = src.PhoneNumber
+                };
+
+                if (src.Role is not null && TryParseRole(src.Role, out var newRole))
+                    newEmp.Role = newRole;
+
+                if (src.PreferredChannel is not null &&
+                    Enum.TryParse<PreferredChannel>(src.PreferredChannel, true, out var newChannel))
+                    newEmp.PreferredChannel = newChannel;
+
+                await _empRepo.AddAsync(newEmp, ct);
+                result.EmployeesCreated++;
+                continue;
+            }
+
+            if (!empById.TryGetValue(src.Id.Value, out var existing))
             {
                 result.Errors.Add($"Employee with Id '{src.Id}' not found — skipped");
                 result.EmployeesSkipped++;

@@ -6,7 +6,10 @@ public interface IBulkEditDataProvider
 }
 
 public record BulkEditEmployeeDto(
-    Guid Id,
+    Guid? Id,
+    string? FirstName,
+    string? LastName,
+    string? Email,
     string? Role,
     string? PhoneNumber,
     string? PreferredChannel

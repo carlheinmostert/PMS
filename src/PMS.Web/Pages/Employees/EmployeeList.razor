@@ -1,9 +1,11 @@
 @page "/employees"
 @using MudBlazor
 @using PMS.Web.Models
+@using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject IJSRuntime JS
 
 <PageTitle>Directory — PMS</PageTitle>
 
@@ -33,7 +35,10 @@
             <MudSelectItem T="string" Value="@("All")">All</MudSelectItem>
         </MudSelect>
     </MudItem>
-    <MudItem xs="2" sm="2" Class="d-flex align-end justify-end">
+    <MudItem xs="2" sm="2" Class="d-flex align-end justify-end gap-1">
+        <MudTooltip Text="Export to CSV">
+            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
+        </MudTooltip>
         <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
             <MudToggleIconButton @bind-Toggled="_dense"
                                  Icon="@Icons.Material.Filled.ViewCompact"
@@ -56,25 +61,37 @@
           OnRowClick="@(args => Nav.NavigateTo($"/employees/{args.Item!.Id}"))" T="EmployeeListDto"
           RowStyle="cursor: pointer;" AllowUnsorted="false">
     <HeaderContent>
+        <MudTh Style="width:48px"></MudTh>
         <MudTh><MudTableSortLabel SortBy="_sortByName">Name</MudTableSortLabel></MudTh>
-        <MudTh><MudTableSortLabel SortBy="_sortByEmail">Email</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortBy="_sortByTitle">Title</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortBy="_sortByDepartment">Department</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByManager">Manager</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortBy="_sortByRole">Role</MudTableSortLabel></MudTh>
+        <MudTh Style="width:40px"><MudTableSortLabel SortBy="_sortByChannel">Ch</MudTableSortLabel></MudTh>
         <MudTh><MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel></MudTh>
+        <MudTh Style="width:100px">Actions</MudTh>
     </HeaderContent>
     <RowTemplate>
+        <MudTd>
+            <EmployeeAvatar Name="@context.FullName" Size="28" />
+        </MudTd>
         <MudTd DataLabel="Name">
             <MudLink Href="@($"/employees/{context.Id}")">@context.FullName</MudLink>
         </MudTd>
-        <MudTd DataLabel="Email">@context.Email</MudTd>
         <MudTd DataLabel="Title">@(context.Title ?? "—")</MudTd>
         <MudTd DataLabel="Department">@(context.DepartmentName ?? "—")</MudTd>
+        <MudTd DataLabel="Manager">@(context.ManagerName ?? "—")</MudTd>
         <MudTd DataLabel="Role">
             <MudChip T="string" Size="Size.Small">@FormatRole(context.Role)</MudChip>
         </MudTd>
+        <MudTd DataLabel="Channel">
+            <ChannelIndicator Channel="@context.PreferredChannel" />
+        </MudTd>
         <MudTd DataLabel="Status">
             <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
+        </MudTd>
+        <MudTd>
+            <EmployeeQuickActions EmployeeId="context.Id" />
         </MudTd>
     </RowTemplate>
     <PagerContent>
@@ -94,10 +111,11 @@
 
     // Sort functions — declared here to avoid generic angle-bracket issues in Razor markup
     private readonly Func<EmployeeListDto, object> _sortByName = x => x.FullName;
-    private readonly Func<EmployeeListDto, object> _sortByEmail = x => x.Email ?? "";
     private readonly Func<EmployeeListDto, object> _sortByTitle = x => x.Title ?? "";
     private readonly Func<EmployeeListDto, object> _sortByDepartment = x => x.DepartmentName ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByManager = x => x.ManagerName ?? "";
     private readonly Func<EmployeeListDto, object> _sortByRole = x => x.Role;
+    private readonly Func<EmployeeListDto, object> _sortByChannel = x => x.PreferredChannel ?? "";
     private readonly Func<EmployeeListDto, object> _sortByStatus = x => x.Status;
 
     private IEnumerable<EmployeeListDto> _filteredEmployees
@@ -163,4 +181,16 @@
         "Inactive" => Color.Default,
         _ => Color.Default
     };
+
+    private async Task ExportCsv()
+    {
+        var rows = _filteredEmployees.ToList();
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("Name,Title,Department,Manager,Role,Channel,Status,Email");
+        foreach (var e in rows)
+        {
+            csv.AppendLine($"\"{e.FullName}\",\"{e.Title ?? ""}\",\"{e.DepartmentName ?? ""}\",\"{e.ManagerName ?? ""}\",\"{e.Role}\",\"{e.PreferredChannel ?? ""}\",\"{e.Status}\",\"{e.Email ?? ""}\"");
+        }
+        await JS.InvokeVoidAsync("pmsExport.downloadCsv", $"employees-{DateTime.Now:yyyy-MM-dd}.csv", csv.ToString());
+    }
 }

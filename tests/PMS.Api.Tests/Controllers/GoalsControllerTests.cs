@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using PMS.Api.Tests.TestFixtures;
 using PMS.Application.Goals.Commands;
 using PMS.Application.Goals.DTOs;
@@ -13,6 +15,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
 {
     private readonly HttpClient _client;
     private readonly ApiTestFixture _fixture;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
 
     public GoalsControllerTests(ApiTestFixture fixture)
     {
@@ -37,10 +44,10 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
             KeyResults = [new CreateKeyResultDto { Title = "Ship MVP", TargetValue = 100 }]
         };
 
-        var response = await _client.PostAsJsonAsync("/api/v1/goals", command);
+        var response = await _client.PostAsJsonAsync("/api/v1/goals", command, JsonOptions);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var goal = await response.Content.ReadFromJsonAsync<GoalDetailDto>();
+        var goal = await response.Content.ReadFromJsonAsync<GoalDetailDto>(JsonOptions);
         Assert.NotNull(goal);
         Assert.Equal("Complete Phase 1", goal.Title);
     }

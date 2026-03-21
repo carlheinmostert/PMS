@@ -100,6 +100,13 @@ PMS.sln
 
 Both channels call the same Application layer use cases. The Conversation Engine translates between WhatsApp message formats and the API's request/response model.
 
+### UI Theme
+
+The Blazor web app uses a custom MudBlazor theme applied globally via `MudThemeProvider` in `App.razor`:
+
+- **Secondary color:** Blue Grey 500 (`#607D8B`) — chosen for subtle, professional label styling
+- **Attribute labels** use `Typo.caption` with `Color.Secondary` followed by a colon (e.g., "First Name:"), giving a consistent, understated look across detail views and forms
+
 ## Data Model
 
 ### Foundation Entities
@@ -497,6 +504,51 @@ Department changes during an active cycle:
 - Employee: Role (PMS role), PreferredChannel, WhatsApp PIN
 - All performance data (goals, reviews, feedback, competencies, PIPs)
 
+### Data Sync Page — Two Separate Workflows
+
+The sync upload page presents **two distinct UI sections** for importing employee data. When an Excel file is uploaded, the system **auto-detects which format** was uploaded based on column headers and routes to the appropriate workflow.
+
+#### PMS Bulk Edit
+
+Manages PMS-owned employee data and adds new employees via Excel export/import:
+
+1. **Export** current employee list as `.xlsx` from the web UI
+2. **Edit** the file — modify PMS-owned columns or add new rows
+3. **Upload** the changed file — auto-detected by the presence of the `Id` column
+4. **Preview** changes before applying — shows New, Update, Unchanged, and Error actions
+5. **Confirm** to apply changes
+
+**Matching:** Uses the internal PMS `Id` to match existing employees.
+
+**Exported columns:**
+
+| Column | Editable | Notes |
+|--------|----------|-------|
+| Id | No | Internal PMS identifier (leave blank for new employees) |
+| FirstName | New only | Required for new employees; read-only for existing |
+| LastName | New only | Required for new employees; read-only for existing |
+| Email | New only | Read-only for existing employees |
+| Title, JobLevel, Department, Manager, HireDate | No | Sage-sourced reference fields (greyed out) |
+| Role | Yes | PMS role flags (e.g. "Employee", "Employee, Manager") |
+| PhoneNumber | Yes | Contact number |
+| PreferredChannel | Yes | Web or WhatsApp |
+
+**Adding new employees:** Leave the `Id` column blank, fill in FirstName, LastName (required), and optionally Email, Role, PhoneNumber, PreferredChannel. New employees appear in the preview as "New" before confirmation.
+
+**Scope:** Only updates PMS-owned fields (Role, PhoneNumber, PreferredChannel). No deactivation logic — employees not in the file are simply left unchanged.
+
+#### Sage Import
+
+Syncs Sage-sourced employee data from an exported Sage file:
+
+**Matching:** Uses `SageEmployeeId` to match existing employees.
+
+**Updated fields:** Name, Email, Title, JobLevel, Department, Manager, HireDate, Status — all Sage-owned fields.
+
+**Deactivation:** Employees present in PMS but absent from the Sage import file can be marked Inactive (with preview and confirmation).
+
+**Auto-detection:** The system identifies a Sage import file by the presence of `SageEmployeeId` in the column headers (and absence of the PMS `Id` column).
+
 ### Data Retention
 
 - Employees marked Inactive retain all performance data (legal requirement)
@@ -540,3 +592,11 @@ The API uses URL-based versioning (`/api/v1/goals`, `/api/v1/reviews`, etc.). Bo
 - **Integration Tests:** API endpoints, EF Core queries against test PostgreSQL, WhatsApp webhook handling
 - **End-to-End:** Blazor UI tests, WhatsApp flow simulation tests
 - **Test data:** Seeded with realistic org structure (departments, managers, reports) for development
+
+## Version History
+
+| Version | Date | Changes |
+|---------|------|---------|
+| 1.0 | 2026-03-18 | Initial design spec |
+| 1.1 | 2026-03-18 | Audit trail, WhatsApp security, notifications enhancements |
+| 1.2 | 2026-03-19 | Added UI Theme section (MudBlazor customization); clarified Data Sync page as two separate workflows (PMS Bulk Edit vs Sage Import) with auto-detection |

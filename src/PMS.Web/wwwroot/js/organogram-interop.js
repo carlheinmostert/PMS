@@ -96,7 +96,7 @@ window.pmsOrganogram = {
                 .container('#' + containerId)
                 .data(data)
                 .initialExpandLevel(1)
-                .compact(false)
+                .compact(true)
                 .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
                 .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
                 .siblingsMargin(function (d) { return 25; })
@@ -130,11 +130,11 @@ window.pmsOrganogram = {
                 .fit();
 
             // Watch for container resize (e.g., when detail panel opens/closes)
-            // and re-fit the chart to fill the available space
+            // Only re-render to adjust SVG size — don't re-fit (preserves user zoom/pan)
             var self = this;
             this._resizeObserver = new ResizeObserver(function () {
                 if (self._chart) {
-                    self._chart.render().fit();
+                    self._chart.render();
                 }
             });
             this._resizeObserver.observe(container);

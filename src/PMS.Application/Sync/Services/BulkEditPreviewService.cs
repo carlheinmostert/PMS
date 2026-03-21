@@ -26,12 +26,42 @@ public class BulkEditPreviewService
 
             foreach (var src in sourceEmps)
             {
-                if (!empById.TryGetValue(src.Id, out var existing))
+                // New employee (no Id)
+                if (src.Id is null)
+                {
+                    if (string.IsNullOrWhiteSpace(src.FirstName) || string.IsNullOrWhiteSpace(src.LastName))
+                    {
+                        preview.Employees.Add(new SyncPreviewItem
+                        {
+                            Action = "Error",
+                            Name = $"{src.FirstName} {src.LastName}".Trim(),
+                            Details = "Missing required FirstName/LastName"
+                        });
+                        preview.Errors.Add("New employee row missing required FirstName/LastName");
+                        continue;
+                    }
+
+                    var details = new List<string>();
+                    if (src.Role is not null) details.Add($"Role: {src.Role}");
+                    if (src.PhoneNumber is not null) details.Add($"Phone: {src.PhoneNumber}");
+                    if (src.PreferredChannel is not null) details.Add($"Channel: {src.PreferredChannel}");
+
+                    preview.Employees.Add(new SyncPreviewItem
+                    {
+                        Action = "New",
+                        Name = $"{src.FirstName} {src.LastName}",
+                        Details = details.Count > 0 ? string.Join("; ", details) : ""
+                    });
+                    preview.Summary.EmployeesCreated++;
+                    continue;
+                }
+
+                if (!empById.TryGetValue(src.Id.Value, out var existing))
                 {
                     preview.Employees.Add(new SyncPreviewItem
                     {
                         Action = "Error",
-                        SageId = src.Id.ToString(),
+                        SageId = src.Id.ToString()!,
                         Name = $"(Id: {src.Id})",
                         Details = "Employee not found"
                     });

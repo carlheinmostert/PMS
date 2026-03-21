@@ -30,13 +30,25 @@ public class ExcelBulkEditProvider : IBulkEditDataProvider
         {
             var r = sheet.Row(row);
             var idStr = r.Cell(columns["Id"]).GetString();
-            if (string.IsNullOrWhiteSpace(idStr)) continue;
 
-            if (!Guid.TryParse(idStr, out var id))
-                throw new InvalidOperationException($"Invalid Id at row {row}: '{idStr}'");
+            Guid? id = null;
+            if (!string.IsNullOrWhiteSpace(idStr))
+            {
+                if (!Guid.TryParse(idStr, out var parsed))
+                    throw new InvalidOperationException($"Invalid Id at row {row}: '{idStr}'");
+                id = parsed;
+            }
+
+            // Skip completely empty rows
+            var firstName = GetOptionalString(r, columns, "FirstName");
+            var lastName = GetOptionalString(r, columns, "LastName");
+            if (id is null && firstName is null && lastName is null) continue;
 
             employees.Add(new BulkEditEmployeeDto(
                 Id: id,
+                FirstName: firstName,
+                LastName: lastName,
+                Email: GetOptionalString(r, columns, "Email"),
                 Role: GetOptionalString(r, columns, "Role"),
                 PhoneNumber: GetOptionalString(r, columns, "PhoneNumber"),
                 PreferredChannel: GetOptionalString(r, columns, "PreferredChannel")

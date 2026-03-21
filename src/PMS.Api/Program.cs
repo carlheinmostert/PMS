@@ -76,7 +76,8 @@ if (app.Environment.IsDevelopment())
     {
         await db.Database.EnsureCreatedAsync();
     }
-    await SeedData.SeedAsync(db);
+    var forceReseed = args.Contains("--reseed");
+    await SeedData.SeedAsync(db, force: forceReseed);
 }
 
 app.UseCors();

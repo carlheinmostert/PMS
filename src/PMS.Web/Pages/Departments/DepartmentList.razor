@@ -19,21 +19,21 @@ else
         @* ── Left Panel: Department Tree ── *@
         <MudItem xs="12" md="4">
             <MudPaper Class="pa-3" Style="min-height: 400px; overflow-y: auto; max-height: calc(100vh - 200px);">
-                <MudText Typo="Typo.h6" Class="mb-2">Department Tree</MudText>
-                <MudDivider Class="mb-2" />
 
-                @if (_treeItems.Count == 0)
+                @if (_departments.Count == 0)
                 {
                     <MudText Typo="Typo.body2" Color="Color.Secondary">No departments found.</MudText>
                 }
                 else
                 {
-                    <MudTreeView T="DepartmentTreeNode"
-                                 Items="@_treeItems"
-                                 SelectedValueChanged="@OnNodeSelected"
-                                 ExpandOnClick="true"
-                                 Hover="true"
-                                 Dense="true" />
+                    <MudTreeView T="DepartmentTreeNode" SelectedValueChanged="@OnNodeSelected"
+                                 ExpandOnClick="true" Hover="true" Dense="true"
+                                 Class="dept-tree">
+                        @foreach (var node in _rootNodes)
+                        {
+                            @RenderNode(node)
+                        }
+                    </MudTreeView>
                 }
             </MudPaper>
         </MudItem>
@@ -61,12 +61,14 @@ else
 
                     <MudGrid Class="mt-3 mb-4">
                         <MudItem xs="12" sm="6">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head:</MudText>
                             @if (_selectedDepartment.HeadId.HasValue)
                             {
-                                <MudLink Href="@($"/employees/{_selectedDepartment.HeadId}")" Typo="Typo.body1" Class="mt-1">
-                                    @(_selectedDepartment.HeadName ?? "—")
-                                </MudLink>
+                                <div class="mt-1">
+                                    <MudLink Href="@($"/employees/{_selectedDepartment.HeadId}")" Typo="Typo.body1">
+                                        @(_selectedDepartment.HeadName ?? "—")
+                                    </MudLink>
+                                </div>
                             }
                             else
                             {
@@ -74,13 +76,13 @@ else
                             }
                         </MudItem>
                         <MudItem xs="12" sm="6">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">Employees</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Employees:</MudText>
                             <MudText Typo="Typo.body1" Class="mt-1">@_selectedDepartment.Employees.Count</MudText>
                         </MudItem>
                         @if (_selectedDepartment.ParentDepartmentName is not null)
                         {
                             <MudItem xs="12" sm="6">
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department</MudText>
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department:</MudText>
                                 <MudText Typo="Typo.body1" Class="mt-1">@_selectedDepartment.ParentDepartmentName</MudText>
                             </MudItem>
                         }
@@ -133,7 +135,7 @@ else
 
 @code {
     private List<DepartmentListDto> _departments = [];
-    private IReadOnlyCollection<TreeItemData<DepartmentTreeNode>> _treeItems = [];
+    private List<DepartmentTreeNode> _rootNodes = [];
     private DepartmentDetailModel? _selectedDepartment;
     private bool _loading = true;
     private bool _detailLoading;
@@ -143,25 +145,24 @@ else
         try
         {
             _departments = await Http.GetFromJsonAsync<List<DepartmentListDto>>("api/v1/departments") ?? [];
-            _treeItems = BuildTree(_departments);
+            _rootNodes = BuildTree(_departments);
         }
-        catch { /* API may not be running */ }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Failed to load departments: {ex.Message}", Severity.Error);
+        }
         finally { _loading = false; }
     }
 
-    private static List<TreeItemData<DepartmentTreeNode>> BuildTree(List<DepartmentListDto> flatList)
+    private static List<DepartmentTreeNode> BuildTree(List<DepartmentListDto> flatList)
     {
-        // Build DepartmentTreeNode lookup from flat list
         var nodeLookup = flatList.ToDictionary(d => d.Id, d => new DepartmentTreeNode
         {
-            Id = d.Id,
-            Name = d.Name,
+            Id = d.Id, Name = d.Name,
             ParentDepartmentId = d.ParentDepartmentId,
-            EmployeeCount = d.EmployeeCount,
-            HeadName = d.HeadName
+            EmployeeCount = d.EmployeeCount, HeadName = d.HeadName
         });
 
-        // Establish parent-child relationships
         var roots = new List<DepartmentTreeNode>();
         foreach (var node in nodeLookup.Values)
         {
@@ -171,36 +172,29 @@ else
                 roots.Add(node);
         }
 
-        // Sort alphabetically at each level
-        SortChildren(roots);
-
-        // Convert to TreeItemData hierarchy
-        return roots.Select(ToTreeItemData).ToList();
+        roots.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        return roots;
     }
 
-    private static TreeItemData<DepartmentTreeNode> ToTreeItemData(DepartmentTreeNode node)
+    private RenderFragment RenderNode(DepartmentTreeNode node) => builder =>
     {
-        return new TreeItemData<DepartmentTreeNode>
+        builder.OpenComponent<MudTreeViewItem<DepartmentTreeNode>>(0);
+        builder.AddAttribute(1, "Value", node);
+        builder.AddAttribute(2, "Text", node.DisplayText);
+        builder.AddAttribute(3, "Icon", Icons.Material.Filled.AccountTree);
+        if (node.Children.Count > 0)
         {
-            Value = node,
-            Text = node.DisplayText,
-            Icon = Icons.Material.Filled.Folder,
-            Expanded = node.Children.Count > 0,
-            Children = node.Children.Count > 0
-                ? node.Children.Select(ToTreeItemData).ToList()
-                : null
-        };
-    }
-
-    private static void SortChildren(List<DepartmentTreeNode> nodes)
-    {
-        nodes.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
-        foreach (var node in nodes)
-        {
-            if (node.Children.Count > 0)
-                SortChildren(node.Children);
+            builder.AddAttribute(4, "Expanded", true);
+            builder.AddAttribute(5, "ChildContent", (RenderFragment)(childBuilder =>
+            {
+                foreach (var child in node.Children)
+                {
+                    RenderNode(child)(childBuilder);
+                }
+            }));
         }
-    }
+        builder.CloseComponent();
+    };
 
     private async Task OnNodeSelected(DepartmentTreeNode? node)
     {

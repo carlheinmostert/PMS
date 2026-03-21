@@ -3,6 +3,8 @@
 @using PMS.Web.Models
 @inject HttpClient Http
 @inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
 
 <PageTitle>Goals — PMS</PageTitle>
 
@@ -18,6 +20,7 @@
         <MudTh>Type</MudTh>
         <MudTh>Progress</MudTh>
         <MudTh>Due Date</MudTh>
+        <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Title">
@@ -31,6 +34,10 @@
             <MudProgressLinear Value="@context.Progress" Color="Color.Primary" Size="Size.Medium" />
         </MudTd>
         <MudTd DataLabel="Due">@context.DueDate?.ToString("d")</MudTd>
+        <MudTd>
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                           OnClick="@(() => DeleteGoal(context))" />
+        </MudTd>
     </RowTemplate>
 </MudTable>
 
@@ -46,5 +53,25 @@
         }
         catch { /* API may not be running */ }
         finally { _loading = false; }
+    }
+
+    private async Task DeleteGoal(GoalDto goal)
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "Delete Goal",
+            $"Are you sure you want to delete \"{goal.Title}\"? This cannot be undone.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed == true)
+        {
+            var response = await Http.DeleteAsync($"api/v1/goals/{goal.Id}");
+            if (response.IsSuccessStatusCode)
+            {
+                _goals.Remove(goal);
+                Snackbar.Add("Goal deleted", Severity.Success);
+            }
+            else
+                Snackbar.Add("Failed to delete goal", Severity.Error);
+        }
     }
 }

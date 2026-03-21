@@ -1,0 +1,630 @@
+@page "/goals/new"
+@page "/goals/{GoalId:guid}"
+@page "/goals/{GoalId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+@inject AuthService AuthService
+
+<PageTitle>@PageTitle — PMS</PageTitle>
+
+@* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
+<div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
+    <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+
+    @if (!_loading && (_goal is not null || IsNewMode))
+    {
+        <MudGrid Class="mt-1">
+            <MudItem xs="12" md="8" Class="d-flex align-center">
+                <MudText Typo="Typo.h4">@PageTitle</MudText>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                @if (IsViewMode)
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                               OnClick="EnterEditMode" Disabled="IsTerminalStatus">Edit</MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                               StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteGoal">Delete</MudButton>
+                }
+                @if (IsEditMode)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                        @(_saving ? "Saving..." : "Update Goal")
+                    </MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                }
+                @if (IsNewMode)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                        @(_saving ? "Saving..." : "Create Goal")
+                    </MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="@(() => Nav.NavigateTo("/goals"))">Cancel</MudButton>
+                }
+            </MudItem>
+        </MudGrid>
+    }
+    <MudDivider Class="mt-2" />
+</div>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (!IsNewMode && _goal is null)
+{
+    <MudText Typo="Typo.h5" Class="mt-4">Goal not found</MudText>
+}
+else
+{
+    <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+
+        @* ── Status, Progress, Weight ── *@
+        <MudGrid Class="mb-4">
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Status:</MudText>
+                @if (IsViewMode || IsNewMode)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_status)" Class="mt-1">@_status</MudChip>
+                }
+                else
+                {
+                    <MudSelect @bind-Value="_status" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-1">
+                        <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
+                        <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                        <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+                        <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+                    </MudSelect>
+                }
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Overall Progress:</MudText>
+                <MudText Typo="Typo.h5" Class="mt-1">@_progress%</MudText>
+                <MudProgressLinear Value="@_progress" Color="@GetProgressColor(_progress)"
+                                   Size="Size.Medium" Rounded="true" Class="mt-1" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Weight:</MudText>
+                <MudText Typo="Typo.h5" Class="mt-1">@_weight%</MudText>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="mb-4" />
+
+        @* ── Goal Definition Fields ── *@
+        @if (CanEditDefinition)
+        {
+            <MudTextField @bind-Value="_title" Label="Goal Title" Required="true" Class="mb-3" />
+            <MudTextField @bind-Value="_description" Label="Description" Lines="3" Class="mb-3" />
+            <MudGrid>
+                <MudItem xs="6">
+                    <MudSelect @bind-Value="_type" Label="Goal Type" Class="mb-3">
+                        <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
+                        <MudSelectItem Value="@("Team")">Team</MudSelectItem>
+                        <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6">
+                    <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Class="mb-3" />
+                </MudItem>
+            </MudGrid>
+        }
+        else
+        {
+            @* Read-only display for Active/Completed/Cancelled or View mode *@
+            <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Title</MudText>
+            <MudText Typo="Typo.h6" Class="mb-3">@_title</MudText>
+
+            @if (!string.IsNullOrWhiteSpace(_description))
+            {
+                <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Description</MudText>
+                <MudText Class="mb-3">@_description</MudText>
+            }
+
+            <MudGrid Class="mb-3">
+                <MudItem xs="6">
+                    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Type</MudText>
+                    <MudText>@_type</MudText>
+                </MudItem>
+                <MudItem xs="6">
+                    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Due Date</MudText>
+                    <MudText>@(_dueDate?.ToString("d MMM yyyy") ?? "—")</MudText>
+                </MudItem>
+            </MudGrid>
+
+            @* In edit mode for Active goals: allow due date change *@
+            @if (IsEditMode && _status == "Active")
+            {
+                <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Class="mb-3" />
+            }
+        }
+
+        <MudDivider Class="my-4" />
+
+        @* ── Key Results ── *@
+        <MudText Typo="Typo.h6" Class="mb-3">
+            Key Results
+            @if (_keyResults.Count > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Class="ml-2">@_keyResults.Count</MudChip>
+            }
+        </MudText>
+
+        @if (_keyResults.Count == 0 && IsViewMode)
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+                No key results — progress is tracked manually.
+            </MudText>
+        }
+        else if (_keyResults.Count == 0 && (IsNewMode || IsEditMode))
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+                No key results — progress will be tracked manually.
+            </MudText>
+        }
+
+        @for (var i = 0; i < _keyResults.Count; i++)
+        {
+            var index = i;
+            var kr = _keyResults[index];
+            <MudPaper Class="pa-3 mb-2" Outlined="true">
+                <MudGrid>
+                    @if (CanEditKeyResultDefinition)
+                    {
+                        @* Editable definition *@
+                        <MudItem xs="12" sm="3">
+                            <MudTextField @bind-Value="kr.Title" Label="Key Result" />
+                        </MudItem>
+                        <MudItem xs="6" sm="2">
+                            <MudSelect @bind-Value="kr.Unit" Label="Unit">
+                                <MudSelectItem Value="@("Percentage")">Percentage</MudSelectItem>
+                                <MudSelectItem Value="@("Number")">Number</MudSelectItem>
+                                <MudSelectItem Value="@("Currency")">Currency (R)</MudSelectItem>
+                                <MudSelectItem Value="@("Boolean")">Yes / No</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="6" sm="2">
+                            @if (kr.Unit == "Boolean")
+                            {
+                                <MudText Typo="Typo.body2" Class="mt-3" Color="Color.Secondary">Target: Done</MudText>
+                            }
+                            else
+                            {
+                                <MudNumericField @bind-Value="kr.TargetValue" Label="@GetTargetLabel(kr.Unit)" />
+                            }
+                        </MudItem>
+                    }
+                    else
+                    {
+                        @* Read-only definition *@
+                        <MudItem xs="12" sm="4">
+                            <MudText Typo="Typo.subtitle1">@kr.Title</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @kr.Unit · Target: @FormatValue(kr.TargetValue, kr.Unit)
+                            </MudText>
+                        </MudItem>
+                    }
+
+                    @* Progress: shown in View and Edit modes (not New) *@
+                    @if (!IsNewMode)
+                    {
+                        <MudItem xs="12" sm="3">
+                            @if (IsEditMode && CanEditProgress)
+                            {
+                                @if (kr.Unit == "Boolean")
+                                {
+                                    var done = kr.CurrentValue >= 1;
+                                    <MudCheckBox T="bool" Value="done" Label="@(done ? "Done" : "Not done")"
+                                                 ValueChanged="@(v => { kr.CurrentValue = v ? 1m : 0m; _krDirty = true; })" />
+                                }
+                                else
+                                {
+                                    <MudNumericField T="decimal" Value="kr.CurrentValue"
+                                        Label="@GetCurrentLabel(kr.Unit)"
+                                        ValueChanged="@(v => { kr.CurrentValue = v; _krDirty = true; })" />
+                                }
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">Current:</MudText>
+                                <MudText>@FormatValue(kr.CurrentValue, kr.Unit) of @FormatValue(kr.TargetValue, kr.Unit)</MudText>
+                            }
+                        </MudItem>
+                        <MudItem xs="12" sm="2" Class="d-flex align-center">
+                            <div style="width: 100%">
+                                <MudText Typo="Typo.body2" Align="Align.Center">@kr.ProgressPercentage%</MudText>
+                                <MudProgressLinear Value="@kr.ProgressPercentage"
+                                    Color="@GetProgressColor(kr.ProgressPercentage)"
+                                    Size="Size.Medium" Rounded="true" />
+                            </div>
+                        </MudItem>
+                    }
+                    else
+                    {
+                        @* New mode: placeholder for progress column *@
+                        <MudItem xs="12" sm="4">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-3">
+                                Progress tracking available after creation
+                            </MudText>
+                        </MudItem>
+                    }
+
+                    @* Delete key result (only when definition is editable) *@
+                    @if (CanEditKeyResultDefinition)
+                    {
+                        <MudItem xs="12" sm="1" Class="d-flex align-center justify-end">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                           OnClick="@(() => _keyResults.RemoveAt(index))" />
+                        </MudItem>
+                    }
+                </MudGrid>
+            </MudPaper>
+        }
+
+        @if (CanEditKeyResultDefinition)
+        {
+            <MudButton Variant="Variant.Text" OnClick="AddKeyResult" StartIcon="@Icons.Material.Filled.Add">
+                Add Key Result
+            </MudButton>
+        }
+
+        @* ── Manual Progress (edit mode, no key results) ── *@
+        @if (IsEditMode && _keyResults.Count == 0 && CanEditProgress)
+        {
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.h6" Class="mb-3">Manual Progress</MudText>
+            <MudSlider @bind-Value="_manualProgress" Min="0" Max="100" Step="5" Color="Color.Primary">
+                @_manualProgress%
+            </MudSlider>
+        }
+
+        @* ── View mode: inline progress update for key results ── *@
+        @if (IsViewMode && _keyResults.Count > 0)
+        {
+            @* Allow quick progress updates without entering full edit mode *@
+        }
+
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public Guid? GoalId { get; set; }
+
+    // ── Mode logic ──
+    private enum FormMode { View, Edit, New }
+    private FormMode _mode;
+
+    private bool IsNewMode => _mode == FormMode.New;
+    private bool IsEditMode => _mode == FormMode.Edit;
+    private bool IsViewMode => _mode == FormMode.View;
+
+    private bool IsTerminalStatus => _status is "Completed" or "Cancelled";
+    private bool IsDraft => _status == "Draft";
+
+    // Draft: everything editable. Active: definition locked. Completed/Cancelled: all locked.
+    private bool CanEditDefinition => (IsNewMode || IsEditMode) && IsDraft;
+    private bool CanEditKeyResultDefinition => CanEditDefinition;
+    private bool CanEditProgress => IsEditMode && !IsTerminalStatus;
+
+    private string PageTitle => _mode switch
+    {
+        FormMode.New => "New Goal",
+        FormMode.Edit => $"Edit: {_title}",
+        _ => string.IsNullOrEmpty(_title) ? "Goal" : _title
+    };
+
+    // ── State ──
+    private GoalDetailDto? _goal;
+    private string _title = "";
+    private string _description = "";
+    private string _type = "Individual";
+    private string _status = "Draft";
+    private int _weight;
+    private int _progress;
+    private int _manualProgress;
+    private DateTime? _dueDate;
+    private List<EditableKeyResult> _keyResults = [];
+    private Guid _employeeId;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _krDirty;
+
+    private List<BreadcrumbItem> _breadcrumbs = [];
+
+    protected override void OnInitialized()
+    {
+        DetermineMode();
+        UpdateBreadcrumbs();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Get employee ID from JWT (needed for new goals)
+            var token = await AuthService.GetTokenAsync();
+            if (token is not null)
+            {
+                try
+                {
+                    var payload = token.Split('.')[1];
+                    payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+                    var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+                    var doc = System.Text.Json.JsonDocument.Parse(json);
+                    var idStr = doc.RootElement
+                        .GetProperty("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")
+                        .GetString();
+                    if (idStr is not null) _employeeId = Guid.Parse(idStr);
+                }
+                catch { }
+            }
+
+            if (GoalId.HasValue)
+            {
+                await LoadGoal();
+            }
+            else
+            {
+                _loading = false;
+            }
+
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
+    }
+
+    private void DetermineMode()
+    {
+        var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        if (!GoalId.HasValue)
+            _mode = FormMode.New;
+        else if (uri.EndsWith("/edit"))
+            _mode = FormMode.Edit;
+        else
+            _mode = FormMode.View;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var items = new List<BreadcrumbItem>
+        {
+            new("Goals", href: "/goals")
+        };
+
+        switch (_mode)
+        {
+            case FormMode.New:
+                items.Add(new("New Goal", href: null, disabled: true));
+                break;
+            case FormMode.View:
+                items.Add(new(string.IsNullOrEmpty(_title) ? "Goal" : _title, href: null, disabled: true));
+                break;
+            case FormMode.Edit:
+                items.Add(new(string.IsNullOrEmpty(_title) ? "Goal" : _title, href: $"/goals/{GoalId}"));
+                items.Add(new("Edit", href: null, disabled: true));
+                break;
+        }
+
+        _breadcrumbs = items;
+    }
+
+    private async Task LoadGoal()
+    {
+        _loading = true;
+        try
+        {
+            _goal = await Http.GetFromJsonAsync<GoalDetailDto>($"api/v1/goals/{GoalId}");
+            if (_goal is not null)
+                PopulateFromGoal(_goal);
+        }
+        catch { Snackbar.Add("Failed to load goal", Severity.Error); }
+        finally { _loading = false; }
+    }
+
+    private void PopulateFromGoal(GoalDetailDto goal)
+    {
+        _title = goal.Title;
+        _description = goal.Description ?? "";
+        _type = goal.Type;
+        _status = goal.Status;
+        _weight = goal.Weight;
+        _progress = goal.Progress;
+        _manualProgress = goal.Progress;
+        _dueDate = goal.DueDate?.ToLocalTime();
+        _employeeId = goal.EmployeeId;
+        _krDirty = false;
+        _keyResults = goal.KeyResults.Select(kr => new EditableKeyResult
+        {
+            Id = kr.Id,
+            Title = kr.Title,
+            Unit = kr.Unit,
+            TargetValue = kr.TargetValue,
+            CurrentValue = kr.CurrentValue,
+            ProgressPercentage = kr.ProgressPercentage
+        }).ToList();
+    }
+
+    private void EnterEditMode()
+    {
+        _mode = FormMode.Edit;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/goals/{GoalId}/edit", replace: true);
+    }
+
+    private void CancelEdit()
+    {
+        // Revert to loaded state
+        if (_goal is not null)
+            PopulateFromGoal(_goal);
+        _mode = FormMode.View;
+        UpdateBreadcrumbs();
+        Nav.NavigateTo($"/goals/{GoalId}", replace: true);
+    }
+
+    private void AddKeyResult() => _keyResults.Add(new EditableKeyResult());
+
+    // ── Save ──
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            HttpResponseMessage response;
+
+            if (IsNewMode)
+            {
+                var command = new
+                {
+                    EmployeeId = _employeeId,
+                    Title = _title,
+                    Description = _description,
+                    Type = _type,
+                    DueDate = _dueDate?.ToUniversalTime(),
+                    KeyResults = _keyResults
+                        .Where(kr => !string.IsNullOrWhiteSpace(kr.Title))
+                        .Select(kr => new
+                        {
+                            kr.Title,
+                            kr.Unit,
+                            TargetValue = kr.Unit == "Boolean" ? 1m : kr.TargetValue
+                        }).ToList()
+                };
+                response = await Http.PostAsJsonAsync("api/v1/goals", command);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    Snackbar.Add("Goal created", Severity.Success);
+                    var created = await response.Content.ReadFromJsonAsync<GoalDetailDto>();
+                    if (created is not null)
+                        Nav.NavigateTo($"/goals/{created.Id}");
+                    else
+                        Nav.NavigateTo("/goals");
+                }
+                else
+                    Snackbar.Add($"Failed to create goal: {response.StatusCode}", Severity.Error);
+            }
+            else
+            {
+                // Update goal fields
+                var command = new
+                {
+                    Title = _title,
+                    Description = _description,
+                    Type = _type,
+                    Status = _status,
+                    DueDate = _dueDate?.ToUniversalTime()
+                };
+                response = await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}", command);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Save key result progress
+                    if (_keyResults.Count > 0 && _krDirty)
+                    {
+                        var updates = _keyResults
+                            .Where(kr => kr.Id != Guid.Empty)
+                            .Select(kr => new { KeyResultId = kr.Id, kr.CurrentValue })
+                            .ToList();
+                        if (updates.Count > 0)
+                        {
+                            await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}/progress",
+                                new { KeyResultUpdates = updates });
+                        }
+                    }
+
+                    // Save manual progress
+                    if (_keyResults.Count == 0 && _manualProgress != _progress)
+                    {
+                        await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}/progress",
+                            new { ManualProgress = _manualProgress });
+                    }
+
+                    Snackbar.Add("Goal updated", Severity.Success);
+                    await LoadGoal();
+                    _mode = FormMode.View;
+                    UpdateBreadcrumbs();
+                    Nav.NavigateTo($"/goals/{GoalId}", replace: true);
+                }
+                else
+                    Snackbar.Add($"Failed to update goal: {response.StatusCode}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task DeleteGoal()
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "Delete Goal",
+            $"Are you sure you want to delete \"{_title}\"? This cannot be undone.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed == true)
+        {
+            var response = await Http.DeleteAsync($"api/v1/goals/{GoalId}");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Goal deleted", Severity.Success);
+                Nav.NavigateTo("/goals");
+            }
+            else
+                Snackbar.Add("Failed to delete goal", Severity.Error);
+        }
+    }
+
+    // ── Helpers ──
+    private Color GetProgressColor(int progress) => progress switch
+    {
+        >= 80 => Color.Success,
+        >= 50 => Color.Primary,
+        >= 25 => Color.Warning,
+        _ => Color.Error
+    };
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Draft" => Color.Default,
+        "Active" => Color.Primary,
+        "Completed" => Color.Success,
+        "Cancelled" => Color.Error,
+        _ => Color.Default
+    };
+
+    private string GetTargetLabel(string unit) => unit switch
+    {
+        "Currency" => "Target (R)",
+        "Number" => "Target count",
+        _ => "Target %"
+    };
+
+    private string GetCurrentLabel(string unit) => unit switch
+    {
+        "Currency" => "Current (R)",
+        "Number" => "Current count",
+        "Percentage" => "Current %",
+        _ => "Current"
+    };
+
+    private string FormatValue(decimal value, string unit) => unit switch
+    {
+        "Currency" => $"R{value:N0}",
+        "Percentage" => $"{value}%",
+        _ => $"{value}"
+    };
+
+    private class EditableKeyResult
+    {
+        public Guid Id { get; set; }
+        public string Title { get; set; } = "";
+        public string Unit { get; set; } = "Percentage";
+        public decimal TargetValue { get; set; } = 100;
+        public decimal CurrentValue { get; set; }
+        public int ProgressPercentage { get; set; }
+    }
+}
