@@ -35,3 +35,20 @@
 
 <MudText Typo="Typo.h6" Class="mt-6 mb-3">Team Goal Progress</MudText>
 <MudText Color="Color.Secondary">Goal tracking data will populate once goals are created.</MudText>
+
+<MudPaper Elevation="0" Class="pa-4 mt-4" Style="border: 1px solid var(--mud-palette-lines-default); border-radius: 8px">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" />
+        <MudText Typo="Typo.subtitle1" Style="font-weight: 600">My Team</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text"
+                   Size="Size.Small"
+                   EndIcon="@Icons.Material.Filled.OpenInNew"
+                   Href="/organogram">
+            View in Organogram
+        </MudButton>
+    </MudStack>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        View your team structure and reporting relationships in the Organogram.
+    </MudText>
+</MudPaper>
