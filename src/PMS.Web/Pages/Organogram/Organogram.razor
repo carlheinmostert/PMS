@@ -64,28 +64,32 @@
 </MudStack>
 
 @* Context menu -- triggered programmatically via left-click on nodes *@
-<MudPopover Open="_contextMenuOpen" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter"
-            Style="@($"position:fixed;left:{_menuX}px;top:{_menuY}px")">
-    <MudPaper Elevation="8" Class="pa-1" Style="min-width: 180px">
-        @if (_contextNodeType == "employee")
-        {
-            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/employees/{_contextNodeId}"); })">View Profile</MudMenuItem>
-            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/goals?employeeId={_contextNodeId}"); })">View Goals</MudMenuItem>
-            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ViewTeam(_contextNodeId); })">View Team</MudMenuItem>
-            @if (_isHrAdmin)
+@if (_contextMenuOpen)
+{
+    <div style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1300"
+         @onclick="@(() => { _contextMenuOpen = false; })">
+        <MudPaper Elevation="8" Class="pa-1"
+                  Style="@($"position:fixed;left:{_menuX}px;top:{_menuY}px;min-width:180px;z-index:1301")">
+            @if (_contextNodeType == "employee")
             {
-                <MudDivider />
-                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showReassignDialog = true; })">Reassign Manager</MudMenuItem>
-                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showMoveDeptDialog = true; })">Move to Department</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/employees/{_contextNodeId}"); })">View Profile</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/goals?employeeId={_contextNodeId}"); })">View Goals</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ViewTeam(_contextNodeId); })">View Team</MudMenuItem>
+                @if (_isHrAdmin)
+                {
+                    <MudDivider />
+                    <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showReassignDialog = true; })">Reassign Manager</MudMenuItem>
+                    <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showMoveDeptDialog = true; })">Move to Department</MudMenuItem>
+                }
             }
-        }
-        else if (_contextNodeType == "department")
-        {
-            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/departments/{_contextNodeId}"); })">View Department</MudMenuItem>
-            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ExpandDepartment(_contextNodeId); })">View Employees</MudMenuItem>
-        }
-    </MudPaper>
-</MudPopover>
+            else if (_contextNodeType == "department")
+            {
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/departments/{_contextNodeId}"); })">View Department</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ExpandDepartment(_contextNodeId); })">View Employees</MudMenuItem>
+            }
+        </MudPaper>
+    </div>
+}
 
 @* Reassign Manager dialog (HR Admin) *@
 <MudDialog @bind-Visible="_showReassignDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
@@ -175,12 +179,12 @@
         }
     }
 
-    private async Task HandleNodeClicked((Guid Id, string NodeType) args)
+    private async Task HandleNodeClicked((Guid Id, string NodeType, double X, double Y) args)
     {
         _contextNodeId = args.Id;
         _contextNodeType = args.NodeType;
-        // TODO: get click coordinates from JS for better positioning
-        _menuX = 400; _menuY = 300;
+        _menuX = args.X;
+        _menuY = args.Y;
         _contextMenuOpen = true;
         StateHasChanged();
     }
@@ -230,29 +234,32 @@
         UpdateBreadcrumbs(node);
     }
 
-    private void ViewTeam(Guid nodeId)
+    private async Task ViewTeam(Guid nodeId)
     {
         if (_chart == null) return;
-        _ = _chart.CenterOnNode(nodeId);
+        await _chart.ExpandNode(nodeId);
+        await _chart.CenterOnNode(nodeId);
         var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
         if (node != null) UpdateBreadcrumbs(node);
     }
 
-    private void ExpandDepartment(Guid nodeId)
+    private async Task ExpandDepartment(Guid nodeId)
     {
         if (_chart == null) return;
-        _ = _chart.ExpandNode(nodeId);
+        await _chart.ExpandNode(nodeId);
+        await _chart.CenterOnNode(nodeId);
         var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
         if (node != null) UpdateBreadcrumbs(node);
     }
 
-    private void OnBreadcrumbClicked(BreadcrumbItem item)
+    private async Task OnBreadcrumbClicked(BreadcrumbItem item)
     {
         if (item.Text == "All" && _chart != null)
         {
             _breadcrumbs = new() { new("All", "#") };
             // Reset zoom to root
-            _ = _chart.CenterOnNode(_nodes?.FirstOrDefault(n => n.ParentId == null)?.Id ?? Guid.Empty);
+            var rootId = _nodes?.FirstOrDefault(n => n.ParentId == null)?.Id ?? Guid.Empty;
+            await _chart.CenterOnNode(rootId);
         }
     }
 

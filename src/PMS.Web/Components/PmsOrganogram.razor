@@ -8,7 +8,7 @@
     [Parameter] public List<Models.OrganogramNodeModel>? Data { get; set; }
     [Parameter] public bool EnableDragDrop { get; set; }
     [Parameter] public Guid? HighlightNodeId { get; set; }
-    [Parameter] public EventCallback<(Guid Id, string NodeType)> OnNodeClicked { get; set; }
+    [Parameter] public EventCallback<(Guid Id, string NodeType, double X, double Y)> OnNodeClicked { get; set; }
     [Parameter] public EventCallback<(Guid EmployeeId, Guid NewParentId)> OnNodeReassigned { get; set; }
 
     private DotNetObjectReference<PmsOrganogram>? _dotNetRef;
@@ -46,9 +46,9 @@
     }
 
     [JSInvokable]
-    public async Task OnNodeClickedJs(string nodeId, string nodeType)
+    public async Task OnNodeClickedJs(string nodeId, string nodeType, double x, double y)
     {
-        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType));
+        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType, x, y));
     }
 
     [JSInvokable]

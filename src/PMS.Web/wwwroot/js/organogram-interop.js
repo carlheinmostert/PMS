@@ -1,11 +1,25 @@
 window.pmsOrganogram = {
     _chart: null,
     _dotNetRef: null,
+    _lastClickX: 0,
+    _lastClickY: 0,
 
     init: function (containerId, data, options, dotNetRef) {
         this._dotNetRef = dotNetRef;
         var container = document.getElementById(containerId);
         if (!container || !data || data.length === 0) return;
+
+        // Track mouse position for context menu positioning
+        container.addEventListener('click', function (e) {
+            window.pmsOrganogram._lastClickX = e.clientX;
+            window.pmsOrganogram._lastClickY = e.clientY;
+        }, true); // capture phase so we get coords before onNodeClick fires
+
+        // Ensure all id/parentId fields are strings — d3-org-chart requires string IDs
+        data.forEach(function (n) {
+            if (n.id != null) n.id = String(n.id);
+            if (n.parentId != null) n.parentId = String(n.parentId);
+        });
 
         // d3.stratify() requires exactly one root node (parentId === null).
         // If the data has multiple roots, inject a virtual company node.
@@ -41,7 +55,13 @@ window.pmsOrganogram = {
             .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
             .onNodeClick(function (d) {
                 if (window.pmsOrganogram._dotNetRef) {
-                    window.pmsOrganogram._dotNetRef.invokeMethodAsync('OnNodeClickedJs', d.data.id, d.data.nodeType);
+                    window.pmsOrganogram._dotNetRef.invokeMethodAsync(
+                        'OnNodeClickedJs',
+                        d.data.id,
+                        d.data.nodeType,
+                        window.pmsOrganogram._lastClickX,
+                        window.pmsOrganogram._lastClickY
+                    );
                 }
             })
             .render();
@@ -89,25 +109,33 @@ window.pmsOrganogram = {
 
     updateData: function (data) {
         if (this._chart) {
+            // Ensure string IDs for d3-org-chart
+            data.forEach(function (n) {
+                if (n.id != null) n.id = String(n.id);
+                if (n.parentId != null) n.parentId = String(n.parentId);
+            });
             this._chart.data(data).render();
         }
     },
 
     setCentered: function (nodeId) {
         if (this._chart) {
-            this._chart.setCentered(nodeId).render();
+            var id = String(nodeId);
+            this._chart.setCentered(id).render();
         }
     },
 
     expandNode: function (nodeId) {
         if (this._chart) {
-            this._chart.setExpanded(nodeId).render();
+            var id = String(nodeId);
+            this._chart.setExpanded(id).render();
         }
     },
 
     collapseNode: function (nodeId) {
         if (this._chart) {
-            this._chart.setExpanded(nodeId, false).render();
+            var id = String(nodeId);
+            this._chart.setExpanded(id, false).render();
         }
     },
 
