@@ -9,8 +9,11 @@
 <PageTitle>@PageTitle — PMS</PageTitle>
 
 @* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
-<div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
-    <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+<div style="@(Embedded ? "padding-bottom: 8px;" : "position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;")">
+    @if (!Embedded)
+    {
+        <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+    }
 
     @if (!_loading && _employee is not null)
     {
@@ -61,49 +64,49 @@ else
         <MudGrid Class="mb-4">
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    First Name
+                    First Name:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@_employee.FirstName</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Last Name
+                    Last Name:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@_employee.LastName</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Email
+                    Email:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@_employee.Email</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Job Title
+                    Job Title:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@(_employee.Title ?? "—")</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Job Level
+                    Job Level:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@(_employee.JobLevel ?? "—")</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Hire Date
+                    Hire Date:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudText Typo="Typo.body1" Class="mt-1">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Status
+                    Status:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)" Class="mt-1">@_employee.Status</MudChip>
@@ -118,7 +121,7 @@ else
         <MudGrid Class="mb-4">
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Department
+                    Department:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 @if (_employee.DepartmentId.HasValue)
@@ -132,7 +135,7 @@ else
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Manager
+                    Manager:
                     @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
                 </MudText>
                 @if (_employee.ManagerId.HasValue)
@@ -153,7 +156,7 @@ else
 
         <MudGrid Class="mb-4">
             <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Role</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Role:</MudText>
                 @if (IsEditMode)
                 {
                     <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
@@ -176,7 +179,7 @@ else
                 }
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Phone Number</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Phone Number:</MudText>
                 @if (IsEditMode)
                 {
                     <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
@@ -188,7 +191,7 @@ else
                 }
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Preferred Channel</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Preferred Channel:</MudText>
                 @if (IsEditMode)
                 {
                     <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
@@ -239,6 +242,7 @@ else
 
 @code {
     [Parameter] public Guid EmployeeId { get; set; }
+    [Parameter] public bool Embedded { get; set; }
 
     // ── Mode logic ──
     private enum FormMode { View, Edit }
@@ -285,6 +289,11 @@ else
 
     private void DetermineMode()
     {
+        if (Embedded)
+        {
+            _mode = FormMode.View;
+            return;
+        }
         var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
         _mode = uri.EndsWith("/edit") ? FormMode.Edit : FormMode.View;
     }
@@ -335,7 +344,8 @@ else
         PopulateEditFields();
         _mode = FormMode.Edit;
         UpdateBreadcrumbs();
-        Nav.NavigateTo($"/employees/{EmployeeId}/edit", replace: true);
+        if (!Embedded)
+            Nav.NavigateTo($"/employees/{EmployeeId}/edit", replace: true);
     }
 
     private void CancelEdit()
@@ -344,7 +354,8 @@ else
             PopulateEditFields();
         _mode = FormMode.View;
         UpdateBreadcrumbs();
-        Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
+        if (!Embedded)
+            Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
     }
 
     private async Task Save()
@@ -367,7 +378,8 @@ else
                 await LoadEmployee();
                 _mode = FormMode.View;
                 UpdateBreadcrumbs();
-                Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
+                if (!Embedded)
+                    Nav.NavigateTo($"/employees/{EmployeeId}", replace: true);
             }
             else
                 Snackbar.Add($"Failed to update employee: {response.StatusCode}", Severity.Error);

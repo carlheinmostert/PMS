@@ -55,7 +55,7 @@
     {
         <div style="flex: 1; display: flex; gap: 12px; min-height: 0">
             @* Chart area *@
-            <div style="flex: 1; min-height: 0; background: #0d1117; border-radius: 4px; overflow: hidden; position: relative">
+            <div id="chart-wrapper" style="flex: 1; min-height: 0; background: white; border-radius: 4px; overflow: hidden; position: relative; border: 1px solid #e0e0e0">
                 <PmsOrganogram @ref="_chart"
                                Data="_nodes"
                                EnableDragDrop="_isHrAdmin"
@@ -93,11 +93,11 @@
                     <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative">
                         @if (_selectedNode.NodeType == "employee")
                         {
-                            <PMS.Web.Pages.Employees.EmployeeDetail @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" />
+                            <PMS.Web.Pages.Employees.EmployeeDetail @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" Embedded="true" />
                         }
                         else
                         {
-                            <PMS.Web.Pages.Departments.DepartmentDetail @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" />
+                            <PMS.Web.Pages.Departments.DepartmentDetail @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" Embedded="true" />
                         }
                     </div>
                 </div>
@@ -159,6 +159,7 @@
     // Selected node for detail panel
     private OrganogramNodeModel? _selectedNode;
     private bool _panelOpen;
+    private bool _needsFitAfterRender;
 
     // Breadcrumbs — accumulating focus path
     private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
@@ -174,6 +175,7 @@
     {
         await LoadData();
     }
+
 
     private async Task LoadData()
     {
@@ -202,12 +204,8 @@
             _panelOpen = false;
             if (_chart != null)
                 await _chart.ClearSelection();
+            _needsFitAfterRender = true;
             StateHasChanged();
-            if (_chart != null)
-            {
-                await Task.Delay(150);
-                await _chart.Fit();
-            }
             return;
         }
 
@@ -224,15 +222,10 @@
     {
         _selectedNode = null;
         _panelOpen = false;
+        _needsFitAfterRender = true;
         if (_chart != null)
             await _chart.ClearSelection();
         StateHasChanged();
-        // Re-fit chart after DOM updates to fill reclaimed space
-        if (_chart != null)
-        {
-            await Task.Delay(150);
-            await _chart.Fit();
-        }
     }
 
     private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
@@ -304,8 +297,23 @@
 
     private async Task HandleNodeFocused((Guid Id, string Name) args)
     {
-        // Append to focus path and rebuild breadcrumbs
-        _focusPath.Add(args);
+        // If already the last item, do nothing (avoid duplicates)
+        if (_focusPath.Count > 0 && _focusPath[^1].Id == args.Id)
+        {
+            return;
+        }
+
+        // If already in the path, truncate to that point instead of appending
+        var existingIdx = _focusPath.FindIndex(f => f.Id == args.Id);
+        if (existingIdx >= 0)
+        {
+            _focusPath = _focusPath.Take(existingIdx + 1).ToList();
+        }
+        else
+        {
+            _focusPath.Add(args);
+        }
+
         RebuildBreadcrumbs();
         StateHasChanged();
     }

@@ -9,8 +9,11 @@
 <PageTitle>@PageTitle — PMS</PageTitle>
 
 @* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
-<div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
-    <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+<div style="@(Embedded ? "padding-bottom: 8px;" : "position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;")">
+    @if (!Embedded)
+    {
+        <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+    }
 
     @if (!_loading && _department is not null)
     {
@@ -61,7 +64,7 @@ else
                 <MudText Typo="Typo.body1" Class="mt-1">@_department.Name</MudText>
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department:</MudText>
                 @if (_department.ParentDepartmentId.HasValue)
                 {
                     <MudLink Href="@($"/departments/{_department.ParentDepartmentId}")" Class="mt-1">
@@ -74,7 +77,7 @@ else
                 }
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head:</MudText>
                 @if (IsEditMode)
                 {
                     <MudSelect T="Guid?" @bind-Value="_editHeadId" Margin="Margin.Dense"
@@ -131,6 +134,7 @@ else
 
 @code {
     [Parameter] public Guid DepartmentId { get; set; }
+    [Parameter] public bool Embedded { get; set; }
 
     // ── Mode logic ──
     private enum FormMode { View, Edit }
@@ -173,6 +177,11 @@ else
 
     private void DetermineMode()
     {
+        if (Embedded)
+        {
+            _mode = FormMode.View;
+            return;
+        }
         var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
         _mode = uri.EndsWith("/edit") ? FormMode.Edit : FormMode.View;
     }
@@ -221,7 +230,8 @@ else
         PopulateEditFields();
         _mode = FormMode.Edit;
         UpdateBreadcrumbs();
-        Nav.NavigateTo($"/departments/{DepartmentId}/edit", replace: true);
+        if (!Embedded)
+            Nav.NavigateTo($"/departments/{DepartmentId}/edit", replace: true);
     }
 
     private void CancelEdit()
@@ -230,7 +240,8 @@ else
             PopulateEditFields();
         _mode = FormMode.View;
         UpdateBreadcrumbs();
-        Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+        if (!Embedded)
+            Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
     }
 
     private async Task Save()
@@ -251,7 +262,8 @@ else
                 await LoadDepartment();
                 _mode = FormMode.View;
                 UpdateBreadcrumbs();
-                Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+                if (!Embedded)
+                    Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
             }
             else
                 Snackbar.Add($"Failed to update department: {response.StatusCode}", Severity.Error);
