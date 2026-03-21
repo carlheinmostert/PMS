@@ -171,9 +171,42 @@
     private OrganogramNodeModel? _reassignTarget;
     private OrganogramNodeModel? _moveDeptTarget;
 
+    private Guid? _highlightId;
+
     protected override async Task OnInitializedAsync()
     {
+        // Check for ?highlight={id} query parameter (from "View in Organogram" action)
+        var uri = new Uri(Nav.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(query, @"highlight=([0-9a-fA-F\-]+)");
+            if (match.Success && Guid.TryParse(match.Groups[1].Value, out var hId))
+            {
+                _highlightId = hId;
+            }
+        }
+
         await LoadData();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_highlightId.HasValue && _chart != null && _nodes != null && firstRender == false && _selectedNode == null)
+        {
+            var id = _highlightId.Value;
+            _highlightId = null; // only do this once
+            var node = _nodes.FirstOrDefault(n => n.Id == id);
+            if (node != null)
+            {
+                _selectedNode = node;
+                _panelOpen = true;
+                await _chart.ExpandNode(id);
+                await _chart.SelectNode(id);
+                await _chart.CenterOnNode(id);
+                StateHasChanged();
+            }
+        }
     }
 
 

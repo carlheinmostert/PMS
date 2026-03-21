@@ -38,6 +38,6 @@
         if (OnViewInOrganogram.HasDelegate)
             await OnViewInOrganogram.InvokeAsync(EmployeeId);
         else
-            Navigation.NavigateTo("/organogram");
+            Navigation.NavigateTo($"/organogram?highlight={EmployeeId}");
     }
 }
