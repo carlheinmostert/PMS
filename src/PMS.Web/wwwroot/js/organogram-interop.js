@@ -5,7 +5,28 @@ window.pmsOrganogram = {
     init: function (containerId, data, options, dotNetRef) {
         this._dotNetRef = dotNetRef;
         var container = document.getElementById(containerId);
-        if (!container) return;
+        if (!container || !data || data.length === 0) return;
+
+        // d3.stratify() requires exactly one root node (parentId === null).
+        // If the data has multiple roots, inject a virtual company node.
+        var roots = data.filter(function (n) { return !n.parentId; });
+        if (roots.length > 1) {
+            var virtualRoot = {
+                id: '00000000-0000-0000-0000-000000000000',
+                parentId: null,
+                name: 'Organisation',
+                title: '',
+                nodeType: 'department',
+                employeeCount: data.length,
+                childDepartmentCount: roots.length,
+                directReportsCount: roots.length,
+                isDepartmentHead: false
+            };
+            data = [virtualRoot].concat(data);
+            roots.forEach(function (r) {
+                r.parentId = virtualRoot.id;
+            });
+        }
 
         this._chart = new d3.OrgChart()
             .container('#' + containerId)
