@@ -58,7 +58,8 @@
                            Data="_nodes"
                            EnableDragDrop="_isHrAdmin"
                            OnNodeClicked="HandleNodeClicked"
-                           OnNodeReassigned="HandleNodeReassigned" />
+                           OnNodeReassigned="HandleNodeReassigned"
+                           OnNodeFocused="HandleNodeFocused" />
         </div>
     }
 </MudStack>
@@ -147,8 +148,9 @@
     private string _contextNodeType = "";
     private double _menuX, _menuY;
 
-    // Breadcrumbs
+    // Breadcrumbs — accumulating focus path
     private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
+    private List<(Guid Id, string Name)> _focusPath = new();
 
     // HR Admin dialogs
     private bool _showReassignDialog;
@@ -252,20 +254,54 @@
         if (node != null) UpdateBreadcrumbs(node);
     }
 
+    private async Task HandleNodeFocused((Guid Id, string Name) args)
+    {
+        // Append to focus path and rebuild breadcrumbs
+        _focusPath.Add(args);
+        RebuildBreadcrumbs();
+        StateHasChanged();
+    }
+
     private async Task OnBreadcrumbClicked(BreadcrumbItem item)
     {
-        if (item.Text == "All" && _chart != null)
+        if (_chart == null) return;
+
+        if (item.Text == "All")
         {
-            _breadcrumbs = new() { new("All", "#") };
-            // Reset zoom to root
-            var rootId = _nodes?.FirstOrDefault(n => n.ParentId == null)?.Id ?? Guid.Empty;
-            await _chart.CenterOnNode(rootId);
+            _focusPath.Clear();
+            RebuildBreadcrumbs();
+            await _chart.ResetView();
+            StateHasChanged();
+            return;
+        }
+
+        // Find the index in focus path by matching breadcrumb text
+        var idx = _focusPath.FindIndex(f => f.Name == item.Text);
+        if (idx >= 0)
+        {
+            // Truncate everything after this level
+            _focusPath = _focusPath.Take(idx + 1).ToList();
+            RebuildBreadcrumbs();
+            // Re-focus on this node
+            await _chart.FocusNode(_focusPath[idx].Id);
+            StateHasChanged();
+        }
+    }
+
+    private void RebuildBreadcrumbs()
+    {
+        _breadcrumbs = new() { new("All", "#") };
+        foreach (var entry in _focusPath)
+        {
+            _breadcrumbs.Add(new BreadcrumbItem(entry.Name, "#"));
         }
     }
 
     private void UpdateBreadcrumbs(OrganogramNodeModel node)
     {
-        _breadcrumbs = new() { new("All", "#"), new(node.Name, "#") };
+        // Used by search/expand — resets focus path to just this node
+        _focusPath = new() { (node.Id, node.Name) };
+        RebuildBreadcrumbs();
         StateHasChanged();
     }
 

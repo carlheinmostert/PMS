@@ -10,6 +10,7 @@
     [Parameter] public Guid? HighlightNodeId { get; set; }
     [Parameter] public EventCallback<(Guid Id, string NodeType, double X, double Y)> OnNodeClicked { get; set; }
     [Parameter] public EventCallback<(Guid EmployeeId, Guid NewParentId)> OnNodeReassigned { get; set; }
+    [Parameter] public EventCallback<(Guid Id, string Name)> OnNodeFocused { get; set; }
 
     private DotNetObjectReference<PmsOrganogram>? _dotNetRef;
     private string _containerId = $"org-chart-{Guid.NewGuid():N}";
@@ -55,6 +56,22 @@
     public async Task OnNodeDroppedJs(string sourceId, string targetId)
     {
         await OnNodeReassigned.InvokeAsync((Guid.Parse(sourceId), Guid.Parse(targetId)));
+    }
+
+    [JSInvokable]
+    public async Task OnNodeFocusedJs(string nodeId, string nodeName)
+    {
+        await OnNodeFocused.InvokeAsync((Guid.Parse(nodeId), nodeName));
+    }
+
+    public async Task FocusNode(Guid nodeId)
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.focusNode", nodeId.ToString());
+    }
+
+    public async Task ResetView()
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.resetToFull");
     }
 
     public async ValueTask DisposeAsync()

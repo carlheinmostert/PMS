@@ -3,6 +3,7 @@ window.pmsOrganogram = {
     _dotNetRef: null,
     _lastClickX: 0,
     _lastClickY: 0,
+    _originalData: null,
 
     init: function (containerId, data, options, dotNetRef) {
         this._dotNetRef = dotNetRef;
@@ -89,6 +90,9 @@ window.pmsOrganogram = {
             });
         }
 
+        // Store a deep copy of the fully unified data for focus/drill-down
+        this._originalData = JSON.parse(JSON.stringify(data));
+
         this._chart = new d3.OrgChart()
             .container('#' + containerId)
             .data(data)
@@ -126,9 +130,16 @@ window.pmsOrganogram = {
 
     _renderNode: function (d) {
         var data = d.data;
+        var focusIcon = '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
+            + 'style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#8b949e;z-index:1;transition:background 0.15s" '
+            + 'onmouseenter="this.style.background=\'rgba(59,130,246,0.4)\';this.style.color=\'#fff\'" '
+            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
+            + 'title="Focus on this node">\u2295</div>';
+
         if (data.nodeType === 'department') {
-            return '<div style="background:#1c2333;border:2px solid #3b82f6;border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer">'
-                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700">' + data.name + '</div>'
+            return '<div style="position:relative;background:#1c2333;border:2px solid #3b82f6;border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer">'
+                + focusIcon
+                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px">' + data.name + '</div>'
                 + '<div style="color:#8b949e;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
                 + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.employeeCount || 0) + '</span> people</div>'
@@ -144,7 +155,8 @@ window.pmsOrganogram = {
             ? '<span style="background:#f59e0b;color:#000;font-size:9px;padding:1px 5px;border-radius:3px;margin-left:6px">HEAD</span>'
             : '';
 
-        return '<div style="background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer">'
+        return '<div style="position:relative;background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer">'
+            + focusIcon
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
             + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + data.name + headBadge + '</div>'
@@ -218,6 +230,63 @@ window.pmsOrganogram = {
             var id = String(nodeId);
             this._chart.setExpanded(id, false).render();
         }
+    },
+
+    focusNode: function (nodeId) {
+        if (!this._chart || !this._originalData) return;
+        var id = String(nodeId);
+
+        // Build descendant set from original data
+        var childrenMap = {};
+        this._originalData.forEach(function (n) {
+            var pid = n.parentId;
+            if (pid) {
+                if (!childrenMap[pid]) childrenMap[pid] = [];
+                childrenMap[pid].push(n.id);
+            }
+        });
+
+        var descendants = {};
+        descendants[id] = true;
+        function collectDescendants(parentId) {
+            var kids = childrenMap[parentId];
+            if (kids) {
+                kids.forEach(function (kid) {
+                    descendants[kid] = true;
+                    collectDescendants(kid);
+                });
+            }
+        }
+        collectDescendants(id);
+
+        // Filter to only the focused node and its descendants
+        var filtered = JSON.parse(JSON.stringify(
+            this._originalData.filter(function (n) { return descendants[n.id]; })
+        ));
+
+        // Re-parent the focused node to become root
+        filtered.forEach(function (n) {
+            if (n.id === id) {
+                n.parentId = null;
+            }
+        });
+
+        // Find the node name for the breadcrumb callback
+        var focusedNode = filtered.find(function (n) { return n.id === id; });
+        var nodeName = focusedNode ? focusedNode.name : '';
+
+        this._chart.data(filtered).render().fit();
+
+        // Notify Blazor
+        if (this._dotNetRef) {
+            this._dotNetRef.invokeMethodAsync('OnNodeFocusedJs', id, nodeName);
+        }
+    },
+
+    resetToFull: function () {
+        if (!this._chart || !this._originalData) return;
+        var fullData = JSON.parse(JSON.stringify(this._originalData));
+        this._chart.data(fullData).initialExpandLevel(1).render().fit();
     },
 
     destroy: function () {
