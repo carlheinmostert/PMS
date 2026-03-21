@@ -154,6 +154,12 @@ window.pmsOrganogram = {
         }
     },
 
+    fit: function () {
+        if (this._chart) {
+            this._chart.fit();
+        }
+    },
+
     _renderNode: function (d) {
         var data = d.data;
         var isSelected = this._selectedNodeId && String(data.id) === String(this._selectedNodeId);

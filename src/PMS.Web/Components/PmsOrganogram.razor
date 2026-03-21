@@ -56,6 +56,11 @@
         await JS.InvokeVoidAsync("pmsOrganogram.clearSelection");
     }
 
+    public async Task Fit()
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.fit");
+    }
+
     [JSInvokable]
     public async Task OnNodeClickedJs(string nodeId, string nodeType)
     {

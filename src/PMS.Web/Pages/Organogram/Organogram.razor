@@ -53,9 +53,9 @@
     }
     else
     {
-        <div style="flex: 1; display: flex; min-height: 0">
+        <div style="flex: 1; display: flex; gap: 12px; min-height: 0">
             @* Chart area *@
-            <div style="flex: 1; min-height: 0; background: #0d1117; border-radius: 4px; overflow: hidden; position: relative; transition: margin-right 0.3s ease">
+            <div style="flex: 1; min-height: 0; background: #0d1117; border-radius: 4px; overflow: hidden; position: relative">
                 <PmsOrganogram @ref="_chart"
                                Data="_nodes"
                                EnableDragDrop="_isHrAdmin"
@@ -65,100 +65,43 @@
             </div>
 
             @* Collapsible detail panel *@
-            <div style="width: @(_panelOpen ? "480px" : "0"); flex-shrink: 0; overflow: hidden; transition: width 0.3s ease">
-                <div style="width: 480px; height: 100%; background: #161b22; border-radius: 4px; overflow-y: auto; display: flex; flex-direction: column; @(_panelOpen ? "margin-left: 12px" : "")">
-                    @if (_selectedNode != null)
-                    {
-                        @* Panel header with close button *@
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px 16px; border-bottom: 1px solid #30363d">
-                            <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
-                                @if (_selectedNode.NodeType == "employee")
-                                {
-                                    <MudIcon Icon="@Icons.Material.Outlined.Person" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
-                                    <MudText Typo="Typo.subtitle1" Style="color: #f0f3f6; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">@_selectedNode.Name</MudText>
-                                    @if (_selectedNode.IsDepartmentHead)
-                                    {
-                                        <MudTooltip Text="Department Head">
-                                            <MudIcon Icon="@Icons.Material.Filled.Star" Style="color: #f59e0b; font-size: 18px; flex-shrink: 0" />
-                                        </MudTooltip>
-                                    }
-                                }
-                                else
-                                {
-                                    <MudIcon Icon="@Icons.Material.Outlined.Business" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
-                                    <MudText Typo="Typo.subtitle1" Style="color: #f0f3f6; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">@_selectedNode.Name</MudText>
-                                }
-                            </div>
-                            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small"
-                                           Style="color: #8b949e; flex-shrink: 0"
-                                           OnClick="ClosePanel" />
-                        </div>
-
-                        @* Entity detail content — embeds the actual CRUD detail components *@
-                        <div style="flex: 1; overflow-y: auto; position: relative">
+            @if (_panelOpen && _selectedNode != null)
+            {
+                <div style="width: 480px; flex-shrink: 0; display: flex; flex-direction: column; background: white; border-radius: 4px; border: 1px solid #e0e0e0; overflow: hidden">
+                    @* Panel header with close button *@
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e0e0e0; flex-shrink: 0">
+                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
                             @if (_selectedNode.NodeType == "employee")
                             {
-                                <PMS.Web.Pages.Employees.EmployeeDetail EmployeeId="_selectedNode.Id" />
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudText Typo="Typo.subtitle1" Style="font-weight: 700">@_selectedNode.Name</MudText>
+                                @if (_selectedNode.IsDepartmentHead)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.Star" Style="color: #f59e0b; font-size: 18px; flex-shrink: 0" />
+                                }
                             }
                             else
                             {
-                                <PMS.Web.Pages.Departments.DepartmentDetail DepartmentId="_selectedNode.Id" />
+                                <MudIcon Icon="@Icons.Material.Outlined.Business" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudText Typo="Typo.subtitle1" Style="font-weight: 700">@_selectedNode.Name</MudText>
                             }
                         </div>
+                        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="ClosePanel" />
+                    </div>
 
-                        @* Action buttons *@
-                        <div style="padding: 12px 16px; border-top: 1px solid #30363d">
-                            <MudStack Spacing="1">
-                                @if (_selectedNode.NodeType == "employee")
-                                {
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Person" FullWidth="true"
-                                               Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                               OnClick="@(() => Nav.NavigateTo($"/employees/{_selectedNode.Id}"))">
-                                        View Full Profile
-                                    </MudButton>
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.TrackChanges" FullWidth="true"
-                                               Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                               OnClick="@(() => Nav.NavigateTo($"/goals?employeeId={_selectedNode.Id}"))">
-                                        View Goals
-                                    </MudButton>
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.AccountTree" FullWidth="true"
-                                               Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                               OnClick="@(() => ViewTeam(_selectedNode.Id))">
-                                        View Team
-                                    </MudButton>
-                                    @if (_isHrAdmin)
-                                    {
-                                        <MudDivider Style="border-color: #30363d; margin: 4px 0" />
-                                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.SwapHoriz" FullWidth="true"
-                                                   Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                                   OnClick="@(() => { _showReassignDialog = true; })">
-                                            Reassign Manager
-                                        </MudButton>
-                                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.MoveDown" FullWidth="true"
-                                                   Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                                   OnClick="@(() => { _showMoveDeptDialog = true; })">
-                                            Move to Department
-                                        </MudButton>
-                                    }
-                                }
-                                else
-                                {
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Business" FullWidth="true"
-                                               Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                               OnClick="@(() => Nav.NavigateTo($"/departments/{_selectedNode.Id}"))">
-                                        View Department
-                                    </MudButton>
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.UnfoldMore" FullWidth="true"
-                                               Style="color: #c9d1d9; border-color: #30363d; justify-content: flex-start; text-transform: none"
-                                               OnClick="@(() => ExpandDepartment(_selectedNode.Id))">
-                                        View Employees
-                                    </MudButton>
-                                }
-                            </MudStack>
-                        </div>
-                    }
+                    @* Entity detail content *@
+                    <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative">
+                        @if (_selectedNode.NodeType == "employee")
+                        {
+                            <PMS.Web.Pages.Employees.EmployeeDetail @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" />
+                        }
+                        else
+                        {
+                            <PMS.Web.Pages.Departments.DepartmentDetail @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" />
+                        }
+                    </div>
                 </div>
-            </div>
+            }
         </div>
     }
 </MudStack>
@@ -260,12 +203,21 @@
             if (_chart != null)
                 await _chart.ClearSelection();
             StateHasChanged();
+            if (_chart != null)
+            {
+                await Task.Delay(150);
+                await _chart.Fit();
+            }
             return;
         }
 
         _selectedNode = _nodes?.FirstOrDefault(n => n.Id == args.Id);
         _panelOpen = _selectedNode != null;
         StateHasChanged();
+
+        // Center the chart on the selected node
+        if (_selectedNode != null && _chart != null)
+            await _chart.CenterOnNode(_selectedNode.Id);
     }
 
     private async Task ClosePanel()
@@ -275,6 +227,12 @@
         if (_chart != null)
             await _chart.ClearSelection();
         StateHasChanged();
+        // Re-fit chart after DOM updates to fill reclaimed space
+        if (_chart != null)
+        {
+            await Task.Delay(150);
+            await _chart.Fit();
+        }
     }
 
     private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
