@@ -5,12 +5,12 @@
 @inject HttpClient Http
 @inject NavigationManager Nav
 
-<PageTitle>Organogram</PageTitle>
+<PageTitle>Organogram — PMS</PageTitle>
 
-<MudStack Spacing="2" Class="pa-4" Style="height: calc(100vh - 64px); display: flex; flex-direction: column">
+<MudStack Spacing="2" Style="height: calc(100vh - 64px); display: flex; flex-direction: column">
     @* Header: title + search *@
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-        <MudText Typo="Typo.h5" Style="font-weight: 700">Organogram</MudText>
+        <MudText Typo="Typo.h4">Organogram</MudText>
         <MudSpacer />
         <MudAutocomplete T="OrganogramNodeModel"
                          Value="_selectedSearchResult"
@@ -73,7 +73,7 @@
                         <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
                             @if (_selectedNode.NodeType == "employee")
                             {
-                                <MudIcon Icon="@Icons.Material.Outlined.Person" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudIcon Icon="@Icons.Material.Filled.People" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
                                 <MudText Typo="Typo.subtitle1" Style="font-weight: 700">@_selectedNode.Name</MudText>
                                 @if (_selectedNode.IsDepartmentHead)
                                 {
@@ -82,7 +82,7 @@
                             }
                             else
                             {
-                                <MudIcon Icon="@Icons.Material.Outlined.Business" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudIcon Icon="@Icons.Material.Filled.AccountTree" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
                                 <MudText Typo="Typo.subtitle1" Style="font-weight: 700">@_selectedNode.Name</MudText>
                             }
                         </div>
