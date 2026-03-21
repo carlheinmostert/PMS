@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMS Entity Relationship Diagram</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background:#0f1117; color:#e1e4e8; height:100vh; overflow:hidden; }
+.layout { display:grid; grid-template-columns:260px 1fr; grid-template-rows:1fr 160px; height:100vh; }
+.sidebar { grid-row:1/3; background:#161b22; border-right:1px solid #30363d; overflow-y:auto; padding:16px; }
+.canvas-area { position:relative; overflow:hidden; background:#0d1117; }
+.prompt-area { background:#161b22; border-top:1px solid #30363d; padding:12px 16px; display:flex; flex-direction:column; }
+
+h1 { font-size:15px; font-weight:700; color:#f0f3f6; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid #30363d; }
+h2 { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; color:#8b949e; margin-bottom:10px; margin-top:16px; }
+
+.preset-btn { display:block; width:100%; padding:7px 10px; margin-bottom:3px; background:#21262d; border:1px solid #30363d; border-radius:5px; color:#c9d1d9; font-size:12px; cursor:pointer; text-align:left; transition:all .12s; }
+.preset-btn:hover { background:#30363d; }
+.preset-btn.active { background:#1f6feb22; border-color:#1f6feb; color:#58a6ff; }
+
+/* Module tree styles */
+.mod-header { display:flex; align-items:center; gap:5px; padding:4px 0; cursor:pointer; font-size:12px; user-select:none; }
+.mod-header input[type="checkbox"] { display:none; }
+.mod-swatch { width:12px; height:12px; border-radius:3px; border:2px solid #30363d; transition:all .12s; flex-shrink:0; }
+.mod-header input:checked+.mod-swatch { border-color:transparent; }
+.mod-header input:indeterminate+.mod-swatch { border-color:transparent; opacity:.6; }
+.mod-expand { width:16px; height:16px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#8b949e; transition:transform .15s; flex-shrink:0; }
+.mod-expand.open { transform:rotate(90deg); }
+.mod-label { flex:1; }
+.entity-list { padding-left:24px; overflow:hidden; transition:max-height .2s ease; }
+.entity-list.collapsed { max-height:0 !important; }
+.entity-toggle { display:flex; align-items:center; gap:6px; padding:2px 0; cursor:pointer; font-size:11px; color:#8b949e; }
+.entity-toggle:hover { color:#c9d1d9; }
+.entity-toggle input[type="checkbox"] { accent-color:var(--mod-color, #3b82f6); width:12px; height:12px; cursor:pointer; }
+
+.detail-panel { margin-top:12px; background:#21262d; border:1px solid #30363d; border-radius:6px; padding:10px; font-size:11px; display:none; }
+.detail-panel.visible { display:block; }
+.detail-panel h3 { font-size:13px; color:#58a6ff; margin-bottom:6px; }
+.detail-panel .field { display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid #30363d22; }
+.detail-panel .field:last-child { border:none; }
+.detail-panel .fname { color:#c9d1d9; font-family:'JetBrains Mono',monospace; font-size:11px; }
+.detail-panel .ftype { color:#8b949e; font-family:'JetBrains Mono',monospace; font-size:10px; }
+.detail-panel .fk { color:#f0883e; }
+.detail-panel .pk { color:#3fb950; }
+.detail-panel .computed { color:#a371f7; font-style:italic; }
+.detail-panel .deferred { color:#6e7681; font-style:italic; }
+.detail-panel .section-label { font-size:10px; color:#6e7681; margin-top:6px; margin-bottom:2px; text-transform:uppercase; letter-spacing:.5px; }
+
+svg text { font-family:-apple-system,system-ui,sans-serif; }
+.entity-group { cursor:pointer; }
+.entity-rect { rx:6; ry:6; stroke-width:2; transition:all .15s; }
+.entity-group:hover .entity-rect { filter:brightness(1.2); stroke-width:3; }
+.entity-group.selected .entity-rect { stroke-width:3; stroke-dasharray:6,3; }
+.entity-title { font-size:13px; font-weight:700; fill:#f0f3f6; pointer-events:none; }
+.entity-field { font-size:10px; fill:#8b949e; font-family:'JetBrains Mono',monospace; pointer-events:none; }
+.entity-field-pk { font-size:10px; fill:#3fb950; font-family:'JetBrains Mono',monospace; pointer-events:none; }
+.entity-field-fk { font-size:10px; fill:#f0883e; font-family:'JetBrains Mono',monospace; pointer-events:none; }
+.entity-field-computed { font-size:10px; fill:#a371f7; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
+.entity-field-deferred { font-size:10px; fill:#6e7681; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
+.entity-separator { stroke:#30363d; stroke-width:1; pointer-events:none; }
+.rel-path { fill:none; stroke-width:1.5; opacity:.5; }
+.rel-label { font-size:9px; fill:#8b949e; pointer-events:none; }
+.rel-path.highlight { opacity:1; stroke-width:2.5; }
+
+.zoom-controls { position:absolute; top:10px; right:10px; display:flex; gap:3px; }
+.zoom-btn { width:28px; height:28px; background:#21262d; border:1px solid #30363d; border-radius:5px; color:#c9d1d9; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.zoom-btn:hover { background:#30363d; }
+
+.legend { position:absolute; bottom:10px; left:10px; background:#161b22ee; border:1px solid #30363d; border-radius:6px; padding:10px; font-size:10px; }
+.legend-item { display:flex; align-items:center; gap:6px; margin-bottom:3px; }
+.legend-swatch { width:10px; height:10px; border-radius:2px; }
+
+.prompt-output { flex:1; background:#0d1117; border:1px solid #30363d; border-radius:5px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#c9d1d9; overflow-y:auto; line-height:1.5; white-space:pre-wrap; }
+.copy-btn { align-self:flex-end; margin-top:6px; padding:6px 14px; background:#238636; border:none; border-radius:5px; color:#fff; font-size:12px; font-weight:600; cursor:pointer; }
+.copy-btn:hover { background:#2ea043; }
+.copy-btn.copied { background:#1f6feb; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="sidebar">
+    <h1>PMS — Entity Relationships</h1>
+    <h2>Views</h2>
+    <button class="preset-btn" onclick="setPreset('all')">All Entities</button>
+    <button class="preset-btn" onclick="setPreset('core')">Core (Employee, Dept, Goal)</button>
+    <button class="preset-btn" onclick="setPreset('goals')">Goals & OKRs</button>
+    <button class="preset-btn" onclick="setPreset('whatsapp')">WhatsApp</button>
+    <button class="preset-btn" onclick="setPreset('notifications')">Notifications</button>
+    <button class="preset-btn" onclick="setPreset('audit')">Audit & Sync</button>
+
+    <h2>Modules</h2>
+    <div id="module-tree"></div>
+
+    <div class="detail-panel" id="detail-panel">
+      <h3 id="detail-name"></h3>
+      <div id="detail-fields"></div>
+    </div>
+  </div>
+
+  <div class="canvas-area">
+    <svg id="canvas" viewBox="0 0 1600 900"></svg>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoom(1.2)">+</button>
+      <button class="zoom-btn" onclick="zoom(.8)">&#x2212;</button>
+      <button class="zoom-btn" onclick="resetZoom()" style="font-size:11px">&#x27F2;</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:#3b82f6"></span>Core HR</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#10b981"></span>Goals & OKRs</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>WhatsApp</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>Notifications</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#6b7280"></span>Audit & Sync</div>
+      <div class="legend-item" style="margin-top:6px"><span style="color:#6e7681;font-style:italic;font-size:10px">&lt;&lt;deferred&gt;&gt;</span> <span style="color:#6e7681;font-size:10px">= future phase</span></div>
+    </div>
+  </div>
+
+  <div class="prompt-area">
+    <div class="prompt-output" id="prompt-output">Click any entity to inspect its fields and relationships.</div>
+    <button class="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+  </div>
+</div>
+
+<script>
+// ---- Module definitions ----
+const MODULES = [
+  { id:'core', label:'Core HR', color:'#3b82f6' },
+  { id:'goals', label:'Goals & OKRs', color:'#10b981' },
+  { id:'whatsapp', label:'WhatsApp', color:'#f59e0b' },
+  { id:'notifications', label:'Notifications', color:'#ef4444' },
+  { id:'audit', label:'Audit & Sync', color:'#6b7280' },
+];
+
+// ---- Deferred fields: entity id -> set of field names ----
+const DEFERRED_FIELDS = {
+  goal: new Set(['PeriodStart','PeriodEnd','ParentGoalId','Type']),
+  department: new Set(['ParentDepartmentId']),
+};
+
+// Entity positions
+const ENTITIES = [
+  { id:'employee', label:'Employee', mod:'core', color:'#3b82f6', x:60, y:40, w:250, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'FirstName',t:'string'},{n:'LastName',t:'string'},{n:'Email',t:'string'},
+      {n:'Title',t:'string?'},{n:'JobLevel',t:'string?'},{n:'PhoneNumber',t:'string?'},{n:'HireDate',t:'DateTime?'},
+      {n:'SageEmployeeId',t:'string?'},{n:'ManagerId',t:'Guid?',k:'fk',ref:'Employee'},
+      {n:'DepartmentId',t:'Guid?',k:'fk',ref:'Department'},
+      {n:'Role',t:'Role [Flags]'},{n:'Status',t:'EmployeeStatus'},{n:'PreferredChannel',t:'PreferredChannel'},
+      {n:'WhatsAppPinHash',t:'string?'},{n:'PinFailedAttempts',t:'int'},{n:'PinLockedUntil',t:'DateTime?'},
+      {n:'FullName',t:'string',k:'computed'}
+    ],
+    subtitle:'Self-ref: Manager / DirectReports'
+  },
+  { id:'department', label:'Department', mod:'core', color:'#3b82f6', x:60, y:450, w:250, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'Name',t:'string'},{n:'SageDepartmentId',t:'string?'},
+      {n:'ParentDepartmentId',t:'Guid?',k:'fk',ref:'Department'},{n:'HeadId',t:'Guid?',k:'fk',ref:'Employee'}
+    ],
+    subtitle:'Self-ref: Parent / Children'
+  },
+  { id:'goal', label:'Goal', mod:'goals', color:'#10b981', x:420, y:40, w:240, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'Title',t:'string'},{n:'Description',t:'string?'},
+      {n:'Status',t:'GoalStatus'},{n:'Type',t:'GoalType'},{n:'Weight',t:'int'},
+      {n:'ManualProgress',t:'int'},{n:'DueDate',t:'DateTime?'},
+      {n:'PeriodStart',t:'DateTime?'},{n:'PeriodEnd',t:'DateTime?'},
+      {n:'EmployeeId',t:'Guid',k:'fk',ref:'Employee'},
+      {n:'ParentGoalId',t:'Guid?',k:'fk',ref:'Goal'},
+      {n:'CalculatedProgress',t:'int',k:'computed'}
+    ],
+    subtitle:'Self-ref: Parent / ChildGoals'
+  },
+  { id:'keyresult', label:'KeyResult', mod:'goals', color:'#10b981', x:420, y:390, w:240, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'Title',t:'string'},{n:'Unit',t:'KeyResultUnit'},
+      {n:'Status',t:'KeyResultStatus'},{n:'TargetValue',t:'decimal'},{n:'CurrentValue',t:'decimal'},
+      {n:'GoalId',t:'Guid',k:'fk',ref:'Goal'},
+      {n:'ProgressPercentage',t:'int',k:'computed'}
+    ],
+    subtitle:''
+  },
+  { id:'convsession', label:'ConversationSession', mod:'whatsapp', color:'#f59e0b', x:770, y:40, w:260, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'EmployeeId',t:'Guid',k:'fk',ref:'Employee'},
+      {n:'PhoneNumber',t:'string'},{n:'Status',t:'SessionStatus'},
+      {n:'CurrentFlowId',t:'string?'},{n:'FlowState',t:'string?'},
+      {n:'LastActivityAt',t:'DateTime'}
+    ],
+    subtitle:'Methods: IsExpired, Expire, Complete'
+  },
+  { id:'messagelog', label:'MessageLog', mod:'whatsapp', color:'#f59e0b', x:770, y:290, w:260, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'Direction',t:'MessageDirection'},
+      {n:'PhoneNumber',t:'string'},{n:'MessageText',t:'string'},
+      {n:'Timestamp',t:'DateTime'},{n:'SessionId',t:'Guid?',k:'fk',ref:'ConversationSession'}
+    ],
+    subtitle:''
+  },
+  { id:'notification', label:'Notification', mod:'notifications', color:'#ef4444', x:770, y:530, w:260, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'RecipientEmployeeId',t:'Guid',k:'fk',ref:'Employee'},
+      {n:'Channel',t:'NotificationChannel'},{n:'Status',t:'NotificationStatus'},
+      {n:'Subject',t:'string'},{n:'MessageContent',t:'string'},
+      {n:'RetryCount',t:'int'},{n:'SentAt',t:'DateTime?'},
+      {n:'DeliveredAt',t:'DateTime?'},{n:'FailureReason',t:'string?'},
+      {n:'CanRetry',t:'bool',k:'computed'}
+    ],
+    subtitle:'Methods: MarkSent, MarkDelivered, MarkFailed'
+  },
+  { id:'auditlog', label:'AuditLog', mod:'audit', color:'#6b7280', x:1150, y:40, w:250, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'Action',t:'AuditAction'},{n:'EntityType',t:'string'},
+      {n:'EntityId',t:'Guid'},{n:'Channel',t:'Channel'},{n:'Timestamp',t:'DateTime'},
+      {n:'ChangedById',t:'Guid?',k:'fk',ref:'Employee'},
+      {n:'OldValues',t:'string? (JSON)'},{n:'NewValues',t:'string? (JSON)'}
+    ],
+    subtitle:''
+  },
+  { id:'sagesync', label:'SageSync', mod:'audit', color:'#6b7280', x:1150, y:330, w:250, h:55,
+    fields:[
+      {n:'Id',t:'Guid',k:'pk'},{n:'SyncedAt',t:'DateTime'},{n:'Status',t:'string'},
+      {n:'EmployeesProcessed',t:'int'},{n:'DepartmentsProcessed',t:'int'},
+      {n:'EmployeesCreated',t:'int'},{n:'EmployeesUpdated',t:'int'},{n:'EmployeesDeactivated',t:'int'},
+      {n:'DepartmentsCreated',t:'int'},{n:'DepartmentsUpdated',t:'int'},
+      {n:'Errors',t:'string? (JSON)'},{n:'TriggeredById',t:'Guid?',k:'fk',ref:'Employee'}
+    ],
+    subtitle:''
+  }
+];
+
+// UML relationship definitions with multiplicity and role names
+const RELS = [
+  {from:'employee',to:'department', fromMult:'*', toMult:'0..1', fromRole:'employees', toRole:'department', fkField:'DepartmentId'},
+  {from:'department',to:'employee', fromMult:'1', toMult:'0..1', fromRole:'department', toRole:'head', fkField:'HeadId', fromSide:'left', toSide:'left'},
+  {from:'goal',to:'employee', fromMult:'*', toMult:'1', fromRole:'goals', toRole:'owner', fkField:'EmployeeId'},
+  {from:'keyresult',to:'goal', fromMult:'*', toMult:'1', fromRole:'keyResults', toRole:'goal', fkField:'GoalId'},
+  {from:'convsession',to:'employee', fromMult:'*', toMult:'1', fromRole:'sessions', toRole:'employee', fkField:'EmployeeId'},
+  {from:'messagelog',to:'convsession', fromMult:'*', toMult:'1', fromRole:'messages', toRole:'session', fkField:'SessionId'},
+  {from:'notification',to:'employee', fromMult:'*', toMult:'1', fromRole:'notifications', toRole:'recipient', fkField:'RecipientEmployeeId'},
+  {from:'auditlog',to:'employee', fromMult:'*', toMult:'0..1', fromRole:'auditLogs', toRole:'changedBy', fkField:'ChangedById'},
+  {from:'sagesync',to:'employee', fromMult:'*', toMult:'0..1', fromRole:'syncs', toRole:'triggeredBy', fkField:'TriggeredById'},
+];
+
+// Self-referencing relationships with UML notation
+const SELF_RELS = [
+  {entity:'employee', fkField:'ManagerId', parentRole:'manager', parentMult:'0..1', childRole:'directReports', childMult:'*'},
+  {entity:'goal', fkField:'ParentGoalId', parentRole:'parentGoal', parentMult:'0..1', childRole:'childGoals', childMult:'*'},
+  {entity:'department', fkField:'ParentDepartmentId', parentRole:'parent', parentMult:'0..1', childRole:'children', childMult:'*'},
+];
+
+const PRESETS = {
+  all:            {entities:null}, // null = all
+  core:           {entities:['employee','department','goal','keyresult']},
+  goals:          {entities:['goal','keyresult','employee']},
+  whatsapp:       {entities:['convsession','messagelog','employee']},
+  notifications:  {entities:['notification','employee']},
+  audit:          {entities:['auditlog','sagesync','employee']},
+};
+
+// ---- State: entity-level visibility ----
+const state = {
+  entities:{}, // entityId -> boolean
+  selected:null, highlight:null, zoomLevel:.75, panX:0, panY:0,
+  expandedMods:{core:true, goals:true, whatsapp:true, notifications:true, audit:true}
+};
+
+// Initialize: only Employee visible at startup
+ENTITIES.forEach(e=>{ state.entities[e.id] = (e.id === 'employee'); });
+
+// ---- Module tree rendering ----
+function buildModuleTree(){
+  const container = document.getElementById('module-tree');
+  let html = '';
+  MODULES.forEach(mod=>{
+    const entities = ENTITIES.filter(e=>e.mod===mod.id);
+    const expanded = state.expandedMods[mod.id];
+    html += `<div class="mod-group" data-mod="${mod.id}">`;
+    html += `<div class="mod-header" onclick="toggleModExpand('${mod.id}')">`;
+    html += `<span class="mod-expand ${expanded?'open':''}">&#x25B6;</span>`;
+    html += `<input type="checkbox" id="mod-cb-${mod.id}" onchange="toggleMod('${mod.id}', this.checked); event.stopPropagation();" onclick="event.stopPropagation()">`;
+    html += `<span class="mod-swatch" style="background:${mod.color}"></span>`;
+    html += `<span class="mod-label">${mod.label}</span>`;
+    html += `</div>`;
+    html += `<div class="entity-list ${expanded?'':'collapsed'}" id="el-${mod.id}" style="--mod-color:${mod.color}; max-height:${entities.length*24+4}px">`;
+    entities.forEach(e=>{
+      const checked = state.entities[e.id] ? 'checked' : '';
+      html += `<label class="entity-toggle"><input type="checkbox" ${checked} onchange="toggleEntity('${e.id}', this.checked)">${e.label}</label>`;
+    });
+    html += `</div></div>`;
+  });
+  container.innerHTML = html;
+  syncModuleCheckboxes();
+}
+
+function syncModuleCheckboxes(){
+  MODULES.forEach(mod=>{
+    const entities = ENTITIES.filter(e=>e.mod===mod.id);
+    const checkedCount = entities.filter(e=>state.entities[e.id]).length;
+    const cb = document.getElementById('mod-cb-'+mod.id);
+    if(!cb) return;
+    cb.checked = checkedCount === entities.length;
+    cb.indeterminate = checkedCount > 0 && checkedCount < entities.length;
+  });
+}
+
+function toggleModExpand(modId){
+  state.expandedMods[modId] = !state.expandedMods[modId];
+  const el = document.getElementById('el-'+modId);
+  const arrow = el.previousElementSibling.querySelector('.mod-expand');
+  if(state.expandedMods[modId]){
+    el.classList.remove('collapsed');
+    arrow.classList.add('open');
+  } else {
+    el.classList.add('collapsed');
+    arrow.classList.remove('open');
+  }
+}
+
+function toggleMod(modId, checked){
+  ENTITIES.filter(e=>e.mod===modId).forEach(e=>{ state.entities[e.id] = checked; });
+  buildModuleTree();
+  render();
+}
+
+function toggleEntity(entityId, checked){
+  state.entities[entityId] = checked;
+  syncModuleCheckboxes();
+  render();
+}
+
+function setPreset(name){
+  const p = PRESETS[name];
+  state.selected = null;
+  state.highlight = null;
+  if(p.entities === null){
+    // All
+    ENTITIES.forEach(e=>{ state.entities[e.id] = true; });
+  } else {
+    ENTITIES.forEach(e=>{ state.entities[e.id] = p.entities.includes(e.id); });
+  }
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.preset-btn[onclick="setPreset('${name}')"]`).classList.add('active');
+  buildModuleTree();
+  render();
+}
+
+function zoom(f){state.zoomLevel=Math.max(.3,Math.min(3,state.zoomLevel*f));applyTransform();}
+function resetZoom(){state.zoomLevel=.75;state.panX=0;state.panY=0;applyTransform();}
+function applyTransform(){const g=document.getElementById('main-g');if(g)g.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoomLevel})`);}
+
+function eById(id){return ENTITIES.find(e=>e.id===id);}
+
+function isDeferred(entityId, fieldName){
+  return DEFERRED_FIELDS[entityId] && DEFERRED_FIELDS[entityId].has(fieldName);
+}
+
+function getOrderedFields(e){
+  const pks=e.fields.filter(f=>f.k==='pk');
+  const regular=e.fields.filter(f=>!f.k);
+  const fks=e.fields.filter(f=>f.k==='fk');
+  const computed=e.fields.filter(f=>f.k==='computed');
+  return [...pks,...regular,...fks,...computed];
+}
+function computeEntityHeight(e){
+  const fieldCount=e.fields.length;
+  return 28 + 2 + fieldCount*16 + 8;
+}
+function fkRowY(e,fkIndex){
+  const ordered=getOrderedFields(e);
+  const fks=e.fields.filter(f=>f.k==='fk');
+  const fkField=fks[fkIndex];
+  const globalIdx=ordered.indexOf(fkField);
+  return e.y + 28 + 2 + globalIdx*16 + 8;
+}
+function fieldRowY(e,fieldName){
+  const ordered=getOrderedFields(e);
+  const idx=ordered.findIndex(f=>f.n===fieldName);
+  if(idx<0) return e.y+e.h/2;
+  return e.y + 28 + 2 + idx*16 + 8;
+}
+function getFks(e){ return e.fields.filter(f=>f.k==='fk'); }
+
+// ---- Line segment utilities for overlap prevention and crossing detection ----
+
+function pathToSegments(d){
+  const segs=[];
+  const parts=d.match(/[MHVLA][^MHVLA]*/gi);
+  if(!parts) return segs;
+  let cx=0,cy=0;
+  parts.forEach(p=>{
+    const cmd=p[0];
+    const vals=p.slice(1).trim().split(/[\s,]+/).map(Number);
+    if(cmd==='M'){ cx=vals[0]; cy=vals[1]; }
+    else if(cmd==='H'){ const nx=vals[0]; segs.push({x1:cx,y1:cy,x2:nx,y2:cy,dir:'h'}); cx=nx; }
+    else if(cmd==='V'){ const ny=vals[0]; segs.push({x1:cx,y1:cy,x2:cx,y2:ny,dir:'v'}); cy=ny; }
+  });
+  return segs;
+}
+
+function segmentIntersection(s1, s2){
+  let hSeg, vSeg;
+  if(s1.dir==='h' && s2.dir==='v'){ hSeg=s1; vSeg=s2; }
+  else if(s1.dir==='v' && s2.dir==='h'){ hSeg=s2; vSeg=s1; }
+  else return null;
+  const hMinX=Math.min(hSeg.x1,hSeg.x2), hMaxX=Math.max(hSeg.x1,hSeg.x2);
+  const vMinY=Math.min(vSeg.y1,vSeg.y2), vMaxY=Math.max(vSeg.y1,vSeg.y2);
+  const ix=vSeg.x1, iy=hSeg.y1;
+  if(ix > hMinX+1 && ix < hMaxX-1 && iy > vMinY+1 && iy < vMaxY-1){
+    return {x:ix, y:iy};
+  }
+  return null;
+}
+
+function insertJumps(pathD, crossings){
+  if(!crossings.length) return pathD;
+  const JUMP_R = 6;
+  const parts = pathD.match(/[MHVLA][^MHVLA]*/gi);
+  if(!parts) return pathD;
+  let result = '';
+  let cx=0, cy=0;
+  parts.forEach(p=>{
+    const cmd=p[0];
+    const vals=p.slice(1).trim().split(/[\s,]+/).map(Number);
+    if(cmd==='M'){
+      cx=vals[0]; cy=vals[1];
+      result+=`M${cx},${cy}`;
+    } else if(cmd==='H'){
+      const nx=vals[0];
+      const segCrossings = crossings.filter(c=>
+        Math.abs(c.y-cy)<1 &&
+        ((nx>cx && c.x>cx+1 && c.x<nx-1) || (nx<cx && c.x<cx-1 && c.x>nx+1))
+      );
+      segCrossings.sort((a,b)=> nx>cx ? a.x-b.x : b.x-a.x);
+      segCrossings.forEach(c=>{
+        result+=` H${c.x-JUMP_R}`;
+        result+=` A${JUMP_R},${JUMP_R} 0 0,1 ${c.x+JUMP_R},${cy}`;
+      });
+      result+=` H${nx}`;
+      cx=nx;
+    } else if(cmd==='V'){
+      const ny=vals[0];
+      const segCrossings = crossings.filter(c=>
+        Math.abs(c.x-cx)<1 &&
+        ((ny>cy && c.y>cy+1 && c.y<ny-1) || (ny<cy && c.y<cy-1 && c.y>ny+1))
+      );
+      segCrossings.sort((a,b)=> ny>cy ? a.y-b.y : b.y-a.y);
+      segCrossings.forEach(c=>{
+        result+=` V${c.y-JUMP_R}`;
+        result+=` A${JUMP_R},${JUMP_R} 0 0,1 ${cx},${c.y+JUMP_R}`;
+      });
+      result+=` V${ny}`;
+      cy=ny;
+    } else {
+      result+=` ${p}`;
+    }
+  });
+  return result;
+}
+
+// ---- Track all used line segments globally for overlap prevention ----
+const globalSegments = [];
+const LINE_SEP = 12;
+
+function adjustForOverlap(pathD){
+  const segs = pathToSegments(pathD);
+  const adjusted = [];
+  segs.forEach(seg=>{
+    let offset = 0;
+    for(const gs of globalSegments){
+      if(seg.dir==='v' && gs.dir==='v'){
+        if(Math.abs(seg.x1 - gs.x1) < LINE_SEP){
+          const sMinY=Math.min(seg.y1,seg.y2), sMaxY=Math.max(seg.y1,seg.y2);
+          const gMinY=Math.min(gs.y1,gs.y2), gMaxY=Math.max(gs.y1,gs.y2);
+          if(sMinY < gMaxY && sMaxY > gMinY){
+            offset += LINE_SEP;
+          }
+        }
+      } else if(seg.dir==='h' && gs.dir==='h'){
+        if(Math.abs(seg.y1 - gs.y1) < LINE_SEP){
+          const sMinX=Math.min(seg.x1,seg.x2), sMaxX=Math.max(seg.x1,seg.x2);
+          const gMinX=Math.min(gs.x1,gs.x2), gMaxX=Math.max(gs.x1,gs.x2);
+          if(sMinX < gMaxX && sMaxX > gMinX){
+            offset += LINE_SEP;
+          }
+        }
+      }
+    }
+    if(seg.dir==='v' && offset > 0){
+      seg.x1 += offset; seg.x2 += offset;
+    } else if(seg.dir==='h' && offset > 0){
+      seg.y1 += offset; seg.y2 += offset;
+    }
+    adjusted.push(seg);
+  });
+  adjusted.forEach(s=>globalSegments.push({...s}));
+  if(adjusted.length===0) return pathD;
+  let d = `M${adjusted[0].x1},${adjusted[0].y1}`;
+  adjusted.forEach(s=>{
+    if(s.dir==='h') d += ` H${s.x2}`;
+    else d += ` V${s.y2}`;
+  });
+  return d;
+}
+
+function render(){
+  const svg=document.getElementById('canvas');
+  const vis=ENTITIES.filter(e=>state.entities[e.id]);
+  const visIds=new Set(vis.map(e=>e.id));
+  const visRels=RELS.filter(r=>visIds.has(r.from)&&visIds.has(r.to));
+  const visSelfRels=SELF_RELS.filter(r=>visIds.has(r.entity));
+
+  vis.forEach(e=>{ e.h=computeEntityHeight(e); });
+
+  globalSegments.length = 0;
+
+  let html='<defs>';
+  ['#3b82f6','#10b981','#f59e0b','#ef4444','#6b7280'].forEach(c=>{
+    const id='arr'+c.replace('#','');
+    html+=`<marker id="${id}" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="${c}" opacity=".7"/></marker>`;
+  });
+  html+='</defs><g id="main-g">';
+
+  const PAD = 6;
+  const entityRects = vis.map(e=>({id:e.id, left:e.x-PAD, right:e.x+e.w+PAD, top:e.y-PAD, bottom:e.y+e.h+PAD,
+    rawLeft:e.x, rawRight:e.x+e.w, rawTop:e.y, rawBottom:e.y+e.h}));
+
+  function hSegCrossesEntity(xa, xb, y, excludeIds){
+    const minX=Math.min(xa,xb), maxX=Math.max(xa,xb);
+    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
+      y > r.top && y < r.bottom && maxX > r.left && minX < r.right);
+  }
+
+  function vSegCrossesEntity(x, ya, yb, excludeIds){
+    const minY=Math.min(ya,yb), maxY=Math.max(ya,yb);
+    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
+      x > r.left && x < r.right && maxY > r.top && minY < r.bottom);
+  }
+
+  function entityBlocksVerticalPath(fe, te, excludeIds){
+    const minX = Math.max(fe.x, te.x);
+    const maxX = Math.min(fe.x+fe.w, te.x+te.w);
+    const midX = (minX+maxX)/2;
+    const minY = Math.min(fe.y+fe.h, te.y+te.h);
+    const maxY = Math.max(fe.y, te.y);
+    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
+      midX > r.left && midX < r.right && r.rawTop >= minY && r.rawBottom <= maxY);
+  }
+
+  const colClusters = [];
+  const sorted = [...entityRects].sort((a,b)=>a.rawLeft-b.rawLeft);
+  sorted.forEach(r=>{
+    const existing = colClusters.find(c=> Math.abs(c.left - r.rawLeft) < 80);
+    if(existing){
+      existing.rects.push(r);
+      existing.left = Math.min(existing.left, r.rawLeft);
+      existing.right = Math.max(existing.right, r.rawRight);
+    } else {
+      colClusters.push({left:r.rawLeft, right:r.rawRight, rects:[r]});
+    }
+  });
+  colClusters.sort((a,b)=>a.left-b.left);
+
+  const gutterXPositions = [];
+  if(colClusters.length>0){
+    gutterXPositions.push(colClusters[0].left - 40);
+    for(let i=0;i<colClusters.length-1;i++){
+      const gap = (colClusters[i].right + colClusters[i+1].left)/2;
+      gutterXPositions.push(Math.round(gap));
+    }
+    gutterXPositions.push(colClusters[colClusters.length-1].right + 40);
+  }
+
+  const allTops = entityRects.map(r=>r.rawTop).sort((a,b)=>a-b);
+  const allBottoms = entityRects.map(r=>r.rawBottom).sort((a,b)=>a-b);
+  const gutterYPositions = [];
+  if(allTops.length){
+    gutterYPositions.push(Math.min(...allTops) - 30);
+    const uniqueBottoms = [...new Set(allBottoms)].sort((a,b)=>a-b);
+    const uniqueTops = [...new Set(allTops)].sort((a,b)=>a-b);
+    uniqueBottoms.forEach(bot=>{
+      const nextTop = uniqueTops.find(t=>t > bot + 5);
+      if(nextTop) gutterYPositions.push(Math.round((bot+nextTop)/2));
+    });
+    gutterYPositions.push(Math.max(...allBottoms) + 30);
+  }
+
+  const gutterUsage = {};
+  function allocateGutter(key){
+    if(!gutterUsage[key]) gutterUsage[key]=0;
+    return gutterUsage[key]++;
+  }
+
+  function findSafeGutterX(fromY, toY, excludeIds, preferredRange, anchorX){
+    const minY=Math.min(fromY,toY), maxY=Math.max(fromY,toY);
+    let best=null, bestScore=-Infinity;
+    gutterXPositions.forEach(gx=>{
+      let score=0;
+      if(preferredRange){
+        if(gx >= preferredRange[0] && gx <= preferredRange[1]) score += 200;
+        else score -= Math.min(Math.abs(gx-preferredRange[0]), Math.abs(gx-preferredRange[1]));
+      }
+      if(anchorX !== undefined) score -= Math.abs(gx - anchorX) * 2;
+      if(vSegCrossesEntity(gx, minY, maxY, excludeIds)) score -= 10000;
+      if(!best || score>bestScore){ best=gx; bestScore=score; }
+    });
+    return best;
+  }
+
+  function findSafeGutterY(fromX, toX, preferredY, excludeIds){
+    const minX=Math.min(fromX,toX), maxX=Math.max(fromX,toX);
+    if(!hSegCrossesEntity(minX, maxX, preferredY, excludeIds)) return preferredY;
+    let best=null, bestDist=Infinity;
+    gutterYPositions.forEach(gy=>{
+      if(!hSegCrossesEntity(minX, maxX, gy, excludeIds)){
+        const dist=Math.abs(gy-preferredY);
+        if(dist<bestDist){ best=gy; bestDist=dist; }
+      }
+    });
+    if(best===null){
+      for(let offset=10; offset<400; offset+=10){
+        for(const gy of [preferredY-offset, preferredY+offset]){
+          if(gy > 10 && gy < 1560 && !hSegCrossesEntity(minX, maxX, gy, excludeIds)){
+            return gy;
+          }
+        }
+      }
+      return preferredY;
+    }
+    return best;
+  }
+
+  const targetArrivalCount={};
+  const selfRefCount={};
+
+  // Build all relationships including self-refs
+  const allRels = [];
+
+  // Normal rels
+  visRels.forEach(r=>{
+    allRels.push({...r, _type:'normal'});
+  });
+
+  // Self-refs
+  visSelfRels.forEach(sr=>{
+    allRels.push({
+      from:sr.entity, to:sr.entity,
+      fromMult:sr.childMult, toMult:sr.parentMult,
+      fromRole:sr.childRole, toRole:sr.parentRole,
+      fkField:sr.fkField,
+      _type:'self'
+    });
+  });
+
+  // First pass: compute all raw paths
+  const relPaths = [];
+
+  allRels.forEach(r=>{
+    const fe=eById(r.from),te=eById(r.to);
+    if(!fe||!te) return;
+    if(!visIds.has(r.from)||!visIds.has(r.to)) return;
+    const dim=state.highlight&&(!state.highlight.includes(r.from)||!state.highlight.includes(r.to));
+    const hi=state.selected&&(r.from===state.selected||r.to===state.selected);
+    const op=hi?.9:dim?.12:.4;
+    const sw=hi?2.5:1.5;
+
+    const fks=getFks(fe);
+    let fkIdx=-1;
+    if(r.fkField){
+      fkIdx=fks.findIndex(f=>f.n===r.fkField);
+    }
+    if(fkIdx<0){
+      fkIdx=fks.findIndex(f=>f.ref&&f.ref.toLowerCase()===te.label.toLowerCase()
+        || f.ref&&f.ref.toLowerCase()===te.id.toLowerCase());
+      if(fkIdx<0) fkIdx=fks.findIndex(f=>f.ref===te.label);
+    }
+    if(fkIdx<0) fkIdx=0;
+
+    const srcY = fks.length>0 ? fkRowY(fe,fkIdx) : fe.y+fe.h/2;
+    const fcx=fe.x+fe.w/2, tcx=te.x+te.w/2;
+
+    if(!targetArrivalCount[r.to]) targetArrivalCount[r.to]=0;
+    const arrivalIdx=targetArrivalCount[r.to]++;
+    const arrivalOffset=arrivalIdx*12;
+
+    const horizontalOverlap = !(fe.x+fe.w < te.x || te.x+te.w < fe.x);
+    const excludeIds = new Set([fe.id, te.id]);
+
+    let x1, y1, x2, y2, pathD, labelX, labelY;
+    let fromLabelPos, toLabelPos; // {x,y} for multiplicity/role labels
+
+    // === CASE 0: Self-reference ===
+    if(r._type === 'self'){
+      if(!selfRefCount[fe.id]) selfRefCount[fe.id]=0;
+      const si = selfRefCount[fe.id]++;
+      const loopW = 35 + si*16;
+
+      x1 = fe.x + fe.w;
+      y1 = srcY;
+      x2 = fe.x + fe.w;
+      y2 = fe.y + 10 + si*16;
+      y2 = Math.max(fe.y+5, Math.min(fe.y+fe.h-5, y2));
+      const loopX = x1 + loopW;
+      pathD = `M${x1},${y1} H${loopX} V${y2} H${x2}`;
+      // UML labels: from (child side) at exit, to (parent side) at arrival
+      fromLabelPos = {x:x1+4, y:y1-4};
+      toLabelPos = {x:x2+4, y:y2-4};
+      labelX = loopX + 3;
+      labelY = (y1+y2)/2;
+      relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
+        fromMult:r.fromMult, toMult:r.toMult, fromRole:r.fromRole, toRole:r.toRole,
+        fromLabelPos, toLabelPos, isSelfRef:true});
+      return;
+    }
+
+    // === CASE 1: Same column ===
+    if(horizontalOverlap){
+      const targetAbove = fe.y > te.y;
+      const directPathBlocked = entityBlocksVerticalPath(fe, te, excludeIds);
+
+      if(!directPathBlocked){
+        const jogDist = 22 + allocateGutter('sc_'+fe.id+'_'+te.id)*10;
+        const goLeft = fe.x < 400;
+        const exitX = goLeft ? fe.x : fe.x + fe.w;
+        const jogX = goLeft ? exitX - jogDist : exitX + jogDist;
+
+        x1 = exitX;
+        y1 = srcY;
+        x2 = te.x + te.w/2 + arrivalOffset*2 - 8;
+        x2 = Math.max(te.x+10, Math.min(te.x+te.w-10, x2));
+        y2 = targetAbove ? te.y + te.h : te.y;
+        const intY = targetAbove ? y2 + 8 : y2 - 8;
+
+        pathD = `M${x1},${y1} H${jogX} V${intY} H${x2} V${y2}`;
+        fromLabelPos = {x:x1+(goLeft?-4:4), y:y1-4};
+        toLabelPos = {x:x2+4, y:y2+(targetAbove?12:-8)};
+        labelX = jogX + (goLeft ? -5 : 5);
+        labelY = (y1+intY)/2;
+      } else {
+        const goRight = fe.x + fe.w/2 > 500;
+        const exitRight = goRight;
+
+        x1 = exitRight ? fe.x+fe.w : fe.x;
+        y1 = srcY;
+        x2 = te.x + te.w/2 + arrivalOffset*2 - 8;
+        x2 = Math.max(te.x+10, Math.min(te.x+te.w-10, x2));
+        if(fe.y < te.y){ y2 = te.y; } else { y2 = te.y+te.h; }
+
+        const sideGutterBase = exitRight
+          ? Math.max(fe.x+fe.w, te.x+te.w) + 25
+          : Math.min(fe.x, te.x) - 25;
+        const gi = allocateGutter('sc_blk_'+fe.id+'_'+te.id);
+        const sideGutterX = exitRight ? sideGutterBase + gi*10 : sideGutterBase - gi*10;
+        const intY = fe.y < te.y ? y2 - 20 : y2 + 20;
+
+        let safeGX = sideGutterX;
+        if(vSegCrossesEntity(safeGX, Math.min(y1,intY), Math.max(y1,intY), excludeIds)){
+          for(let off=10; off<200; off+=10){
+            const tryX = exitRight ? sideGutterBase+off : sideGutterBase-off;
+            if(!vSegCrossesEntity(tryX, Math.min(y1,intY), Math.max(y1,intY), excludeIds)){
+              safeGX=tryX; break;
+            }
+          }
+        }
+        let safeIntY = intY;
+        if(hSegCrossesEntity(Math.min(safeGX,x2), Math.max(safeGX,x2), safeIntY, excludeIds)){
+          safeIntY = findSafeGutterY(safeGX, x2, intY, excludeIds);
+        }
+        pathD=`M${x1},${y1} H${safeGX} V${safeIntY} H${x2} V${y2}`;
+        fromLabelPos = {x:x1+(exitRight?4:-4), y:y1-4};
+        toLabelPos = {x:x2+4, y:y2+(fe.y<te.y?-8:12)};
+        labelX = safeGX; labelY = (y1+safeIntY)/2;
+      }
+    } else {
+      // === CASE 2: Different columns ===
+      const exitRight = tcx >= fcx;
+      x1 = exitRight ? fe.x+fe.w : fe.x;
+      y1 = srcY;
+
+      const enterFromRight = fcx > tcx;
+      if(enterFromRight){ x2=te.x+te.w; } else { x2=te.x; }
+      y2 = te.y+15+arrivalOffset;
+      y2 = Math.max(te.y+8, Math.min(te.y+te.h-8, y2));
+
+      const prefRange = exitRight ? [fe.x+fe.w+5, te.x-5] : [te.x+te.w+5, fe.x-5];
+      const anchorX = (x1 + x2) / 2;
+
+      let gutterX = findSafeGutterX(y1, y2, excludeIds, prefRange, anchorX);
+      const gi = allocateGutter('g_'+Math.round(gutterX));
+      gutterX += gi*10;
+
+      const shortGutter = exitRight ? x1 + 22 + gi*10 : x1 - 22 - gi*10;
+      if(!vSegCrossesEntity(shortGutter, Math.min(y1,y2), Math.max(y1,y2), excludeIds) &&
+         !hSegCrossesEntity(shortGutter, x2, y2, excludeIds)){
+        gutterX = shortGutter;
+      }
+
+      if(vSegCrossesEntity(gutterX, Math.min(y1,y2), Math.max(y1,y2), excludeIds)){
+        let found=false;
+        for(const gx of gutterXPositions){
+          for(let off=0; off<=30; off+=10){
+            const tryX = gx+off;
+            if(!vSegCrossesEntity(tryX, Math.min(y1,y2), Math.max(y1,y2), excludeIds)){
+              gutterX=tryX; found=true; break;
+            }
+          }
+          if(found) break;
+        }
+        if(!found){
+          const safeY = findSafeGutterY(x1, x2, (y1+y2)/2, excludeIds);
+          const gutterX2 = findSafeGutterX(safeY, y2, excludeIds, prefRange, anchorX) || gutterX;
+          pathD=`M${x1},${y1} H${gutterX} V${safeY} H${gutterX2} V${y2} H${x2}`;
+        }
+      }
+
+      if(!pathD && hSegCrossesEntity(x1, gutterX, y1, excludeIds)){
+        const safeY1 = findSafeGutterY(x1, gutterX, y1, excludeIds);
+        const shortX = exitRight ? x1+15 : x1-15;
+        pathD=`M${x1},${y1} H${shortX} V${safeY1} H${gutterX} V${y2} H${x2}`;
+      }
+
+      if(!pathD && hSegCrossesEntity(gutterX, x2, y2, excludeIds)){
+        const safeY2 = findSafeGutterY(gutterX, x2, y2, excludeIds);
+        const gx2 = enterFromRight ? x2+20 : x2-20;
+        pathD=`M${x1},${y1} H${gutterX} V${safeY2} H${gx2} V${y2} H${x2}`;
+      }
+
+      if(!pathD){
+        pathD=`M${x1},${y1} H${gutterX} V${y2} H${x2}`;
+      }
+
+      fromLabelPos = {x:x1+(exitRight?4:-40), y:y1-4};
+      toLabelPos = {x:x2+(enterFromRight?4:-40), y:y2-4};
+      labelX = gutterX; labelY = (y1+y2)/2;
+    }
+
+    // Apply overlap prevention
+    pathD = adjustForOverlap(pathD);
+
+    relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
+      fromMult:r.fromMult, toMult:r.toMult, fromRole:r.fromRole, toRole:r.toRole,
+      fromLabelPos, toLabelPos, isSelfRef:false});
+  });
+
+  // Second pass: detect crossings and insert jump arcs
+  const allPathSegs = relPaths.map((rp,i)=>({idx:i, segs:pathToSegments(rp.pathD)}));
+  const crossingsPerPath = relPaths.map(()=>[]);
+  for(let i=0; i<allPathSegs.length; i++){
+    for(let j=i+1; j<allPathSegs.length; j++){
+      if(relPaths[i].isSelfRef || relPaths[j].isSelfRef) continue;
+      for(const s1 of allPathSegs[i].segs){
+        for(const s2 of allPathSegs[j].segs){
+          const pt = segmentIntersection(s1, s2);
+          if(pt){
+            if(s1.dir==='h') crossingsPerPath[i].push(pt);
+            else crossingsPerPath[j].push(pt);
+          }
+        }
+      }
+    }
+  }
+
+  // Render relationship lines with UML labels
+  relPaths.forEach((rp,i)=>{
+    let finalPath = rp.pathD;
+    if(crossingsPerPath[i].length > 0 && !rp.isSelfRef){
+      finalPath = insertJumps(rp.pathD, crossingsPerPath[i]);
+    }
+    const mid='arr'+rp.color.replace('#','');
+    html+=`<path class="rel-path ${rp.hi?'highlight':''}" d="${finalPath}" stroke="${rp.color}" stroke-width="${rp.sw}" opacity="${rp.op}" marker-end="url(#${mid})"/>`;
+
+    // UML multiplicity and role labels
+    if(rp.fromLabelPos && rp.fromMult){
+      html+=`<text class="rel-label" x="${rp.fromLabelPos.x}" y="${rp.fromLabelPos.y}" opacity="${rp.op}" style="font-size:8px;fill:#c9d1d9">${rp.fromRole||''} ${rp.fromMult}</text>`;
+    }
+    if(rp.toLabelPos && rp.toMult){
+      html+=`<text class="rel-label" x="${rp.toLabelPos.x}" y="${rp.toLabelPos.y}" opacity="${rp.op}" style="font-size:8px;fill:#c9d1d9">${rp.toRole||''} ${rp.toMult}</text>`;
+    }
+  });
+
+  // Entities
+  vis.forEach(e=>{
+    const dim=state.highlight&&!state.highlight.includes(e.id);
+    const sel=state.selected===e.id;
+    const op=dim?.2:1;
+    html+=`<g class="entity-group ${sel?'selected':''}" onclick="selectEntity('${e.id}')" opacity="${op}">`;
+    html+=`<rect class="entity-rect" x="${e.x}" y="${e.y}" width="${e.w}" height="${e.h}" fill="${e.color}18" stroke="${e.color}"/>`;
+    html+=`<text class="entity-title" x="${e.x+e.w/2}" y="${e.y+20}" text-anchor="middle">${e.label}</text>`;
+    const sepY=e.y+28;
+    html+=`<line class="entity-separator" x1="${e.x+1}" y1="${sepY}" x2="${e.x+e.w-1}" y2="${sepY}"/>`;
+    const ordered=getOrderedFields(e);
+    ordered.forEach((f,i)=>{
+      const fy=sepY+2+i*16+12;
+      const deferred = isDeferred(e.id, f.n);
+      let cls,label;
+      if(deferred){
+        cls='entity-field-deferred';
+        label=`${f.n} : ${f.t}  \u00AB deferred \u00BB`;
+      } else if(f.k==='pk'){ cls='entity-field-pk'; label=`${f.n} : ${f.t}`; }
+      else if(f.k==='fk'){ cls='entity-field-fk'; label=`${f.n} : ${f.t}`; }
+      else if(f.k==='computed'){ cls='entity-field-computed'; label=`${f.n} : ${f.t}`; }
+      else { cls='entity-field'; label=`${f.n} : ${f.t}`; }
+      html+=`<text class="${cls}" x="${e.x+8}" y="${fy}">${label}</text>`;
+    });
+    html+=`</g>`;
+  });
+
+  html+='</g>';
+  svg.innerHTML=html;
+  applyTransform();
+  updatePrompt();
+}
+
+function selectEntity(id){
+  if(state.selected===id){
+    state.selected=null;
+    state.highlight=null;
+  } else {
+    state.selected=id;
+    const connected=new Set([id]);
+    RELS.forEach(r=>{
+      if(r.from===id) connected.add(r.to);
+      if(r.to===id) connected.add(r.from);
+    });
+    state.highlight=Array.from(connected);
+  }
+  render();
+  showDetail(state.selected);
+}
+
+function showDetail(id){
+  const panel=document.getElementById('detail-panel');
+  if(!id){panel.classList.remove('visible');return;}
+  const e=eById(id);
+  panel.classList.add('visible');
+  document.getElementById('detail-name').textContent=e.label;
+
+  let html='';
+  const pks=e.fields.filter(f=>f.k==='pk');
+  const fks=e.fields.filter(f=>f.k==='fk');
+  const computed=e.fields.filter(f=>f.k==='computed');
+  const regular=e.fields.filter(f=>!f.k);
+
+  if(pks.length){
+    html+='<div class="section-label">Primary Key</div>';
+    pks.forEach(f=>{html+=`<div class="field"><span class="fname pk">${f.n}</span><span class="ftype">${f.t}</span></div>`;});
+  }
+  html+='<div class="section-label">BaseEntity</div>';
+  html+='<div class="field"><span class="fname" style="color:#6e7681">CreatedAt, UpdatedAt, IsDeleted, DeletedAt</span></div>';
+
+  if(regular.length){
+    html+='<div class="section-label">Properties</div>';
+    regular.forEach(f=>{
+      const def = isDeferred(e.id, f.n);
+      const cls = def ? 'fname deferred' : 'fname';
+      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : '';
+      html+=`<div class="field"><span class="${cls}">${f.n}${suffix}</span><span class="ftype">${f.t}</span></div>`;
+    });
+  }
+  if(fks.length){
+    html+='<div class="section-label">Foreign Keys</div>';
+    fks.forEach(f=>{
+      const def = isDeferred(e.id, f.n);
+      const cls = def ? 'fname deferred' : 'fname fk';
+      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : '';
+      html+=`<div class="field"><span class="${cls}">${f.n}${suffix}</span><span class="ftype">&rarr; ${f.ref}</span></div>`;
+    });
+  }
+  if(computed.length){
+    html+='<div class="section-label">Computed</div>';
+    computed.forEach(f=>{html+=`<div class="field"><span class="fname computed">${f.n}</span><span class="ftype">${f.t}</span></div>`;});
+  }
+  if(e.subtitle){
+    html+=`<div class="section-label" style="margin-top:8px;color:#f0883e">${e.subtitle}</div>`;
+  }
+
+  document.getElementById('detail-fields').innerHTML=html;
+}
+
+function updatePrompt(){
+  const el=document.getElementById('prompt-output');
+  if(!state.selected){
+    const visEntities=ENTITIES.filter(e=>state.entities[e.id]).map(e=>e.label);
+    el.textContent=`Showing ${visEntities.length} entities: ${visEntities.join(', ')}. Click any entity to inspect fields and relationships.`;
+    return;
+  }
+  const e=eById(state.selected);
+  const fks=e.fields.filter(f=>f.k==='fk');
+  const rels=RELS.filter(r=>r.from===e.id||r.to===e.id);
+  const selfRels=SELF_RELS.filter(r=>r.entity===e.id);
+  let p=`Entity: ${e.label}\nModule: ${e.mod}\nFields: ${e.fields.length}\n`;
+
+  const deferredList = e.fields.filter(f=>isDeferred(e.id, f.n));
+  if(deferredList.length){
+    p+=`Deferred fields: ${deferredList.map(f=>f.n).join(', ')}\n`;
+  }
+
+  p+=`\nForeign Keys:\n`;
+  fks.forEach(f=>{
+    const def = isDeferred(e.id, f.n) ? ' <<deferred>>' : '';
+    p+=`  ${f.n} -> ${f.ref}${def}\n`;
+  });
+  p+=`\nRelationships:\n`;
+  rels.forEach(r=>{
+    const other=r.from===e.id?r.to:r.from;
+    const dir=r.from===e.id?'->':'<-';
+    const mult=r.from===e.id?`${r.fromMult}..${r.toMult}`:`${r.toMult}..${r.fromMult}`;
+    p+=`  ${dir} ${eById(other).label} [${mult}] (${r.fromRole}/${r.toRole})\n`;
+  });
+  selfRels.forEach(sr=>{
+    p+=`  self: ${sr.parentRole} ${sr.parentMult} / ${sr.childRole} ${sr.childMult}\n`;
+  });
+  if(e.subtitle) p+=`\nNote: ${e.subtitle}`;
+  el.textContent=p;
+}
+
+function copyPrompt(){
+  navigator.clipboard.writeText(document.getElementById('prompt-output').textContent);
+  const b=document.querySelector('.copy-btn');
+  b.textContent='Copied!';b.classList.add('copied');
+  setTimeout(()=>{b.textContent='Copy Prompt';b.classList.remove('copied');},1500);
+}
+
+// Pan support
+let dragging=false,lastX,lastY;
+document.getElementById('canvas').addEventListener('mousedown',e=>{if(e.target.tagName==='svg'){dragging=true;lastX=e.clientX;lastY=e.clientY;}});
+window.addEventListener('mousemove',e=>{if(!dragging)return;state.panX+=e.clientX-lastX;state.panY+=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;applyTransform();});
+window.addEventListener('mouseup',()=>{dragging=false;});
+document.getElementById('canvas').addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.9);},{passive:false});
+
+// Initialize
+buildModuleTree();
+render();
+</script>
+</body>
+</html>
