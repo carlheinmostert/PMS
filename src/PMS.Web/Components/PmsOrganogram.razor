@@ -1,0 +1,65 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div id="@_containerId" style="width: 100%; height: 100%"></div>
+
+@code {
+    [Parameter] public List<Models.OrganogramNodeModel>? Data { get; set; }
+    [Parameter] public bool EnableDragDrop { get; set; }
+    [Parameter] public Guid? HighlightNodeId { get; set; }
+    [Parameter] public EventCallback<(Guid Id, string NodeType)> OnNodeClicked { get; set; }
+    [Parameter] public EventCallback<(Guid EmployeeId, Guid NewParentId)> OnNodeReassigned { get; set; }
+
+    private DotNetObjectReference<PmsOrganogram>? _dotNetRef;
+    private string _containerId = $"org-chart-{Guid.NewGuid():N}";
+    private bool _chartInitialised;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Data != null && !_chartInitialised)
+        {
+            _chartInitialised = true;
+            _dotNetRef = DotNetObjectReference.Create(this);
+            var options = new { enableDragDrop = EnableDragDrop };
+            await JS.InvokeVoidAsync("pmsOrganogram.init", _containerId, Data, options, _dotNetRef);
+
+            if (HighlightNodeId.HasValue)
+                await JS.InvokeVoidAsync("pmsOrganogram.setCentered", HighlightNodeId.Value.ToString());
+        }
+    }
+
+    public async Task UpdateData(List<Models.OrganogramNodeModel> data)
+    {
+        Data = data;
+        await JS.InvokeVoidAsync("pmsOrganogram.updateData", data);
+    }
+
+    public async Task CenterOnNode(Guid nodeId)
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.setCentered", nodeId.ToString());
+    }
+
+    public async Task ExpandNode(Guid nodeId)
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.expandNode", nodeId.ToString());
+    }
+
+    [JSInvokable]
+    public async Task OnNodeClickedJs(string nodeId, string nodeType)
+    {
+        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType));
+    }
+
+    [JSInvokable]
+    public async Task OnNodeDroppedJs(string sourceId, string targetId)
+    {
+        await OnNodeReassigned.InvokeAsync((Guid.Parse(sourceId), Guid.Parse(targetId)));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("pmsOrganogram.destroy"); } catch { }
+        _dotNetRef?.Dispose();
+    }
+}
