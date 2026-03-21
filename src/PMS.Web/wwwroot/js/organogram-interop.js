@@ -101,6 +101,11 @@ window.pmsOrganogram = {
                 .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
                 .siblingsMargin(function (d) { return 25; })
                 .childrenMargin(function (d) { return 60; })
+                .linkUpdate(function (d, i, arr) {
+                    d3.select(this)
+                        .attr('stroke', '#4b5563')
+                        .attr('stroke-width', 2);
+                })
                 .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
                 .onNodeClick(function (d) {
                     var clickedId = String(d.data.id);
@@ -123,6 +128,16 @@ window.pmsOrganogram = {
                 })
                 .render()
                 .fit();
+
+            // Watch for container resize (e.g., when detail panel opens/closes)
+            // and re-fit the chart to fill the available space
+            var self = this;
+            this._resizeObserver = new ResizeObserver(function () {
+                if (self._chart) {
+                    self._chart.render().fit();
+                }
+            });
+            this._resizeObserver.observe(container);
 
             console.log('[Organogram] Chart rendered and fit successfully');
         } catch (e) {
@@ -166,47 +181,42 @@ window.pmsOrganogram = {
         var dimStyle = (this._selectedNodeId && !isSelected) ? 'opacity:0.65;' : '';
         var selectedBorder = isSelected ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);' : '';
 
-        var focusIcon = '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
-            + 'style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#8b949e;z-index:1;transition:background 0.15s" '
-            + 'onmouseenter="this.style.background=\'rgba(59,130,246,0.4)\';this.style.color=\'#fff\'" '
-            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
-            + 'title="Focus on this node">\u2295</div>';
-
-        var expandIcon = '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + data.id + '\')" '
-            + 'style="position:absolute;top:28px;right:4px;width:20px;height:20px;border-radius:4px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#8b949e;z-index:1;transition:background 0.15s;padding:2px" '
-            + 'onmouseenter="this.style.background=\'rgba(16,185,129,0.4)\';this.style.color=\'#fff\'" '
-            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
+        // Action icons floating outside the card on the right
+        var iconBar = '<div style="position:absolute;top:4px;right:-28px;display:flex;flex-direction:column;gap:4px;z-index:10">'
+            + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
+            + 'style="width:22px;height:22px;border-radius:4px;background:#f3f4f6;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#6b7280;transition:all 0.15s" '
+            + 'onmouseenter="this.style.background=\'#3b82f6\';this.style.color=\'#fff\';this.style.borderColor=\'#3b82f6\'" '
+            + 'onmouseleave="this.style.background=\'#f3f4f6\';this.style.color=\'#6b7280\';this.style.borderColor=\'#d1d5db\'" '
+            + 'title="Drill down">'
+            + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/><path d="M11 8v6M8 11h6"/></svg>'
+            + '</div>'
+            + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + data.id + '\')" '
+            + 'style="width:22px;height:22px;border-radius:4px;background:#f3f4f6;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6b7280;transition:all 0.15s" '
+            + 'onmouseenter="this.style.background=\'#10b981\';this.style.color=\'#fff\';this.style.borderColor=\'#10b981\'" '
+            + 'onmouseleave="this.style.background=\'#f3f4f6\';this.style.color=\'#6b7280\';this.style.borderColor=\'#d1d5db\'" '
             + 'title="Expand hierarchy">'
-            + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-            + '<path d="M12 5v14M5 12h14"/>'
-            + '<path d="M12 3l3 3m-6 0l3-3"/>'
-            + '</svg>'
+            + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
+            + '</div>'
             + '</div>';
 
-        // SVG icons
-        var buildingIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b949e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
-            + '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>'
-            + '<path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/>'
-            + '<path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/>'
-            + '<path d="M8 10h.01"/><path d="M8 14h.01"/></svg>';
+        // SVG icons — matching Material icons used in nav: AccountTree for depts, People for employees
+        var deptIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#8b949e" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
+            + '<path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg>';
 
-        var personIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
-            + '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'
-            + '<circle cx="12" cy="7" r="4"/></svg>';
+        var peopleIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" style="flex-shrink:0">'
+            + '<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
 
-        var crownIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
-            + '<path d="M2 18l3-12 5 6 2-8 2 8 5-6 3 12z"/>'
-            + '<path d="M2 18h20" fill="none"/></svg>';
+        var crownIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" style="flex-shrink:0">'
+            + '<path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2v2h14v-2H5z"/></svg>';
 
         if (data.nodeType === 'department') {
             var borderStyle = isSelected
                 ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
-                : 'border:2px solid #3b82f6;';
-            return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
-                + focusIcon
-                + expandIcon
-                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + buildingIcon + data.name + '</div>'
-                + '<div style="color:#8b949e;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
+                : 'border:2px solid #7a7a7a;';
+            return '<div style="position:relative;overflow:visible;background:#000000;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:calc(100% - 30px);height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
+                + iconBar
+                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + deptIcon + data.name + '</div>'
+                + '<div style="color:#ffffff;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
                 + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.employeeCount || 0) + '</span> people</div>'
                 + '<div style="color:#6b7280;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.childDepartmentCount || 0) + '</span> sub-depts</div>'
@@ -218,24 +228,23 @@ window.pmsOrganogram = {
             ? '<div style="color:#3b82f6;font-size:11px;margin-top:4px">' + data.directReportsCount + ' direct reports</div>'
             : '';
 
-        var headerIcon = data.isDepartmentHead ? crownIcon : personIcon;
+        var headerIcon = data.isDepartmentHead ? crownIcon : peopleIcon;
 
         var borderStyle = isSelected
             ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
             : 'border:2px solid #3b82f6;';
 
-        return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer;' + dimStyle + '">'
-            + focusIcon
-            + expandIcon
+        return '<div style="position:relative;overflow:visible;background:#1c2333;' + borderStyle + 'border-radius:8px;width:calc(100% - 30px);height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
+            + iconBar
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
-            + '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
+            + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
             + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
             + data.name
             + '<span style="display:inline-flex;align-items:center">' + headerIcon + '</span>'
             + '</div>'
             + '</div>'
             + '<div style="padding:6px 12px">'
-            + '<div style="color:#8b949e;font-size:11px">' + (data.title || '') + '</div>'
+            + '<div style="color:#ffffff;font-size:11px">' + (data.title || '') + '</div>'
             + reportsText
             + '</div></div>';
     },
@@ -363,6 +372,10 @@ window.pmsOrganogram = {
     },
 
     destroy: function () {
+        if (this._resizeObserver) {
+            this._resizeObserver.disconnect();
+            this._resizeObserver = null;
+        }
         if (this._chart) {
             this._chart = null;
         }
