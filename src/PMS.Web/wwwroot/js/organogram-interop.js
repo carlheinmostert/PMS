@@ -103,7 +103,16 @@ window.pmsOrganogram = {
                 .childrenMargin(function (d) { return 60; })
                 .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
                 .onNodeClick(function (d) {
-                    window.pmsOrganogram.selectNode(d.data.id);
+                    var clickedId = String(d.data.id);
+                    var wasSelected = window.pmsOrganogram._selectedNodeId === clickedId;
+
+                    if (wasSelected) {
+                        // Deselect: same node clicked again
+                        window.pmsOrganogram.clearSelection();
+                    } else {
+                        window.pmsOrganogram.selectNode(clickedId);
+                    }
+
                     if (window.pmsOrganogram._dotNetRef) {
                         window.pmsOrganogram._dotNetRef.invokeMethodAsync(
                             'OnNodeClickedJs',
