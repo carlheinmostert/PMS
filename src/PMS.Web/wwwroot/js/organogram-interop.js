@@ -21,8 +21,55 @@ window.pmsOrganogram = {
             if (n.parentId != null) n.parentId = String(n.parentId);
         });
 
-        // d3.stratify() requires exactly one root node (parentId === null).
-        // If the data has multiple roots, inject a virtual company node.
+        // Build a unified tree: departments -> dept heads -> employees
+        // 1. Department heads: re-parent them under their department node
+        var deptIds = {};
+        data.forEach(function (n) { if (n.nodeType === 'department') deptIds[n.id] = true; });
+
+        data.forEach(function (n) {
+            if (n.nodeType === 'employee' && n.isDepartmentHead && n.departmentId) {
+                var deptId = String(n.departmentId);
+                if (deptIds[deptId]) {
+                    n.parentId = deptId; // head becomes child of their department
+                }
+            }
+        });
+
+        // 2. Employees whose manager is in a different department: re-parent under their own dept head
+        var headByDept = {};
+        data.forEach(function (n) {
+            if (n.nodeType === 'employee' && n.isDepartmentHead && n.departmentId) {
+                headByDept[String(n.departmentId)] = n.id;
+            }
+        });
+
+        var employeeMap = {};
+        data.forEach(function (n) { if (n.nodeType === 'employee') employeeMap[n.id] = n; });
+
+        data.forEach(function (n) {
+            if (n.nodeType === 'employee' && !n.isDepartmentHead && n.parentId && n.departmentId) {
+                var manager = employeeMap[String(n.parentId)];
+                // If manager is in a different department (or not found), re-parent under own dept head
+                if (manager && String(manager.departmentId) !== String(n.departmentId)) {
+                    var myHead = headByDept[String(n.departmentId)];
+                    if (myHead && myHead !== n.id) {
+                        n.parentId = myHead;
+                    }
+                }
+            }
+        });
+
+        // 3. Employees with no manager and not a dept head: attach to their dept head
+        data.forEach(function (n) {
+            if (n.nodeType === 'employee' && !n.isDepartmentHead && !n.parentId && n.departmentId) {
+                var myHead = headByDept[String(n.departmentId)];
+                if (myHead && myHead !== n.id) {
+                    n.parentId = myHead;
+                }
+            }
+        });
+
+        // 4. Ensure single root — inject virtual company node if needed
         var roots = data.filter(function (n) { return !n.parentId; });
         if (roots.length > 1) {
             var virtualRoot = {
@@ -45,6 +92,7 @@ window.pmsOrganogram = {
         this._chart = new d3.OrgChart()
             .container('#' + containerId)
             .data(data)
+            .initialExpandLevel(1)
             .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
             .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
             .compactMarginBetween(function (d) { return 25; })
@@ -128,7 +176,7 @@ window.pmsOrganogram = {
     expandNode: function (nodeId) {
         if (this._chart) {
             var id = String(nodeId);
-            this._chart.setExpanded(id).render();
+            this._chart.setExpanded(id).setCentered(id).render();
         }
     },
 
