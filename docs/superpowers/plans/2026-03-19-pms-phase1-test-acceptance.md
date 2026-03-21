@@ -1,0 +1,336 @@
+# Phase 1: Test Matrix & Acceptance Criteria
+
+> **Companion to:** [Phase 1 Implementation Plan](2026-03-19-pms-phase1-foundation-goals.md)
+>
+> This document tracks what we're testing, what "done" looks like, and the current pass/fail status of each item. Update this document as you test — just tell Claude what you tried and what happened.
+
+---
+
+## Table of Contents
+
+- [Test Matrix](#test-matrix)
+  - [Automated Tests](#automated-tests-30-tests-across-4-projects)
+  - [Test Gaps](#test-gaps-not-yet-covered)
+- [Acceptance Criteria — Web App](#acceptance-criteria--web-app)
+  - [Dashboard](#dashboard-)
+  - [Goals](#goals-goals-goalsnew-goalsid-goalsidedit)
+  - [Employee Directory](#employee-directory-employees-employeesid)
+  - [Departments](#departments-departments-departmentsid)
+  - [Data Sync](#data-sync-adminsync)
+  - [Login](#login-login)
+  - [Navigation](#navigation)
+  - [Organogram](#organogram-organogram)
+  - [Employee Directory Enhancements](#employee-directory-enhancements-employees)
+- [Acceptance Criteria — API](#acceptance-criteria--api)
+- [Acceptance Criteria — WhatsApp](#acceptance-criteria--whatsapp)
+  - [WhatsApp Session Management](#whatsapp-session-management)
+  - [Notifications](#notifications)
+- [Bugs & Issues](#bugs--issues)
+- [Task Status](#task-status)
+
+---
+
+## Test Matrix
+
+### Automated Tests (50 tests across 4 projects)
+
+Run all tests: `dotnet test` from the solution root.
+
+#### Domain Tests (12 tests)
+
+| Test | What it verifies | Status |
+|------|-----------------|--------|
+| `EmployeeTests.New_employee_has_default_role_Employee` | New employees default to Employee role | Pass |
+| `EmployeeTests.Employee_can_have_multiple_roles_via_flags` | Flags enum supports Manager + Employee combo | Pass |
+| `EmployeeTests.Employee_default_preferred_channel_is_Web` | Default channel is Web, not WhatsApp | Pass |
+| `EmployeeTests.Employee_soft_delete_sets_IsDeleted_and_DeletedAt` | Soft delete sets both flags | Pass |
+| `EmployeeTests.Employee_FullName_returns_first_and_last` | FullName computed property works | Pass |
+| `GoalTests.New_goal_defaults_to_Draft_status` | Goals start as Draft | Pass |
+| `GoalTests.Goal_progress_calculated_from_key_results` | Progress = average of key result percentages | Pass |
+| `GoalTests.Goal_with_no_key_results_uses_manual_progress` | Falls back to manual % when no KRs | Pass |
+| `GoalTests.Goal_defaults_to_Individual_type` | Default goal type is Individual | Pass |
+| `KeyResultTests.Progress_percentage_calculated_correctly` | 50/200 = 25% | Pass |
+| `KeyResultTests.Progress_capped_at_100_percent` | 15/10 returns 100%, not 150% | Pass |
+| `KeyResultTests.Zero_target_returns_zero_progress` | Division by zero handled gracefully | Pass |
+
+#### Application Tests (9 tests)
+
+| Test | What it verifies | Status |
+|------|-----------------|--------|
+| `CreateGoalCommandTests.Creates_goal_with_key_results` | Goal + child KRs created in one command | Pass |
+| `CreateGoalCommandTests.Throws_when_employee_not_found` | Can't create goal for nonexistent employee | Pass |
+| `UpdateGoalProgressCommandTests.Updates_manual_progress` | Manual progress slider persists | Pass |
+| `UpdateGoalProgressCommandTests.Updates_key_result_current_value` | KR progress update flows through | Pass |
+| `SyncEngineTests.Creates_new_employee_when_SageId_not_found` | New Sage employee → create in PMS | Pass |
+| `SyncEngineTests.Updates_existing_employee_when_data_changed` | Changed Sage data → update PMS employee | Pass |
+| `SyncEngineTests.Deactivates_employee_missing_from_source` | Employee gone from Sage → soft delete | Pass |
+| `GetOrganogramQueryHandlerTests.Handle_ReturnsEmployeeAndDepartmentNodes` | Organogram returns both employee and department nodes with correct parent links | Pass |
+| `GetOrganogramQueryHandlerTests.Handle_SetsIsDepartmentHead_WhenEmployeeIsHead` | Department head flag set correctly from Department.HeadId | Pass |
+
+#### Infrastructure Tests (6 tests)
+
+| Test | What it verifies | Status |
+|------|-----------------|--------|
+| `RepositoryTests.AddAsync_persists_entity` | Entity saved and retrievable by ID | Pass |
+| `RepositoryTests.FindAsync_filters_correctly` | Predicate filtering works (e.g., find managers) | Pass |
+| `RepositoryTests.Soft_deleted_entities_are_filtered_by_default` | Global query filter excludes deleted entities | Pass |
+| `ExcelSyncProviderTests.Reads_employees_from_Excel` | ClosedXML parses employee rows correctly | Pass |
+| `ExcelSyncProviderTests.Reads_departments_from_Excel` | ClosedXML parses department rows correctly | Pass |
+| `ExcelSyncProviderTests.Throws_on_missing_required_columns` | Bad Excel files rejected with clear error | Pass |
+
+#### API Integration Tests (2 tests)
+
+| Test | What it verifies | Status |
+|------|-----------------|--------|
+| `GoalsControllerTests.Create_goal_returns_201` | POST /api/v1/goals → 201 Created | Pass |
+| `GoalsControllerTests.Get_nonexistent_goal_returns_404` | GET /api/v1/goals/{bad-id} → 404 | Pass |
+
+### Test Gaps (not yet covered)
+
+| Area | What's missing | Priority |
+|------|---------------|----------|
+| API integration | Employee, Department, Sync, Auth controller tests | High |
+| Validation | FluentValidation rules (CreateGoalValidator) not tested | Medium |
+| Frontend (bUnit) | No Blazor component tests for any page | Low (manual testing first) |
+| Auth | JWT token generation/validation not tested | High |
+| Audit | AuditLogger behaviour not tested | Medium |
+
+> **Resolved gaps:** WhatsApp tests (ConversationEngine, flows, PinAuthService) are now covered by Tasks 16 and 19. Hangfire job tests (notification dispatch, goal reminders, session expiry) are covered by Task 18.
+
+---
+
+## Acceptance Criteria — Web App
+
+### Dashboard (`/`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| D1 | See KPI cards: Active Goals, Pending Reviews, Feedback Given, Action Items | Pass | |
+| D2 | Cards show placeholder values (data wiring comes in later phases) | Fail | Shows dashes (—) instead of meaningful placeholder values |
+
+### Goals (`/goals`, `/goals/new`, `/goals/{id}`, `/goals/{id}/edit`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| G1 | View a table of all goals with status, type, progress %, and due date | Pass | |
+| G2 | Create a new goal with title, description, type, weight, due date, and key results | Pass | Fixed by auth guard (BUG-2) |
+| G3 | Edit an existing goal's fields | Pass | |
+| G4 | Update goal progress via manual slider or key result current values | Pass | |
+| G5 | Delete a goal with confirmation dialog | Pass | |
+| G6 | New goals default to Draft status | Pass | |
+| G7 | Logged-in user only sees goals scoped to them (own goals, or direct reports if manager) | Fail | BUG-3: all goals visible to all users |
+
+### Employee Directory (`/employees`, `/employees/{id}`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| E1 | View a searchable table of all active employees | Not tested | |
+| E2 | See employee detail with Sage-synced fields (read-only) and PMS-owned fields (editable) | Not tested | |
+| E3 | Edit PMS-owned fields: Role (multi-select), Phone, Preferred Channel | Not tested | |
+| E4 | See employee's direct reports and goal summary | Not tested | |
+
+### Departments (`/departments`, `/departments/{id}`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| DEP1 | View department tree on left, selected department detail on right | Not tested | |
+| DEP2 | See department employees and head assignment | Not tested | |
+| DEP3 | Edit department head assignment | Not tested | |
+
+### Data Sync (`/admin/sync`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| S1 | **PMS Bulk Edit:** Export current employees as Excel, re-upload with changes, preview diff, apply | Not tested | |
+| S2 | **Sage Import:** Upload Sage Excel export, preview creates/updates/deactivations, apply | Not tested | |
+| S3 | View sync history with timestamps and change counts | Not tested | |
+| S4 | Auto-detect file type (Sage vs PMS Bulk Edit) on upload | Not tested | |
+
+### Login (`/login`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| L1 | Enter email, receive JWT token, stored in localStorage | Pass | Tested with lerato.khumalo@company.co.za |
+| L2 | Auth token attached to all subsequent API requests | Pass | App loads after login |
+
+### Navigation
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| N1 | Sidebar shows grouped links: Dashboard, Goals, Directory, Data Sync | Not tested | |
+| N2 | Role-based filtering: non-admin users don't see Admin section | Not tested | |
+
+### Organogram (`/organogram`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| O1 | Organogram page loads and renders unified department/employee tree (d3-flextree) | Not tested | |
+| O2 | Department cards show black background (#000000), gray border, AccountTree icon, name, head, headcount, sub-dept count | Not tested | |
+| O3 | Employee cards show dark background (#1c2333), blue header (#3b82f6), name, title, direct reports count | Not tested | |
+| O4 | Department heads have a Crown icon; regular employees have a People icon | Not tested | |
+| O5 | Search bar finds employees and departments, zooms to selected result | Not tested | |
+| O6 | Search results formatted: employees as "Name -- Title (Department)", departments as "Name (N employees)" | Not tested | |
+| O7 | Breadcrumb trail accumulates on drill-down, clicking breadcrumb navigates back to that level | Not tested | |
+| O8 | Click on node selects it (highlight border) and opens collapsible right detail panel | Not tested | |
+| O9 | Detail panel embeds EmployeeDetail or DepartmentDetail form with in-place editing (Embedded=true) | Not tested | |
+| O10 | Detail panel auto-opens on select, collapses on deselect or close button | Not tested | |
+| O11 | Focus drill-down (magnifier icon) filters tree to node's subtree with accumulating breadcrumbs | Not tested | |
+| O12 | Expand hierarchy (tree icon) recursively expands all children from the clicked node | Not tested | |
+| O13 | Floating action icons (magnifier + expand) appear outside each node card | Not tested | |
+| O14 | Organogram link appears in sidebar under Organisation group (with Directory; no Departments entry) | Not tested | |
+| O15 | My Team widget on Dashboard links to /organogram | Not tested | |
+| O16 | Loading state shows spinner while data loads | Not tested | |
+| O17 | Error state shows alert with retry button when API fails | Not tested | |
+| O18 | Chart is pannable and zoomable (mouse drag + scroll wheel) | Not tested | |
+| O19 | Chart has white background with dark/thick connection lines (#4b5563, 2px) | Not tested | |
+| O20 | Compact mode enabled for narrower subtrees | Not tested | |
+| O21 | ResizeObserver handles chart resizing when detail panel opens/closes | Not tested | |
+| O22 | Navigate to /organogram?highlight={id} auto-selects, expands ancestors, and centers on the employee | Not tested | |
+
+#### HR Admin Only
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| OA1 | HR Admin can reassign manager and move department via detail panel or drag-and-drop | Not tested | |
+| OA2 | "Reassign Manager" opens dialog with employee picker and Sage override warning | Not tested | |
+| OA3 | "Move to Department" opens dialog with department picker and Sage override warning | Not tested | |
+| OA4 | Drag-and-drop enabled for HR Admin (disabled for other roles) | Not tested | |
+| OA5 | Successful reassignment refreshes the chart | Not tested | |
+
+### Employee Directory Enhancements (`/employees`)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| ED1 | Excel-style column filters on Department, Role, Channel, Status | Not tested | |
+| ED2 | Sortable columns (click header to sort ascending/descending) | Not tested | |
+| ED3 | Pagination with 25 default, options 10/25/50/100 | Not tested | |
+| ED4 | Avatar initials column with consistent colours | Not tested | |
+| ED5 | Manager column showing reporting line | Not tested | |
+| ED6 | Channel indicator (Web/WhatsApp icons) | Not tested | |
+| ED7 | Quick actions: View Profile, View Goals, View in Organogram | Not tested | |
+| ED8 | CSV export of filtered results | Not tested | |
+| ED9 | Dense/comfortable toggle | Not tested | |
+| ED10 | Search across name, email, title, department, role | Not tested | |
+| ED11 | Status defaults to Active filter | Not tested | |
+| ED12 | "View in Organogram" navigates to /organogram?highlight={id} and highlights the employee | Not tested | |
+
+---
+
+## Acceptance Criteria — API
+
+| # | Endpoint | Criteria | Status | Notes |
+|---|----------|---------|--------|-------|
+| A1 | `POST /api/v1/auth/login` | Valid email → 200 + JWT; invalid → 401 | Not tested | |
+| A2 | `GET /api/v1/goals` | Returns all non-deleted goals with employee name and KR count | Not tested | |
+| A3 | `POST /api/v1/goals` | Creates goal + KRs → 201; missing employee → 400 | Not tested | |
+| A4 | `GET /api/v1/goals/{id}` | Returns goal detail with KRs; not found → 404 | Not tested | |
+| A5 | `PUT /api/v1/goals/{id}` | Updates fields → 204; not found → 404 | Not tested | |
+| A6 | `PUT /api/v1/goals/{id}/progress` | Updates manual % or KR values → 204 | Not tested | |
+| A7 | `DELETE /api/v1/goals/{id}` | Soft deletes → 204 | Not tested | |
+| A8 | `GET /api/v1/employees` | Returns all active employees with department info | Not tested | |
+| A9 | `GET /api/v1/employees/{id}` | Returns employee detail with direct reports + goal count | Not tested | |
+| A10 | `PUT /api/v1/employees/{id}` | Updates PMS-owned fields only → 204 | Not tested | |
+| A11 | `GET /api/v1/departments` | Returns flat department list with head/employee counts | Not tested | |
+| A12 | `GET /api/v1/departments/{id}` | Returns department with employees + hierarchy | Not tested | |
+| A13 | `PUT /api/v1/departments/{id}` | Updates head assignment → 204 | Not tested | |
+| A14 | `GET /api/v1/sync/summary` | Returns employee/dept counts + last sync timestamp | Not tested | |
+| A15 | `GET /api/v1/sync/export` | Downloads Excel with current PMS employee data | Not tested | |
+| A16 | `POST /api/v1/sync/preview` | Returns change preview without applying | Not tested | |
+| A17 | `POST /api/v1/sync/upload` | Applies sync, records history → 200 + result counts | Not tested | |
+| A18 | `GET /api/v1/sync/history` | Paginated sync history | Not tested | |
+| A19 | `GET /api/v1/organogram` | Returns flat list of employee + department nodes with parent links, headcount, head flags | Not tested | |
+
+---
+
+## Acceptance Criteria — WhatsApp
+
+| # | Flow | Criteria | Status | Notes |
+|---|------|---------|--------|-------|
+| W1 | Main Menu | Any message → shows options: 1. Goals, 2. Reviews, 3. Feedback | Not tested | |
+| W2 | Goal Progress | "1" from menu → lists user's goals with progress % | Not tested | |
+| W3 | PIN Auth | Phone number + 4-digit PIN → authenticates employee | Not tested | |
+| W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake works | Not tested | |
+
+### WhatsApp Session Management
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| WS1 | WhatsApp messages create/resume a ConversationSession | Not tested | |
+| WS2 | Sessions expire after 30 minutes of inactivity | Not tested | |
+| WS3 | All WhatsApp messages logged to MessageLog | Not tested | |
+| WS4 | First-time WhatsApp user prompted to set up PIN | Not tested | |
+| WS5 | PIN required for sensitive actions (viewing goals, updating progress) | Not tested | |
+| WS6 | Rate limiting on PIN attempts (lock after 3 failures for 15 minutes) | Not tested | |
+
+### Notifications
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| NT1 | Goal deadline reminder notification created 7 days before due date | Not tested | |
+| NT2 | Notifications dispatched via WhatsApp for WhatsApp-preferred employees | Not tested | |
+| NT3 | Failed notifications retried up to 3 times | Not tested | |
+| NT4 | Notification status tracked (Pending -> Sent -> Delivered or Failed) | Not tested | |
+
+---
+
+## Bugs & Issues
+
+_No bugs reported yet. When testing, describe what you tried and what happened — Claude will log issues here._
+
+| # | Area | Description | Severity | Status | Fix commit |
+|---|------|------------|----------|--------|------------|
+| BUG-1 | Dashboard | KPI cards show em-dashes instead of placeholder values like "0" or "N/A" | Low | Closed (by design) | |
+| BUG-2 | Goals | Creating a goal returns 400 Bad Request — toaster shows "failed to create goal" | High | Fixed | Auth guard added — unauthenticated users now redirected to /login |
+| BUG-3 | Goals | Goal list shows all goals regardless of logged-in user — no per-user filtering | Medium | Open | |
+| BUG-4 | Goals | After successful goal creation, form stays open instead of navigating to the new goal or goal list | Low | Open | Redirect logic exists in code (lines 500-501) but may be failing silently |
+
+---
+
+## Task Status
+
+| Task | Description | Status |
+|------|------------|--------|
+| 1 | Solution Scaffold & Docker Compose | Done |
+| 2 | Domain Layer — Base Entity, Enums, Employee & Department | Done |
+| 3 | Infrastructure — EF Core DbContext & Migrations | Done |
+| 4 | Domain — Goal & KeyResult Entities | Done |
+| 5 | Application Layer — Goal Use Cases | Done |
+| 6 | Application Layer — Sync Engine | Done |
+| 7 | Infrastructure — Excel Sync Provider | Done |
+| 8 | Infrastructure — JWT Auth & DI Registration | Done |
+| 9 | API Layer — Controllers & Startup | Done |
+| 10 | Blazor WASM Frontend — Layout & Goal Pages | Done |
+| 11 | Admin — Excel Sync Upload Page | Done |
+| 12 | End-to-End Verification & Seed Data | Done |
+| 13 | Final Verification & Cleanup | Done |
+| 14 | WhatsApp Webhook & Conversation Engine | Done |
+| 15 | Background Job Engine (Hangfire) | Done |
+| 16 | Domain — ConversationSession & MessageLog Entities | Done |
+| 17 | Domain — Notification Entity & Infrastructure | Done |
+| 18 | Hangfire Jobs — Notifications, Goal Reminders, Session Expiry | Done |
+| 19 | WhatsApp — Complete Auth Flow & Session Management | Done |
+
+| 20 | Organogram -- DTO + Query Handler + Tests | Done |
+| 21 | Organogram -- API Endpoint | Done |
+| 22 | Organogram -- JS Interop Layer (d3-org-chart) | Done |
+| 23 | Organogram -- Blazor Client Models | Done |
+| 24 | Organogram -- PmsOrganogram Wrapper Component | Done |
+| 25 | Organogram -- Page (search, breadcrumbs, context menu, HR Admin dialogs) | Done |
+| 26 | Organogram -- Navigation Integration | Done |
+| 27 | Organogram -- Dashboard Widget | Done |
+| 28 | Organogram -- d3-flextree + unified department/employee tree | Done |
+| 29 | Organogram -- Focus drill-down with accumulating breadcrumbs | Done |
+| 30 | Organogram -- Collapsible detail panel with embedded entity forms | Done |
+| 31 | Organogram -- Node icons, selection highlight, floating action buttons | Done |
+| 32 | Organogram -- In-place editing (Embedded parameter on detail forms) | Done |
+| 33 | Organogram -- Colour palette customisation | Done |
+| 34 | Employee Directory -- Grid enhancements (filters, sorting, pagination, avatars, actions, export) | Done |
+| 35 | Employee Directory -- Excel-style column filters + organogram highlight navigation | Done |
+
+**Additional work completed beyond plan:**
+- Employee Directory + Detail pages (full CRUD)
+- Department List + Detail pages (tree view + head assignment)
+- Role-based sidebar navigation filtering
+- PMS Bulk Edit workflow (export -> edit -> re-import)
+- Sync preview with change detection
+- Sync history tracking

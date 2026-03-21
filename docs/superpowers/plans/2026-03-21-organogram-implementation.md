@@ -57,7 +57,7 @@ src/PMS.Infrastructure/DependencyInjection.cs      <- Register GetOrganogramQuer
 - Create: `tests/PMS.Application.Tests/Organogram/GetOrganogramQueryHandlerTests.cs`
 - Modify: `src/PMS.Infrastructure/DependencyInjection.cs`
 
-- [ ] **Step 1: Create the OrganogramNodeDto**
+- [x] **Step 1: Create the OrganogramNodeDto**
 
 ```csharp
 // src/PMS.Application/Organogram/OrganogramNodeDto.cs
@@ -78,7 +78,7 @@ public record OrganogramNodeDto(
 );
 ```
 
-- [ ] **Step 2: Write failing test for GetOrganogramQueryHandler**
+- [x] **Step 2: Write failing test for GetOrganogramQueryHandler**
 
 ```csharp
 // tests/PMS.Application.Tests/Organogram/GetOrganogramQueryHandlerTests.cs
@@ -176,12 +176,12 @@ public class GetOrganogramQueryHandlerTests
 }
 ```
 
-- [ ] **Step 3: Run tests to verify they fail**
+- [x] **Step 3: Run tests to verify they fail**
 
 Run: `dotnet test tests/PMS.Application.Tests/ --filter "FullyQualifiedName~Organogram" -v minimal`
 Expected: FAIL -- GetOrganogramQueryHandler does not exist
 
-- [ ] **Step 4: Implement GetOrganogramQuery and Handler**
+- [x] **Step 4: Implement GetOrganogramQuery and Handler**
 
 ```csharp
 // src/PMS.Application/Organogram/GetOrganogramQuery.cs
@@ -317,7 +317,7 @@ public class GetOrganogramQueryHandler
 }
 ```
 
-- [ ] **Step 5: Register the handler in DI**
+- [x] **Step 5: Register the handler in DI**
 
 In `src/PMS.Infrastructure/DependencyInjection.cs`:
 1. Add `using PMS.Application.Organogram;` with the other using statements at the top
@@ -327,12 +327,12 @@ In `src/PMS.Infrastructure/DependencyInjection.cs`:
 services.AddScoped<GetOrganogramQueryHandler>();
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 Run: `dotnet test tests/PMS.Application.Tests/ --filter "FullyQualifiedName~Organogram" -v minimal`
 Expected: PASS (2 tests)
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/PMS.Application/Organogram/ tests/PMS.Application.Tests/Organogram/ src/PMS.Infrastructure/DependencyInjection.cs
@@ -346,7 +346,7 @@ git commit -m "feat(organogram): add OrganogramNodeDto and query handler with ro
 **Files:**
 - Create: `src/PMS.Api/Controllers/OrganogramController.cs`
 
-- [ ] **Step 1: Create the OrganogramController**
+- [x] **Step 1: Create the OrganogramController**
 
 ```csharp
 // src/PMS.Api/Controllers/OrganogramController.cs
@@ -382,12 +382,12 @@ public class OrganogramController : ControllerBase
 }
 ```
 
-- [ ] **Step 2: Verify the endpoint builds**
+- [x] **Step 2: Verify the endpoint builds**
 
 Run: `dotnet build src/PMS.Api/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Api/Controllers/OrganogramController.cs
@@ -402,7 +402,7 @@ git commit -m "feat(organogram): add GET /api/v1/organogram endpoint"
 - Create: `src/PMS.Web/wwwroot/js/organogram-interop.js`
 - Modify: `src/PMS.Web/wwwroot/index.html`
 
-- [ ] **Step 1: Add CDN scripts to index.html**
+- [x] **Step 1: Add CDN scripts to index.html**
 
 In `src/PMS.Web/wwwroot/index.html`, add in the `<body>` section alongside the existing scripts (after the Blazor framework script, before the closing `</body>` tag):
 
@@ -411,7 +411,7 @@ In `src/PMS.Web/wwwroot/index.html`, add in the `<body>` section alongside the e
 <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3"></script>
 ```
 
-- [ ] **Step 2: Create the organogram-interop.js interop file**
+- [x] **Step 2: Create the organogram-interop.js interop file**
 
 ```javascript
 // src/PMS.Web/wwwroot/js/organogram-interop.js
@@ -518,7 +518,7 @@ window.pmsOrganogram = {
 };
 ```
 
-- [ ] **Step 3: Add script reference in index.html**
+- [x] **Step 3: Add script reference in index.html**
 
 In `src/PMS.Web/wwwroot/index.html`, add after the d3-org-chart CDN script:
 
@@ -526,12 +526,12 @@ In `src/PMS.Web/wwwroot/index.html`, add after the d3-org-chart CDN script:
 <script src="js/organogram-interop.js"></script>
 ```
 
-- [ ] **Step 4: Verify the app builds**
+- [x] **Step 4: Verify the app builds**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/PMS.Web/wwwroot/js/organogram-interop.js src/PMS.Web/wwwroot/index.html
@@ -545,7 +545,7 @@ git commit -m "feat(organogram): add d3-org-chart CDN and JS interop layer"
 **Files:**
 - Create: `src/PMS.Web/Models/OrganogramModels.cs`
 
-- [ ] **Step 1: Create OrganogramModels**
+- [x] **Step 1: Create OrganogramModels**
 
 ```csharp
 // src/PMS.Web/Models/OrganogramModels.cs
@@ -567,12 +567,12 @@ public class OrganogramNodeModel
 }
 ```
 
-- [ ] **Step 2: Verify it builds**
+- [x] **Step 2: Verify it builds**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Web/Models/OrganogramModels.cs
@@ -586,7 +586,7 @@ git commit -m "feat(organogram): add Blazor client-side OrganogramNodeModel"
 **Files:**
 - Create: `src/PMS.Web/Components/PmsOrganogram.razor`
 
-- [ ] **Step 1: Create the reusable wrapper component**
+- [x] **Step 1: Create the reusable wrapper component**
 
 ```razor
 @using Microsoft.JSInterop
@@ -656,12 +656,12 @@ git commit -m "feat(organogram): add Blazor client-side OrganogramNodeModel"
 }
 ```
 
-- [ ] **Step 2: Verify it builds**
+- [x] **Step 2: Verify it builds**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Web/Components/PmsOrganogram.razor
@@ -675,7 +675,7 @@ git commit -m "feat(organogram): add reusable PmsOrganogram Blazor wrapper compo
 **Files:**
 - Create: `src/PMS.Web/Pages/Organogram/Organogram.razor`
 
-- [ ] **Step 1: Create the Organogram page with search, breadcrumbs, and context menu**
+- [x] **Step 1: Create the Organogram page with search, breadcrumbs, and context menu**
 
 ```razor
 @page "/organogram"
@@ -964,12 +964,12 @@ git commit -m "feat(organogram): add reusable PmsOrganogram Blazor wrapper compo
 }
 ```
 
-- [ ] **Step 2: Verify it builds**
+- [x] **Step 2: Verify it builds**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Web/Pages/Organogram/
@@ -983,7 +983,7 @@ git commit -m "feat(organogram): add Organogram page with search, breadcrumbs, c
 **Files:**
 - Modify: `src/PMS.Web/Layout/NavMenu.razor`
 
-- [ ] **Step 1: Add Organogram link to NavMenu**
+- [x] **Step 1: Add Organogram link to NavMenu**
 
 In the Organisation `MudNavGroup` section, add as the first item before Directory:
 
@@ -991,12 +991,12 @@ In the Organisation `MudNavGroup` section, add as the first item before Director
 <MudNavLink Href="/organogram" Icon="@Icons.Material.Filled.AccountTree">Organogram</MudNavLink>
 ```
 
-- [ ] **Step 2: Verify it builds and the nav link appears**
+- [x] **Step 2: Verify it builds and the nav link appears**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Web/Layout/NavMenu.razor
@@ -1010,7 +1010,7 @@ git commit -m "feat(organogram): add Organogram link to sidebar navigation"
 **Files:**
 - Modify: `src/PMS.Web/Pages/Dashboard.razor`
 
-- [ ] **Step 1: Add My Team card to Dashboard**
+- [x] **Step 1: Add My Team card to Dashboard**
 
 Add after the existing metric cards grid, inside the main layout:
 
@@ -1033,12 +1033,12 @@ Add after the existing metric cards grid, inside the main layout:
 </MudPaper>
 ```
 
-- [ ] **Step 2: Verify it builds**
+- [x] **Step 2: Verify it builds**
 
 Run: `dotnet build src/PMS.Web/`
 Expected: Build succeeded
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/PMS.Web/Pages/Dashboard.razor
@@ -1052,29 +1052,29 @@ git commit -m "feat(organogram): add My Team widget to Dashboard with Organogram
 **Files:**
 - No new files -- manual verification
 
-- [ ] **Step 1: Build the full solution**
+- [x] **Step 1: Build the full solution**
 
 Run: `dotnet build` (from worktree root)
 Expected: Build succeeded, 0 errors
 
-- [ ] **Step 2: Run all tests**
+- [x] **Step 2: Run all tests**
 
 Run: `dotnet test` (from worktree root)
 Expected: All tests pass (existing 48 + new organogram tests)
 
-- [ ] **Step 3: Start the API and verify the endpoint**
+- [x] **Step 3: Start the API and verify the endpoint**
 
 Run: `dotnet watch --project src/PMS.Api`
 Then in another terminal: `curl -s http://localhost:5000/api/v1/organogram | head -c 500`
 Expected: JSON array of organogram nodes (employee and department entries)
 
-- [ ] **Step 4: Start the Blazor app and verify the page**
+- [x] **Step 4: Start the Blazor app and verify the page**
 
 Run: `dotnet watch --project src/PMS.Web`
 Navigate to: `http://localhost:5001/organogram`
 Expected: Organogram renders with department and employee cards, search bar works, context menu appears on node click
 
-- [ ] **Step 5: Commit any final fixes**
+- [x] **Step 5: Commit any final fixes**
 
 ```bash
 git add -A
@@ -1083,17 +1083,104 @@ git commit -m "fix(organogram): integration fixes from manual testing"
 
 ---
 
+## Task 10: d3-flextree Dependency and Unified Tree
+
+**Status:** Done
+
+Replaced d3-org-chart with d3-flextree for a unified department/employee tree. d3-flextree provides better control over node sizing and layout for mixed node types. The unified tree renders departments and employees in a single hierarchy instead of separate zoomed views.
+
+---
+
+## Task 11: Focus Drill-Down with Accumulating Breadcrumbs
+
+**Status:** Done
+
+Added focus drill-down via a magnifier floating action icon on each node. Clicking focus filters the tree to the selected node's subtree. Breadcrumbs accumulate as the user drills deeper (e.g., "All -> Engineering -> Platform Team"). Clicking a breadcrumb navigates back to that level.
+
+---
+
+## Task 12: Collapsible Detail Panel with Embedded Entity Forms
+
+**Status:** Done
+
+Replaced the popup context menu with a click-to-select interaction that opens a collapsible right detail panel. The panel embeds the actual EmployeeDetail or DepartmentDetail form component using an `Embedded=true` parameter, providing full entity detail and in-place editing without navigating away from the organogram.
+
+---
+
+## Task 13: Node Icons, Selection Highlight, and Floating Action Buttons
+
+**Status:** Done
+
+Added MudBlazor icons to node cards: Crown for department heads, People for employees, AccountTree for departments. Selected nodes receive a highlight border. Two floating action icons appear outside each card: magnifier (focus/drill-down) and expand tree (recursive expand).
+
+---
+
+## Task 14: In-Place Editing via Embedded Parameter
+
+**Status:** Done
+
+Added `Embedded=true` parameter to EmployeeDetail and DepartmentDetail forms. When embedded, the forms render without their own page chrome (no breadcrumbs, no back button) and support in-place editing directly within the organogram detail panel.
+
+---
+
+## Task 15: Colour Palette Customisation
+
+**Status:** Done
+
+Updated node card colour scheme:
+- Department cards: black background (#000000), gray border (#7a7a7a), white subtitle text
+- Employee cards: dark background (#1c2333), blue header (#3b82f6), white body text
+- Chart background: white with dark connection lines (#4b5563, 2px)
+- Compact mode enabled for narrower subtrees
+
+---
+
+## Task 16: Employee Directory Grid Enhancements
+
+**Status:** Done
+
+Enhanced the Employee Directory page with:
+- Excel-style inline column header filters (Department, Role, Channel, Status)
+- Sortable columns (click header to toggle ascending/descending)
+- Pagination with 25 default, options 10/25/50/100
+- Avatar initials column with consistent colours derived from name
+- Manager column showing reporting line
+- Channel indicator (Web/WhatsApp icons)
+- Quick actions: View Profile, View Goals, View in Organogram
+- CSV export of filtered results
+- Dense/comfortable toggle
+- Search across name, email, title, department, role
+- Status defaults to Active filter
+
+---
+
+## Task 17: Excel-Style Column Filters and Organogram Highlight Navigation
+
+**Status:** Done
+
+Connected the Employee Directory to the Organogram via "View in Organogram" quick action. Navigates to `/organogram?highlight={id}` which auto-selects the employee, expands their ancestor nodes, and centers the chart on their position. Removed Departments from the Organisation nav group -- only Organogram and Directory remain.
+
+---
+
 ## Summary
 
-| Task | Description | Estimated Steps |
-|------|-------------|----------------|
-| 1 | DTO + Query Handler + Tests | 7 steps |
-| 2 | API Endpoint | 3 steps |
-| 3 | JS Interop Layer | 5 steps |
-| 4 | Blazor Client Models | 3 steps |
-| 5 | PmsOrganogram Wrapper Component | 3 steps |
-| 6 | Organogram Page (search, breadcrumbs, context menu, HR Admin dialogs) | 3 steps |
-| 7 | Navigation Integration | 3 steps |
-| 8 | Dashboard Widget | 3 steps |
-| 9 | Integration Testing | 5 steps |
-| **Total** | | **35 steps** |
+| Task | Description | Status |
+|------|-------------|--------|
+| 1 | DTO + Query Handler + Tests | Done |
+| 2 | API Endpoint | Done |
+| 3 | JS Interop Layer | Done |
+| 4 | Blazor Client Models | Done |
+| 5 | PmsOrganogram Wrapper Component | Done |
+| 6 | Organogram Page (search, breadcrumbs, context menu, HR Admin dialogs) | Done |
+| 7 | Navigation Integration | Done |
+| 8 | Dashboard Widget | Done |
+| 9 | Integration Testing | Done |
+| 10 | d3-flextree dependency + unified department/employee tree | Done |
+| 11 | Focus drill-down with accumulating breadcrumbs | Done |
+| 12 | Collapsible detail panel with embedded entity forms | Done |
+| 13 | Node icons, selection highlight, floating action buttons | Done |
+| 14 | In-place editing (Embedded parameter on detail forms) | Done |
+| 15 | Colour palette customisation | Done |
+| 16 | Employee Directory grid enhancements (filters, sorting, pagination, avatars, actions, export) | Done |
+| 17 | Excel-style column filters + organogram highlight navigation | Done |
+| **Total** | **17 tasks** | **All complete** |

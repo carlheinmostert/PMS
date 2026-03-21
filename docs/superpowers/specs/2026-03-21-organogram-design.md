@@ -5,6 +5,7 @@
 | Date | Summary |
 |------|---------|
 | 2026-03-21 | Initial spec: combined view, semantic zoom, d3-org-chart integration, access control, context menu, search, drag-and-drop management |
+| 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
 
 ## Table of Contents
 
@@ -31,12 +32,20 @@
   - [Role-Based Visibility](#role-based-visibility)
   - [Scoped View for Regular Employees](#scoped-view-for-regular-employees)
 - [Interactions](#interactions)
-  - [Context Menu](#context-menu)
+  - [Node Selection and Detail Panel](#node-selection-and-detail-panel)
+  - [Focus Drill-Down](#focus-drill-down)
+  - [Expand Hierarchy](#expand-hierarchy)
+  - [Floating Action Icons](#floating-action-icons)
   - [Drag-and-Drop Management (HR Admin)](#drag-and-drop-management-hr-admin)
   - [Search](#search)
 - [Navigation Integration](#navigation-integration)
   - [Sidebar Placement](#sidebar-placement)
   - [My Team Dashboard Widget](#my-team-dashboard-widget)
+- [Employee Directory Enhancements](#employee-directory-enhancements)
+  - [Excel-Style Column Filters](#excel-style-column-filters)
+  - [Grid Features](#grid-features)
+  - [Quick Actions](#quick-actions)
+  - [Standard Grid Pattern](#standard-grid-pattern)
 - [API Design](#api-design)
   - [Organogram Endpoint](#organogram-endpoint)
   - [Node Data Shape](#node-data-shape)
@@ -53,7 +62,7 @@
 ## Overview
 An interactive organogram (organisation chart) for the PMS, visualising the department hierarchy and employee reporting structure in a single combined view. Uses semantic zoom to handle a workforce of 500-1000+ employees: departments shown at the overview level, with drill-down into individual employees and their manager->subordinate reporting chains.
 
-Built with d3-org-chart (via JavaScript interop) inside a Blazor WASM wrapper component. The organogram is a working tool -- not just a viewer -- with context-menu navigation for all users and drag-and-drop reassignment for HR Admins.
+Built with d3-flextree (via JavaScript interop) inside a Blazor WASM wrapper component. The organogram renders on a white background with dark connection lines (#4b5563, 2px) and uses compact mode for narrower subtrees. It is a working tool -- not just a viewer -- with click-to-select detail panel navigation for all users, focus drill-down, and drag-and-drop reassignment for HR Admins.
 
 ## Goals
 - Visualise the full department hierarchy and employee reporting tree in one view
@@ -109,7 +118,7 @@ This means the organogram's "View Team" feature, when clicked on James, shows Ja
 ### Tech Stack
 | Component | Technology |
 |---|---|
-| Chart library | d3-org-chart v3 (via CDN) |
+| Chart library | d3-flextree (via CDN) -- replaced d3-org-chart during implementation |
 | Dependency | d3 v7 (via CDN) |
 | Wrapper | Blazor WASM component with IJSRuntime interop |
 | Styling | MudBlazor v9 components (search bar, context menu, dialogs) + custom CSS for node cards |
@@ -138,7 +147,7 @@ Blazor page loads
 
 User clicks node
   -> JS fires DotNetObjectReference callback
-  -> Blazor shows MudMenu context menu
+  -> Blazor selects node, opens collapsible detail panel with embedded entity form
 
 HR Admin drags node onto another
   -> JS fires onNodeDrop callback with sourceId + targetId
@@ -174,37 +183,46 @@ When a manager is in a different department from their direct report (uncommon b
 
 ## Node Card Designs
 ### Department Card
-Compact stats card used in the zoomed-out view.
+Compact card for department nodes in the unified tree.
 
 ```
 +------------------------------+
-|  Engineering                 |  <- Department name (bold)
-|  Head: Sarah Chen            |  <- Department head name
+| [AccountTree]                |  <- AccountTree icon
+|  Engineering                 |  <- Department name (bold, white)
+|  Head: Sarah Chen            |  <- Subtitle (gray text)
 |                              |
 |  24 people    3 sub-depts    |  <- Headcount + child department count
 +------------------------------+
+        [magnifier] [expand]      <- Floating action icons (outside card)
 ```
 
-- Border colour: module colour (#3b82f6 Foundation blue)
-- Background: dark card (#1c2333)
-- Headcount includes all employees in the department and its sub-departments
+- Background: black (#000000)
+- Border: gray (#7a7a7a)
+- Subtitle text: white
+- Icon: MudBlazor AccountTree icon
+- Floating action icons positioned outside the card bottom-right:
+  - Magnifier (drill-down/focus): filters tree to this department's subtree
+  - Expand tree: recursively expands all children from this node
 
 ### Employee Card
-Header banner card used in the zoomed-in view.
+Header banner card for employee nodes in the unified tree.
 
 ```
 +------------------------------+
-| ## [JN] James Nkosi          |  <- Coloured header with initials avatar + name
+| [Crown/People] James Nkosi  |  <- Blue header with icon + name
 +------------------------------+
-|  Team Lead                   |  <- Title
+|  Team Lead                   |  <- Title (white body text)
 |  4 direct reports            |  <- Direct reports count (if > 0)
 +------------------------------+
+        [magnifier] [expand]      <- Floating action icons (outside card)
 ```
 
-- Header background: module colour (based on department)
-- Initials avatar: circular, white text on semi-transparent white background
+- Background: dark (#1c2333)
+- Header background: blue (#3b82f6)
+- Body text: white
+- Icon: Crown icon for department heads, People icon for regular employees
 - Direct reports count only shown for employees who have reports
-- Department head badge: small indicator icon on the header
+- Floating action icons identical to department cards
 
 ## Access Control
 ### Role-Based Visibility
@@ -225,21 +243,39 @@ Regular employees (Role = Employee) see:
 This scoping is enforced server-side by the API endpoint -- the client only receives the nodes the user is authorised to see.
 
 ## Interactions
-### Context Menu
-Right-click (desktop) or long-press (mobile-web) on a node shows a MudMenu.
+### Node Selection and Detail Panel
+Click on any node to select it. Selection behaviour:
 
-**On employee nodes (all users):**
-- "View Profile" -> navigates to `/employees/{id}`
-- "View Goals" -> navigates to `/goals?employeeId={id}`
-- "View Team" -> zooms into that person's direct reports subtree (via ManagerId chain)
+- Clicked node receives a highlight border
+- A collapsible right detail panel opens automatically
+- The detail panel embeds the actual EmployeeDetail or DepartmentDetail form component (using `Embedded=true` parameter) with full in-place editing
+- Panel auto-opens on select, collapses on deselect or close button click
+- A `ResizeObserver` handles chart resizing when the panel opens/closes to keep the layout responsive
 
-**On department nodes (all users):**
-- "View Department" -> navigates to `/departments/{id}`
-- "View Employees" -> expands/zooms into that department's employees
+There is no popup context menu -- all navigation and actions are handled through the detail panel and floating action icons.
 
-**On employee nodes (HR Admin only):**
-- "Reassign Manager" -> opens a picker dialog to select new manager
-- "Move to Department" -> opens a department picker dialog
+### Focus Drill-Down
+The focus (magnifier) floating icon on each node filters the tree to show only that node's subtree:
+
+- Clicking focus on a department shows only that department and its descendants
+- Clicking focus on an employee shows only that employee and their direct reports chain
+- Breadcrumbs accumulate as you drill deeper (e.g., "All -> Engineering -> Platform Team -> James Nkosi")
+- Clicking any breadcrumb segment navigates back to that level
+- "All" breadcrumb resets to the full tree view
+
+### Expand Hierarchy
+The expand (tree) floating icon recursively expands the hierarchy from the clicked node:
+
+- All collapsed children, grandchildren, etc. are expanded in one action
+- Useful for exploring a full department subtree without clicking each node individually
+
+### Floating Action Icons
+Each node card has two floating action icons positioned outside the card (bottom-right):
+
+- **Magnifier icon** -- focus/drill-down into this node's subtree
+- **Expand tree icon** -- recursively expand all children from this node
+
+These icons are always visible and do not require a right-click or context menu.
 
 ### Drag-and-Drop Management (HR Admin)
 HR Admins can:
@@ -261,17 +297,17 @@ Drag-and-drop is disabled for non-HR Admin roles.
 - Dropdown results:
   - Employee results: "Name -- Title (Department)"
   - Department results: "Department Name (N employees)"
-- Selecting a result calls d3-org-chart's `setCentered(nodeId)` to zoom/pan to the node with a highlight pulse animation
+- Selecting a result zooms/pans to the node with a highlight pulse animation
+- **Navigate from Employee Directory:** Clicking "View in Organogram" from the Employee Directory navigates to `/organogram?highlight={id}` which auto-selects the employee, expands ancestors, and centers the view on their node
 
 ## Navigation Integration
 ### Sidebar Placement
-The Organogram is added as the first item under the Organisation nav group:
+The Organogram and Employee Directory are the two items under the Organisation nav group. Departments was removed as a separate nav entry -- department browsing is handled through the Organogram and the detail panel.
 
 ```
 Organisation (visible to Manager+)
-+-- Organogram         <- NEW: /organogram
-+-- Directory           (existing: /employees)
-+-- Departments         (existing: /departments)
++-- Organogram         /organogram
++-- Directory          /employees
 ```
 
 Regular employees cannot see the Organisation group. Their access point is the "My Team" dashboard widget.
@@ -282,6 +318,38 @@ A card on the existing Dashboard page, visible to all roles:
 - Shows the logged-in user's direct manager and their peers/direct reports
 - "View in Organogram" link opens the organogram zoomed to their position
 - For regular employees, this is the primary entry point to their scoped organogram view
+
+## Employee Directory Enhancements
+The Employee Directory (`/employees`) was significantly enhanced alongside the Organogram to serve as the primary tabular view of the workforce. These enhancements establish the standard grid pattern for all future entity list pages in the PMS.
+
+### Excel-Style Column Filters
+Inline column header filters on key columns, providing Excel-like filtering without leaving the page:
+
+- **Department** -- dropdown filter listing all departments
+- **Role** -- dropdown filter for role flags (Employee, Manager, DeptHead, HRAdmin, Executive)
+- **Channel** -- dropdown filter for preferred channel (Web, WhatsApp)
+- **Status** -- dropdown filter defaulting to Active (Active, Inactive)
+
+Filters are combinable -- selecting Department: Engineering + Role: Manager shows only engineering managers.
+
+### Grid Features
+- **Sortable columns** -- click any column header to sort ascending/descending
+- **Pagination** -- 25 rows per page by default, with options for 10/25/50/100
+- **Avatar initials column** -- circular avatar with consistent colour derived from the employee name
+- **Manager column** -- shows the reporting line (manager's name)
+- **Channel indicator** -- Web or WhatsApp icon showing the employee's preferred channel
+- **Search** -- text search across name, email, title, department, and role
+- **Dense/comfortable toggle** -- switch between compact and spacious row heights
+- **CSV export** -- export the current filtered result set as a CSV file
+
+### Quick Actions
+Each row has a quick actions menu with:
+- **View Profile** -- navigates to `/employees/{id}`
+- **View Goals** -- navigates to `/goals?employeeId={id}`
+- **View in Organogram** -- navigates to `/organogram?highlight={id}`, which auto-selects the employee, expands their ancestors, and centers the chart on their node
+
+### Standard Grid Pattern
+This Employee Directory implementation is the reference pattern for all future entity list pages. New list pages (e.g., Goals list, Reviews list) should follow the same conventions: Excel-style column filters, sortable headers, pagination, quick actions, dense toggle, and CSV export.
 
 ## API Design
 ### Organogram Endpoint
