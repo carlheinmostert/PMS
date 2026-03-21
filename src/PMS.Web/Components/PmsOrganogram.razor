@@ -2,13 +2,13 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-<div id="@_containerId" style="width: 100%; height: 100%"></div>
+<div id="@_containerId" style="width: 100%; height: 100%; min-height: 500px"></div>
 
 @code {
     [Parameter] public List<Models.OrganogramNodeModel>? Data { get; set; }
     [Parameter] public bool EnableDragDrop { get; set; }
     [Parameter] public Guid? HighlightNodeId { get; set; }
-    [Parameter] public EventCallback<(Guid Id, string NodeType, double X, double Y)> OnNodeClicked { get; set; }
+    [Parameter] public EventCallback<(Guid Id, string NodeType)> OnNodeClicked { get; set; }
     [Parameter] public EventCallback<(Guid EmployeeId, Guid NewParentId)> OnNodeReassigned { get; set; }
     [Parameter] public EventCallback<(Guid Id, string Name)> OnNodeFocused { get; set; }
 
@@ -46,10 +46,20 @@
         await JS.InvokeVoidAsync("pmsOrganogram.expandNode", nodeId.ToString());
     }
 
-    [JSInvokable]
-    public async Task OnNodeClickedJs(string nodeId, string nodeType, double x, double y)
+    public async Task SelectNode(Guid nodeId)
     {
-        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType, x, y));
+        await JS.InvokeVoidAsync("pmsOrganogram.selectNode", nodeId.ToString());
+    }
+
+    public async Task ClearSelection()
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.clearSelection");
+    }
+
+    [JSInvokable]
+    public async Task OnNodeClickedJs(string nodeId, string nodeType)
+    {
+        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType));
     }
 
     [JSInvokable]

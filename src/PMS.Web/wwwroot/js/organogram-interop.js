@@ -1,20 +1,14 @@
 window.pmsOrganogram = {
     _chart: null,
     _dotNetRef: null,
-    _lastClickX: 0,
-    _lastClickY: 0,
     _originalData: null,
+    _selectedNodeId: null,
 
     init: function (containerId, data, options, dotNetRef) {
         this._dotNetRef = dotNetRef;
+        this._selectedNodeId = null;
         var container = document.getElementById(containerId);
         if (!container || !data || data.length === 0) return;
-
-        // Track mouse position for context menu positioning
-        container.addEventListener('click', function (e) {
-            window.pmsOrganogram._lastClickX = e.clientX;
-            window.pmsOrganogram._lastClickY = e.clientY;
-        }, true); // capture phase so we get coords before onNodeClick fires
 
         // Ensure all id/parentId fields are strings — d3-org-chart requires string IDs
         data.forEach(function (n) {
@@ -93,30 +87,38 @@ window.pmsOrganogram = {
         // Store a deep copy of the fully unified data for focus/drill-down
         this._originalData = JSON.parse(JSON.stringify(data));
 
-        this._chart = new d3.OrgChart()
-            .container('#' + containerId)
-            .data(data)
-            .initialExpandLevel(1)
-            .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
-            .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
-            .compactMarginBetween(function (d) { return 25; })
-            .compactMarginPair(function (d) { return 50; })
-            .neighbourMargin(function (a, b) { return 25; })
-            .siblingsMargin(function (d) { return 25; })
-            .childrenMargin(function (d) { return 60; })
-            .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
-            .onNodeClick(function (d) {
-                if (window.pmsOrganogram._dotNetRef) {
-                    window.pmsOrganogram._dotNetRef.invokeMethodAsync(
-                        'OnNodeClickedJs',
-                        d.data.id,
-                        d.data.nodeType,
-                        window.pmsOrganogram._lastClickX,
-                        window.pmsOrganogram._lastClickY
-                    );
-                }
-            })
-            .render();
+        try {
+            console.log('[Organogram] Container size:', container.clientWidth, 'x', container.clientHeight);
+            console.log('[Organogram] Data nodes:', data.length);
+            console.log('[Organogram] Roots:', data.filter(function(n) { return !n.parentId; }).length);
+
+            this._chart = new d3.OrgChart()
+                .container('#' + containerId)
+                .data(data)
+                .initialExpandLevel(1)
+                .compact(false)
+                .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
+                .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
+                .siblingsMargin(function (d) { return 25; })
+                .childrenMargin(function (d) { return 60; })
+                .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
+                .onNodeClick(function (d) {
+                    window.pmsOrganogram.selectNode(d.data.id);
+                    if (window.pmsOrganogram._dotNetRef) {
+                        window.pmsOrganogram._dotNetRef.invokeMethodAsync(
+                            'OnNodeClickedJs',
+                            d.data.id,
+                            d.data.nodeType
+                        );
+                    }
+                })
+                .render()
+                .fit();
+
+            console.log('[Organogram] Chart rendered and fit successfully');
+        } catch (e) {
+            console.error('[Organogram] Init error:', e);
+        }
 
         if (options && options.enableDragDrop) {
             this._chart.dragEnabled(true)
@@ -128,18 +130,55 @@ window.pmsOrganogram = {
         }
     },
 
+    selectNode: function (nodeId) {
+        var id = nodeId ? String(nodeId) : null;
+        this._selectedNodeId = id;
+        if (this._chart) {
+            this._chart.render();
+        }
+    },
+
+    clearSelection: function () {
+        this._selectedNodeId = null;
+        if (this._chart) {
+            this._chart.render();
+        }
+    },
+
     _renderNode: function (d) {
         var data = d.data;
+        var isSelected = this._selectedNodeId && String(data.id) === String(this._selectedNodeId);
+        var dimStyle = (this._selectedNodeId && !isSelected) ? 'opacity:0.65;' : '';
+        var selectedBorder = isSelected ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);' : '';
+
         var focusIcon = '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
             + 'style="position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#8b949e;z-index:1;transition:background 0.15s" '
             + 'onmouseenter="this.style.background=\'rgba(59,130,246,0.4)\';this.style.color=\'#fff\'" '
             + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.1)\';this.style.color=\'#8b949e\'" '
             + 'title="Focus on this node">\u2295</div>';
 
+        // SVG icons
+        var buildingIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b949e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
+            + '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>'
+            + '<path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/>'
+            + '<path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/>'
+            + '<path d="M8 10h.01"/><path d="M8 14h.01"/></svg>';
+
+        var personIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
+            + '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'
+            + '<circle cx="12" cy="7" r="4"/></svg>';
+
+        var crownIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0">'
+            + '<path d="M2 18l3-12 5 6 2-8 2 8 5-6 3 12z"/>'
+            + '<path d="M2 18h20" fill="none"/></svg>';
+
         if (data.nodeType === 'department') {
-            return '<div style="position:relative;background:#1c2333;border:2px solid #3b82f6;border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer">'
+            var borderStyle = isSelected
+                ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
+                : 'border:2px solid #3b82f6;';
+            return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
                 + focusIcon
-                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px">' + data.name + '</div>'
+                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + buildingIcon + data.name + '</div>'
                 + '<div style="color:#8b949e;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
                 + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.employeeCount || 0) + '</span> people</div>'
@@ -151,15 +190,21 @@ window.pmsOrganogram = {
         var reportsText = data.directReportsCount > 0
             ? '<div style="color:#3b82f6;font-size:11px;margin-top:4px">' + data.directReportsCount + ' direct reports</div>'
             : '';
-        var headBadge = data.isDepartmentHead
-            ? '<span style="background:#f59e0b;color:#000;font-size:9px;padding:1px 5px;border-radius:3px;margin-left:6px">HEAD</span>'
-            : '';
 
-        return '<div style="position:relative;background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer">'
+        var headerIcon = data.isDepartmentHead ? crownIcon : personIcon;
+
+        var borderStyle = isSelected
+            ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
+            : 'border:2px solid #3b82f6;';
+
+        return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer;' + dimStyle + '">'
             + focusIcon
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
-            + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + data.name + headBadge + '</div>'
+            + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
+            + data.name
+            + '<span style="display:inline-flex;align-items:center">' + headerIcon + '</span>'
+            + '</div>'
             + '</div>'
             + '<div style="padding:6px 12px">'
             + '<div style="color:#8b949e;font-size:11px">' + (data.title || '') + '</div>'
@@ -294,5 +339,6 @@ window.pmsOrganogram = {
             this._chart = null;
         }
         this._dotNetRef = null;
+        this._selectedNodeId = null;
     }
 };
