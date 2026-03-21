@@ -58,6 +58,7 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
 .entity-field-fk { font-size:10px; fill:#f0883e; font-family:'JetBrains Mono',monospace; pointer-events:none; }
 .entity-field-computed { font-size:10px; fill:#a371f7; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
 .entity-field-deferred { font-size:10px; fill:#6e7681; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
+.entity-field-enum { font-size:8px; fill:#67e8f9; font-family:'JetBrains Mono',monospace; pointer-events:none; opacity:.8; }
 .entity-separator { stroke:#30363d; stroke-width:1; pointer-events:none; }
 .rel-path { fill:none; stroke-width:1.5; opacity:.5; }
 .rel-label { font-size:9px; fill:#8b949e; pointer-events:none; }
@@ -130,6 +131,29 @@ const MODULES = [
   { id:'notifications', label:'Notifications', color:'#ef4444' },
   { id:'audit', label:'Audit & Sync', color:'#6b7280' },
 ];
+
+// ---- Enum definitions ----
+const ENUMS = {
+  'Role': { flags: true, values: ['Employee', 'Manager', 'DepartmentHead', 'HRAdmin', 'Executive'] },
+  'EmployeeStatus': { values: ['Active', 'Inactive'] },
+  'PreferredChannel': { values: ['Web', 'WhatsApp'] },
+  'GoalStatus': { values: ['Draft', 'Active', 'Completed', 'Cancelled'] },
+  'GoalType': { values: ['Individual', 'Team', 'Department', 'Company'] },
+  'KeyResultUnit': { values: ['Percentage', 'Number', 'Currency', 'Boolean'] },
+  'KeyResultStatus': { values: ['NotStarted', 'InProgress', 'Completed'] },
+  'SessionStatus': { values: ['Active', 'Expired', 'Completed'] },
+  'MessageDirection': { values: ['Inbound', 'Outbound'] },
+  'NotificationChannel': { values: ['Web', 'WhatsApp', 'Email'] },
+  'NotificationStatus': { values: ['Pending', 'Sent', 'Delivered', 'Failed'] },
+  'AuditAction': { values: ['Create', 'Update', 'Delete'] },
+  'Channel': { values: ['Web', 'WhatsApp', 'MCP', 'System'] }
+};
+
+function getEnumForField(field){
+  // Strip suffixes like " [Flags]" and "?" to match enum name
+  const rawType = field.t.replace(/\s*\[Flags\]/, '').replace(/\?$/, '').trim();
+  return ENUMS[rawType] || null;
+}
 
 // ---- Deferred fields: entity id -> set of field names ----
 const DEFERRED_FIELDS = {
@@ -362,21 +386,34 @@ function getOrderedFields(e){
   return [...pks,...regular,...fks,...computed];
 }
 function computeEntityHeight(e){
-  const fieldCount=e.fields.length;
-  return 28 + 2 + fieldCount*16 + 8;
+  const ordered=getOrderedFields(e);
+  let totalRows=ordered.length;
+  ordered.forEach(f=>{ if(getEnumForField(f)) totalRows++; });
+  return 28 + 2 + totalRows*16 + 8;
+}
+function fieldVisualRow(ordered, targetIdx){
+  // Count total visual rows up to targetIdx (each enum field adds an extra row)
+  let row=0;
+  for(let i=0;i<targetIdx;i++){
+    row++;
+    if(getEnumForField(ordered[i])) row++;
+  }
+  return row;
 }
 function fkRowY(e,fkIndex){
   const ordered=getOrderedFields(e);
   const fks=e.fields.filter(f=>f.k==='fk');
   const fkField=fks[fkIndex];
   const globalIdx=ordered.indexOf(fkField);
-  return e.y + 28 + 2 + globalIdx*16 + 8;
+  const visRow=fieldVisualRow(ordered, globalIdx);
+  return e.y + 28 + 2 + visRow*16 + 8;
 }
 function fieldRowY(e,fieldName){
   const ordered=getOrderedFields(e);
   const idx=ordered.findIndex(f=>f.n===fieldName);
   if(idx<0) return e.y+e.h/2;
-  return e.y + 28 + 2 + idx*16 + 8;
+  const visRow=fieldVisualRow(ordered, idx);
+  return e.y + 28 + 2 + visRow*16 + 8;
 }
 function getFks(e){ return e.fields.filter(f=>f.k==='fk'); }
 
@@ -888,9 +925,11 @@ function render(){
     const sepY=e.y+28;
     html+=`<line class="entity-separator" x1="${e.x+1}" y1="${sepY}" x2="${e.x+e.w-1}" y2="${sepY}"/>`;
     const ordered=getOrderedFields(e);
+    let visRow=0;
     ordered.forEach((f,i)=>{
-      const fy=sepY+2+i*16+12;
+      const fy=sepY+2+visRow*16+12;
       const deferred = isDeferred(e.id, f.n);
+      const enumDef = getEnumForField(f);
       let cls,label;
       if(deferred){
         cls='entity-field-deferred';
@@ -900,6 +939,14 @@ function render(){
       else if(f.k==='computed'){ cls='entity-field-computed'; label=`${f.n} : ${f.t}`; }
       else { cls='entity-field'; label=`${f.n} : ${f.t}`; }
       html+=`<text class="${cls}" x="${e.x+8}" y="${fy}">${label}</text>`;
+      visRow++;
+      if(enumDef){
+        const enumFy=sepY+2+visRow*16+12;
+        const flagsTag = enumDef.flags ? ' [Flags]' : '';
+        const valStr = `  { ${enumDef.values.join(' | ')} }${flagsTag}`;
+        html+=`<text class="entity-field-enum" x="${e.x+14}" y="${enumFy}">${valStr}</text>`;
+        visRow++;
+      }
     });
     html+=`</g>`;
   });
@@ -954,6 +1001,11 @@ function showDetail(id){
       const cls = def ? 'fname deferred' : 'fname';
       const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : '';
       html+=`<div class="field"><span class="${cls}">${f.n}${suffix}</span><span class="ftype">${f.t}</span></div>`;
+      const enumDef = getEnumForField(f);
+      if(enumDef){
+        const flagsTag = enumDef.flags ? ' <span style="color:#8b949e">[Flags]</span>' : '';
+        html+=`<div style="padding-left:8px;font-size:10px;color:#67e8f9;font-family:\'JetBrains Mono\',monospace;margin-bottom:2px">{ ${enumDef.values.join(' | ')} }${flagsTag}</div>`;
+      }
     });
   }
   if(fks.length){
@@ -967,7 +1019,14 @@ function showDetail(id){
   }
   if(computed.length){
     html+='<div class="section-label">Computed</div>';
-    computed.forEach(f=>{html+=`<div class="field"><span class="fname computed">${f.n}</span><span class="ftype">${f.t}</span></div>`;});
+    computed.forEach(f=>{
+      html+=`<div class="field"><span class="fname computed">${f.n}</span><span class="ftype">${f.t}</span></div>`;
+      const enumDef = getEnumForField(f);
+      if(enumDef){
+        const flagsTag = enumDef.flags ? ' <span style="color:#8b949e">[Flags]</span>' : '';
+        html+=`<div style="padding-left:8px;font-size:10px;color:#67e8f9;font-family:\'JetBrains Mono\',monospace;margin-bottom:2px">{ ${enumDef.values.join(' | ')} }${flagsTag}</div>`;
+      }
+    });
   }
   if(e.subtitle){
     html+=`<div class="section-label" style="margin-top:8px;color:#f0883e">${e.subtitle}</div>`;
