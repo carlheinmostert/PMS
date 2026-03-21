@@ -65,8 +65,8 @@
             </div>
 
             @* Collapsible detail panel *@
-            <div style="width: @(_panelOpen ? "380px" : "0"); flex-shrink: 0; overflow: hidden; transition: width 0.3s ease">
-                <div style="width: 380px; height: 100%; background: #161b22; border-radius: 4px; overflow-y: auto; display: flex; flex-direction: column; @(_panelOpen ? "margin-left: 12px" : "")">
+            <div style="width: @(_panelOpen ? "480px" : "0"); flex-shrink: 0; overflow: hidden; transition: width 0.3s ease">
+                <div style="width: 480px; height: 100%; background: #161b22; border-radius: 4px; overflow-y: auto; display: flex; flex-direction: column; @(_panelOpen ? "margin-left: 12px" : "")">
                     @if (_selectedNode != null)
                     {
                         @* Panel header with close button *@
@@ -94,15 +94,15 @@
                                            OnClick="ClosePanel" />
                         </div>
 
-                        @* Entity detail content *@
-                        <div style="flex: 1; overflow-y: auto; padding: 16px">
+                        @* Entity detail content — embeds the actual CRUD detail components *@
+                        <div style="flex: 1; overflow-y: auto; position: relative">
                             @if (_selectedNode.NodeType == "employee")
                             {
-                                <EmployeePanel EmployeeId="_selectedNode.Id" />
+                                <PMS.Web.Pages.Employees.EmployeeDetail EmployeeId="_selectedNode.Id" />
                             }
                             else
                             {
-                                <DepartmentPanel DepartmentId="_selectedNode.Id" />
+                                <PMS.Web.Pages.Departments.DepartmentDetail DepartmentId="_selectedNode.Id" />
                             }
                         </div>
 
