@@ -176,7 +176,40 @@ window.pmsOrganogram = {
     expandNode: function (nodeId) {
         if (this._chart) {
             var id = String(nodeId);
-            this._chart.setExpanded(id).setCentered(id).render();
+            var chart = this._chart;
+            var state = chart.getChartState();
+
+            // Build a parent->children map from the data
+            var childrenMap = {};
+            state.allNodes.forEach(function(n) {
+                var pid = n.data.parentId;
+                if (pid) {
+                    if (!childrenMap[pid]) childrenMap[pid] = [];
+                    childrenMap[pid].push(n);
+                }
+            });
+
+            // Recursively expand all descendants
+            function expandDescendants(nodeId) {
+                var children = childrenMap[nodeId];
+                if (children) {
+                    children.forEach(function(child) {
+                        child.data._expanded = true;
+                        expandDescendants(child.data.id);
+                    });
+                }
+            }
+
+            // Find and expand the target node itself
+            var target = state.allNodes.filter(function(n) { return String(n.data.id) === id; })[0];
+            if (target) {
+                target.data._expanded = true;
+                expandDescendants(id);
+            }
+
+            // Re-render and center
+            chart.render();
+            chart.setCentered(id).render();
         }
     },
 
