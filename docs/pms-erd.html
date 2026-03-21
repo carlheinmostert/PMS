@@ -539,6 +539,52 @@ function adjustForOverlap(pathD){
   return d;
 }
 
+// ---- Dynamic layout: reposition visible entities into compact module columns ----
+const MODULE_ORDER = ['core','goals','whatsapp','notifications','audit'];
+const LAYOUT_GAP_X = 120; // horizontal gap between module columns (edge-to-edge)
+const LAYOUT_GAP_Y = 40;  // vertical gap between entities in same column (edge-to-edge)
+const LAYOUT_START_X = 60;
+const LAYOUT_START_Y = 40;
+
+function computeLayout(visibleEntities){
+  // Compute heights first
+  visibleEntities.forEach(e=>{ e.h = computeEntityHeight(e); });
+
+  // Group by module in defined order
+  const groups = {};
+  MODULE_ORDER.forEach(modId=>{ groups[modId] = []; });
+  visibleEntities.forEach(e=>{
+    if(groups[e.mod]) groups[e.mod].push(e);
+  });
+
+  let curX = LAYOUT_START_X;
+  MODULE_ORDER.forEach(modId=>{
+    const entities = groups[modId];
+    if(entities.length === 0) return; // skip empty modules
+
+    // Find widest entity in this column
+    const maxW = Math.max(...entities.map(e=>e.w));
+
+    // Stack entities vertically
+    let curY = LAYOUT_START_Y;
+    entities.forEach(e=>{
+      e.x = curX;
+      e.y = curY;
+      curY += e.h + LAYOUT_GAP_Y;
+    });
+
+    curX += maxW + LAYOUT_GAP_X;
+  });
+
+  // Update SVG viewBox to fit all visible entities with padding
+  if(visibleEntities.length > 0){
+    const maxRight = Math.max(...visibleEntities.map(e=>e.x+e.w));
+    const maxBottom = Math.max(...visibleEntities.map(e=>e.y+e.h));
+    const svg = document.getElementById('canvas');
+    svg.setAttribute('viewBox', `0 0 ${maxRight+80} ${maxBottom+80}`);
+  }
+}
+
 function render(){
   const svg=document.getElementById('canvas');
   const vis=ENTITIES.filter(e=>state.entities[e.id]);
@@ -546,7 +592,8 @@ function render(){
   const visRels=RELS.filter(r=>visIds.has(r.from)&&visIds.has(r.to));
   const visSelfRels=SELF_RELS.filter(r=>visIds.has(r.entity));
 
-  vis.forEach(e=>{ e.h=computeEntityHeight(e); });
+  // Dynamic layout: reposition entities into compact columns
+  computeLayout(vis);
 
   globalSegments.length = 0;
 
