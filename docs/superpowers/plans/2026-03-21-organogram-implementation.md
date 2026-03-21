@@ -1,0 +1,1099 @@
+# Organogram Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Build an interactive organogram (org chart) that visualises department hierarchy and employee reporting structure in one combined view with semantic zoom, search, context menus, and HR Admin drag-and-drop management.
+
+**Architecture:** d3-org-chart v3 loaded via CDN, wrapped in a Blazor WASM component using IJSRuntime interop. A new API endpoint returns a flat node list (employees + departments) which d3-org-chart assembles into a tree client-side. Role-based filtering is server-side.
+
+**Tech Stack:** d3 v7, d3-org-chart v3, Blazor WASM, MudBlazor v9, ASP.NET Core Web API, EF Core, PostgreSQL
+
+**Spec:** `docs/superpowers/specs/2026-03-21-organogram-design.md`
+
+---
+
+## File Structure
+
+### New Files
+```
+src/PMS.Application/Organogram/
+  OrganogramNodeDto.cs                <- Flat node DTO (employee + department node types)
+  GetOrganogramQuery.cs               <- Query + handler with role-based filtering
+
+src/PMS.Api/Controllers/
+  OrganogramController.cs             <- GET /api/v1/organogram endpoint
+
+src/PMS.Web/Pages/Organogram/
+  Organogram.razor                    <- Page: search bar, breadcrumbs, chart component, context menu
+
+src/PMS.Web/Components/
+  PmsOrganogram.razor                 <- Reusable Blazor wrapper for d3-org-chart
+
+src/PMS.Web/wwwroot/js/
+  organogram-interop.js               <- JS interop: d3-org-chart init, events, cleanup
+
+src/PMS.Web/Models/
+  OrganogramModels.cs                 <- Client-side models for Blazor
+
+tests/PMS.Application.Tests/Organogram/
+  GetOrganogramQueryHandlerTests.cs   <- Unit tests for query handler
+```
+
+### Modified Files
+```
+src/PMS.Web/wwwroot/index.html                    <- Add d3 + d3-org-chart CDN scripts (in body)
+src/PMS.Web/Layout/NavMenu.razor                   <- Add Organogram nav link
+src/PMS.Web/Pages/Dashboard.razor                  <- Add "My Team" widget
+src/PMS.Infrastructure/DependencyInjection.cs      <- Register GetOrganogramQueryHandler
+```
+
+---
+
+## Task 1: Organogram DTO and Query Handler
+
+**Files:**
+- Create: `src/PMS.Application/Organogram/OrganogramNodeDto.cs`
+- Create: `src/PMS.Application/Organogram/GetOrganogramQuery.cs`
+- Create: `tests/PMS.Application.Tests/Organogram/GetOrganogramQueryHandlerTests.cs`
+- Modify: `src/PMS.Infrastructure/DependencyInjection.cs`
+
+- [ ] **Step 1: Create the OrganogramNodeDto**
+
+```csharp
+// src/PMS.Application/Organogram/OrganogramNodeDto.cs
+namespace PMS.Application.Organogram;
+
+public record OrganogramNodeDto(
+    Guid Id,
+    Guid? ParentId,
+    string Name,
+    string? Title,
+    Guid? DepartmentId,
+    string? DepartmentName,
+    int DirectReportsCount,
+    bool IsDepartmentHead,
+    string NodeType,        // "employee" or "department"
+    int? EmployeeCount,     // department nodes only
+    int? ChildDepartmentCount // department nodes only
+);
+```
+
+- [ ] **Step 2: Write failing test for GetOrganogramQueryHandler**
+
+```csharp
+// tests/PMS.Application.Tests/Organogram/GetOrganogramQueryHandlerTests.cs
+using PMS.Application.Organogram;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Domain.Interfaces;
+using NSubstitute;
+
+namespace PMS.Application.Tests.Organogram;
+
+public class GetOrganogramQueryHandlerTests
+{
+    private readonly IRepository<Employee> _employeeRepo = Substitute.For<IRepository<Employee>>();
+    private readonly IRepository<Department> _departmentRepo = Substitute.For<IRepository<Department>>();
+    private readonly GetOrganogramQueryHandler _handler;
+
+    public GetOrganogramQueryHandlerTests()
+    {
+        _handler = new GetOrganogramQueryHandler(_employeeRepo, _departmentRepo);
+    }
+
+    [Fact]
+    public async Task Handle_ReturnsEmployeeAndDepartmentNodes()
+    {
+        // Arrange
+        var deptId = Guid.NewGuid();
+        var managerId = Guid.NewGuid();
+        var employeeId = Guid.NewGuid();
+
+        var dept = new Department { Id = deptId, Name = "Engineering" };
+        var manager = new Employee
+        {
+            Id = managerId, FirstName = "Sarah", LastName = "Chen",
+            Title = "Director", DepartmentId = deptId, Role = Role.DeptHead
+        };
+        dept.HeadId = managerId;
+        var employee = new Employee
+        {
+            Id = employeeId, FirstName = "James", LastName = "Nkosi",
+            Title = "Developer", DepartmentId = deptId, ManagerId = managerId,
+            Role = Role.Employee
+        };
+
+        _departmentRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Department, bool>>>(),
+            Arg.Any<CancellationToken>(),
+            Arg.Any<System.Linq.Expressions.Expression<Func<Department, object>>[]>())
+            .Returns(new List<Department> { dept });
+
+        _employeeRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Employee, bool>>>(),
+            Arg.Any<CancellationToken>(),
+            Arg.Any<System.Linq.Expressions.Expression<Func<Employee, object>>[]>())
+            .Returns(new List<Employee> { manager, employee });
+
+        var query = new GetOrganogramQuery(null, null);
+
+        // Act
+        var result = await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        Assert.True(result.Count >= 3); // 1 dept + 2 employees
+        Assert.Contains(result, n => n.NodeType == "department" && n.Name == "Engineering");
+        Assert.Contains(result, n => n.NodeType == "employee" && n.Name == "Sarah Chen");
+        Assert.Contains(result, n => n.NodeType == "employee" && n.Name == "James Nkosi" && n.ParentId == managerId);
+    }
+
+    [Fact]
+    public async Task Handle_SetsIsDepartmentHead_WhenEmployeeIsHead()
+    {
+        var deptId = Guid.NewGuid();
+        var headId = Guid.NewGuid();
+
+        var dept = new Department { Id = deptId, Name = "HR", HeadId = headId };
+        var head = new Employee
+        {
+            Id = headId, FirstName = "Thandi", LastName = "Moyo",
+            Title = "HR Director", DepartmentId = deptId, Role = Role.DeptHead
+        };
+
+        _departmentRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Department, bool>>>(),
+            Arg.Any<CancellationToken>(),
+            Arg.Any<System.Linq.Expressions.Expression<Func<Department, object>>[]>())
+            .Returns(new List<Department> { dept });
+
+        _employeeRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Employee, bool>>>(),
+            Arg.Any<CancellationToken>(),
+            Arg.Any<System.Linq.Expressions.Expression<Func<Employee, object>>[]>())
+            .Returns(new List<Employee> { head });
+
+        var result = await _handler.Handle(new GetOrganogramQuery(null, null), CancellationToken.None);
+
+        var headNode = result.First(n => n.NodeType == "employee" && n.Name == "Thandi Moyo");
+        Assert.True(headNode.IsDepartmentHead);
+    }
+}
+```
+
+- [ ] **Step 3: Run tests to verify they fail**
+
+Run: `dotnet test tests/PMS.Application.Tests/ --filter "FullyQualifiedName~Organogram" -v minimal`
+Expected: FAIL -- GetOrganogramQueryHandler does not exist
+
+- [ ] **Step 4: Implement GetOrganogramQuery and Handler**
+
+```csharp
+// src/PMS.Application/Organogram/GetOrganogramQuery.cs
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Domain.Interfaces;
+
+namespace PMS.Application.Organogram;
+
+public record GetOrganogramQuery(Guid? ForEmployeeId, Guid? ForDepartmentId);
+
+public class GetOrganogramQueryHandler
+{
+    private readonly IRepository<Employee> _employeeRepo;
+    private readonly IRepository<Department> _departmentRepo;
+
+    public GetOrganogramQueryHandler(
+        IRepository<Employee> employeeRepo,
+        IRepository<Department> departmentRepo)
+    {
+        _employeeRepo = employeeRepo;
+        _departmentRepo = departmentRepo;
+    }
+
+    public async Task<IReadOnlyList<OrganogramNodeDto>> Handle(
+        GetOrganogramQuery query, CancellationToken ct)
+    {
+        var departments = await _departmentRepo.FindAsync(
+            d => true, ct,
+            d => d.Head!,
+            d => d.Employees,
+            d => d.ParentDepartment!);
+
+        var employees = await _employeeRepo.FindAsync(
+            e => e.Status == EmployeeStatus.Active, ct,
+            e => e.Department!,
+            e => e.DirectReports);
+
+        var headIds = departments
+            .Where(d => d.HeadId.HasValue)
+            .Select(d => d.HeadId!.Value)
+            .ToHashSet();
+
+        var nodes = new List<OrganogramNodeDto>();
+
+        // Department nodes (recursive headcount includes sub-departments)
+        foreach (var dept in departments)
+        {
+            var descendantDeptIds = GetDepartmentAndDescendants(dept.Id, departments);
+            var recursiveHeadcount = employees.Count(e => e.DepartmentId.HasValue && descendantDeptIds.Contains(e.DepartmentId.Value));
+
+            nodes.Add(new OrganogramNodeDto(
+                Id: dept.Id,
+                ParentId: dept.ParentDepartmentId,
+                Name: dept.Name,
+                Title: dept.Head?.FullName,
+                DepartmentId: dept.Id,
+                DepartmentName: dept.Name,
+                DirectReportsCount: 0,
+                IsDepartmentHead: false,
+                NodeType: "department",
+                EmployeeCount: recursiveHeadcount,
+                ChildDepartmentCount: departments.Count(d => d.ParentDepartmentId == dept.Id)
+            ));
+        }
+
+        // Employee nodes
+        foreach (var emp in employees)
+        {
+            nodes.Add(new OrganogramNodeDto(
+                Id: emp.Id,
+                ParentId: emp.ManagerId,
+                Name: emp.FullName,
+                Title: emp.Title,
+                DepartmentId: emp.DepartmentId,
+                DepartmentName: emp.Department?.Name,
+                DirectReportsCount: emp.DirectReports.Count,
+                IsDepartmentHead: headIds.Contains(emp.Id),
+                NodeType: "employee",
+                EmployeeCount: null,
+                ChildDepartmentCount: null
+            ));
+        }
+
+        // Scope filtering for regular employees
+        if (query.ForEmployeeId.HasValue)
+        {
+            var emp = employees.FirstOrDefault(e => e.Id == query.ForEmployeeId.Value);
+            if (emp != null && emp.DepartmentId.HasValue)
+            {
+                var deptIds = GetDepartmentAndDescendants(emp.DepartmentId.Value, departments);
+                var ancestorDeptIds = GetAncestorDepartments(emp.DepartmentId.Value, departments);
+                var allowedDeptIds = deptIds.Union(ancestorDeptIds).ToHashSet();
+
+                nodes = nodes.Where(n =>
+                    (n.NodeType == "department" && allowedDeptIds.Contains(n.Id)) ||
+                    (n.NodeType == "employee" && n.DepartmentId.HasValue && deptIds.Contains(n.DepartmentId.Value))
+                ).ToList();
+            }
+        }
+
+        return nodes.AsReadOnly();
+    }
+
+    private static HashSet<Guid> GetDepartmentAndDescendants(Guid deptId, IReadOnlyList<Department> allDepts)
+    {
+        var result = new HashSet<Guid> { deptId };
+        var queue = new Queue<Guid>();
+        queue.Enqueue(deptId);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var child in allDepts.Where(d => d.ParentDepartmentId == current))
+            {
+                if (result.Add(child.Id))
+                    queue.Enqueue(child.Id);
+            }
+        }
+        return result;
+    }
+
+    private static HashSet<Guid> GetAncestorDepartments(Guid deptId, IReadOnlyList<Department> allDepts)
+    {
+        var result = new HashSet<Guid>();
+        var current = allDepts.FirstOrDefault(d => d.Id == deptId);
+        while (current?.ParentDepartmentId != null)
+        {
+            result.Add(current.ParentDepartmentId.Value);
+            current = allDepts.FirstOrDefault(d => d.Id == current.ParentDepartmentId.Value);
+        }
+        return result;
+    }
+}
+```
+
+- [ ] **Step 5: Register the handler in DI**
+
+In `src/PMS.Infrastructure/DependencyInjection.cs`:
+1. Add `using PMS.Application.Organogram;` with the other using statements at the top
+2. Inside the `AddInfrastructure()` method, after the existing handler registrations (around line 49), add:
+
+```csharp
+services.AddScoped<GetOrganogramQueryHandler>();
+```
+
+- [ ] **Step 6: Run tests to verify they pass**
+
+Run: `dotnet test tests/PMS.Application.Tests/ --filter "FullyQualifiedName~Organogram" -v minimal`
+Expected: PASS (2 tests)
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/PMS.Application/Organogram/ tests/PMS.Application.Tests/Organogram/ src/PMS.Infrastructure/DependencyInjection.cs
+git commit -m "feat(organogram): add OrganogramNodeDto and query handler with role-based filtering"
+```
+
+---
+
+## Task 2: API Endpoint
+
+**Files:**
+- Create: `src/PMS.Api/Controllers/OrganogramController.cs`
+
+- [ ] **Step 1: Create the OrganogramController**
+
+```csharp
+// src/PMS.Api/Controllers/OrganogramController.cs
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PMS.Application.Organogram;
+
+namespace PMS.Api.Controllers;
+
+[ApiController]
+[Route("api/v1/[controller]")]
+// TODO: Add [Authorize] when auth middleware is fully wired
+public class OrganogramController : ControllerBase
+{
+    private readonly GetOrganogramQueryHandler _handler;
+
+    public OrganogramController(GetOrganogramQueryHandler handler)
+    {
+        _handler = handler;
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<OrganogramNodeDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<OrganogramNodeDto>>> Get(CancellationToken ct)
+    {
+        // TODO: When auth is wired, scope by role:
+        // - Employee role: pass ForEmployeeId = current user's employee ID
+        // - Manager+: pass null (full org)
+        var query = new GetOrganogramQuery(null, null);
+        var result = await _handler.Handle(query, ct);
+        return Ok(result);
+    }
+}
+```
+
+- [ ] **Step 2: Verify the endpoint builds**
+
+Run: `dotnet build src/PMS.Api/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Api/Controllers/OrganogramController.cs
+git commit -m "feat(organogram): add GET /api/v1/organogram endpoint"
+```
+
+---
+
+## Task 3: JS Interop Layer
+
+**Files:**
+- Create: `src/PMS.Web/wwwroot/js/organogram-interop.js`
+- Modify: `src/PMS.Web/wwwroot/index.html`
+
+- [ ] **Step 1: Add CDN scripts to index.html**
+
+In `src/PMS.Web/wwwroot/index.html`, add in the `<body>` section alongside the existing scripts (after the Blazor framework script, before the closing `</body>` tag):
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3"></script>
+```
+
+- [ ] **Step 2: Create the organogram-interop.js interop file**
+
+```javascript
+// src/PMS.Web/wwwroot/js/organogram-interop.js
+window.pmsOrganogram = {
+    _chart: null,
+    _dotNetRef: null,
+
+    init: function (containerId, data, options, dotNetRef) {
+        this._dotNetRef = dotNetRef;
+        var container = document.getElementById(containerId);
+        if (!container) return;
+
+        this._chart = new d3.OrgChart()
+            .container('#' + containerId)
+            .data(data)
+            .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
+            .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
+            .compactMarginBetween(function (d) { return 25; })
+            .compactMarginPair(function (d) { return 50; })
+            .neighbourMargin(function (a, b) { return 25; })
+            .siblingsMargin(function (d) { return 25; })
+            .childrenMargin(function (d) { return 60; })
+            .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
+            .onNodeClick(function (d) {
+                if (window.pmsOrganogram._dotNetRef) {
+                    window.pmsOrganogram._dotNetRef.invokeMethodAsync('OnNodeClickedJs', d.data.id, d.data.nodeType);
+                }
+            })
+            .render();
+
+        if (options && options.enableDragDrop) {
+            // d3-org-chart supports drag to reparent natively
+            this._chart.dragEnabled(true)
+                .onNodeDrop(function (sourceId, targetId) {
+                    if (window.pmsOrganogram._dotNetRef) {
+                        window.pmsOrganogram._dotNetRef.invokeMethodAsync('OnNodeDroppedJs', sourceId, targetId);
+                    }
+                });
+        }
+    },
+
+    _renderNode: function (d) {
+        var data = d.data;
+        if (data.nodeType === 'department') {
+            return '<div style="background:#1c2333;border:2px solid #3b82f6;border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer">'
+                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700">' + data.name + '</div>'
+                + '<div style="color:#8b949e;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
+                + '<div style="display:flex;gap:16px;margin-top:10px">'
+                + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.employeeCount || 0) + '</span> people</div>'
+                + '<div style="color:#6b7280;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.childDepartmentCount || 0) + '</span> sub-depts</div>'
+                + '</div></div>';
+        }
+
+        // Employee node -- header banner style
+        var initials = data.name.split(' ').map(function(n) { return n[0]; }).join('').substring(0, 2);
+        var reportsText = data.directReportsCount > 0
+            ? '<div style="color:#3b82f6;font-size:11px;margin-top:4px">' + data.directReportsCount + ' direct reports</div>'
+            : '';
+        var headBadge = data.isDepartmentHead
+            ? '<span style="background:#f59e0b;color:#000;font-size:9px;padding:1px 5px;border-radius:3px;margin-left:6px">HEAD</span>'
+            : '';
+
+        return '<div style="background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;overflow:hidden;cursor:pointer">'
+            + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
+            + '<div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
+            + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + data.name + headBadge + '</div>'
+            + '</div>'
+            + '<div style="padding:6px 12px">'
+            + '<div style="color:#8b949e;font-size:11px">' + (data.title || '') + '</div>'
+            + reportsText
+            + '</div></div>';
+    },
+
+    updateData: function (data) {
+        if (this._chart) {
+            this._chart.data(data).render();
+        }
+    },
+
+    setCentered: function (nodeId) {
+        if (this._chart) {
+            this._chart.setCentered(nodeId).render();
+        }
+    },
+
+    expandNode: function (nodeId) {
+        if (this._chart) {
+            this._chart.setExpanded(nodeId).render();
+        }
+    },
+
+    collapseNode: function (nodeId) {
+        if (this._chart) {
+            this._chart.setExpanded(nodeId, false).render();
+        }
+    },
+
+    destroy: function () {
+        if (this._chart) {
+            this._chart = null;
+        }
+        this._dotNetRef = null;
+    }
+};
+```
+
+- [ ] **Step 3: Add script reference in index.html**
+
+In `src/PMS.Web/wwwroot/index.html`, add after the d3-org-chart CDN script:
+
+```html
+<script src="js/organogram-interop.js"></script>
+```
+
+- [ ] **Step 4: Verify the app builds**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/PMS.Web/wwwroot/js/organogram-interop.js src/PMS.Web/wwwroot/index.html
+git commit -m "feat(organogram): add d3-org-chart CDN and JS interop layer"
+```
+
+---
+
+## Task 4: Blazor Client Models
+
+**Files:**
+- Create: `src/PMS.Web/Models/OrganogramModels.cs`
+
+- [ ] **Step 1: Create OrganogramModels**
+
+```csharp
+// src/PMS.Web/Models/OrganogramModels.cs
+namespace PMS.Web.Models;
+
+public class OrganogramNodeModel
+{
+    public Guid Id { get; set; }
+    public Guid? ParentId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public Guid? DepartmentId { get; set; }
+    public string? DepartmentName { get; set; }
+    public int DirectReportsCount { get; set; }
+    public bool IsDepartmentHead { get; set; }
+    public string NodeType { get; set; } = "employee";
+    public int? EmployeeCount { get; set; }
+    public int? ChildDepartmentCount { get; set; }
+}
+```
+
+- [ ] **Step 2: Verify it builds**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Web/Models/OrganogramModels.cs
+git commit -m "feat(organogram): add Blazor client-side OrganogramNodeModel"
+```
+
+---
+
+## Task 5: PmsOrganogram Wrapper Component
+
+**Files:**
+- Create: `src/PMS.Web/Components/PmsOrganogram.razor`
+
+- [ ] **Step 1: Create the reusable wrapper component**
+
+```razor
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div id="@_containerId" style="width: 100%; height: 100%"></div>
+
+@code {
+    [Parameter] public List<Models.OrganogramNodeModel>? Data { get; set; }
+    [Parameter] public bool EnableDragDrop { get; set; }
+    [Parameter] public Guid? HighlightNodeId { get; set; }
+    [Parameter] public EventCallback<(Guid Id, string NodeType)> OnNodeClicked { get; set; }
+    [Parameter] public EventCallback<(Guid EmployeeId, Guid NewParentId)> OnNodeReassigned { get; set; }
+
+    private DotNetObjectReference<PmsOrganogram>? _dotNetRef;
+    private string _containerId = $"org-chart-{Guid.NewGuid():N}";
+    private bool _chartInitialised;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Data != null && !_chartInitialised)
+        {
+            _chartInitialised = true;
+            _dotNetRef = DotNetObjectReference.Create(this);
+            var options = new { enableDragDrop = EnableDragDrop };
+            await JS.InvokeVoidAsync("pmsOrganogram.init", _containerId, Data, options, _dotNetRef);
+
+            if (HighlightNodeId.HasValue)
+                await JS.InvokeVoidAsync("pmsOrganogram.setCentered", HighlightNodeId.Value.ToString());
+        }
+    }
+
+    public async Task UpdateData(List<Models.OrganogramNodeModel> data)
+    {
+        Data = data;
+        await JS.InvokeVoidAsync("pmsOrganogram.updateData", data);
+    }
+
+    public async Task CenterOnNode(Guid nodeId)
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.setCentered", nodeId.ToString());
+    }
+
+    public async Task ExpandNode(Guid nodeId)
+    {
+        await JS.InvokeVoidAsync("pmsOrganogram.expandNode", nodeId.ToString());
+    }
+
+    [JSInvokable]
+    public async Task OnNodeClickedJs(string nodeId, string nodeType)
+    {
+        await OnNodeClicked.InvokeAsync((Guid.Parse(nodeId), nodeType));
+    }
+
+    [JSInvokable]
+    public async Task OnNodeDroppedJs(string sourceId, string targetId)
+    {
+        await OnNodeReassigned.InvokeAsync((Guid.Parse(sourceId), Guid.Parse(targetId)));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("pmsOrganogram.destroy"); } catch { }
+        _dotNetRef?.Dispose();
+    }
+}
+```
+
+- [ ] **Step 2: Verify it builds**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Web/Components/PmsOrganogram.razor
+git commit -m "feat(organogram): add reusable PmsOrganogram Blazor wrapper component"
+```
+
+---
+
+## Task 6: Organogram Page
+
+**Files:**
+- Create: `src/PMS.Web/Pages/Organogram/Organogram.razor`
+
+- [ ] **Step 1: Create the Organogram page with search, breadcrumbs, and context menu**
+
+```razor
+@page "/organogram"
+@using MudBlazor
+@using PMS.Web.Models
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>Organogram</PageTitle>
+
+<MudStack Spacing="2" Class="pa-4" Style="height: calc(100vh - 64px)">
+    @* Header: title + search *@
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudText Typo="Typo.h5" Style="font-weight: 700">Organogram</MudText>
+        <MudSpacer />
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_selectedSearchResult"
+                         SearchFunc="SearchNodes"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Placeholder="Search employees or departments..."
+                         Variant="Variant.Outlined"
+                         Dense="true"
+                         Style="max-width: 400px"
+                         Adornment="Adornment.Start"
+                         AdornmentIcon="@Icons.Material.Filled.Search"
+                         DebounceInterval="300"
+                         ValueChanged="OnSearchResultSelected" />
+    </MudStack>
+
+    @* Breadcrumbs *@
+    <MudBreadcrumbs Items="_breadcrumbs" Separator=">" MaxItems="5">
+        <ItemTemplate Context="item">
+            <MudButton Variant="Variant.Text" Size="Size.Small"
+                       OnClick="@(() => OnBreadcrumbClicked(item))">
+                @item.Text
+            </MudButton>
+        </ItemTemplate>
+    </MudBreadcrumbs>
+
+    @* Chart area *@
+    @if (_loading)
+    {
+        <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Style="flex: 1">
+            <MudProgressCircular Indeterminate="true" />
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Loading organisation data...</MudText>
+        </MudStack>
+    }
+    else if (_error != null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4">
+            @_error
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" OnClick="LoadData" Class="ml-4">Retry</MudButton>
+        </MudAlert>
+    }
+    else
+    {
+        <div style="flex: 1; background: #0d1117; border-radius: 8px; overflow: hidden; position: relative">
+            <PmsOrganogram @ref="_chart"
+                           Data="_nodes"
+                           EnableDragDrop="_isHrAdmin"
+                           OnNodeClicked="HandleNodeClicked"
+                           OnNodeReassigned="HandleNodeReassigned" />
+        </div>
+    }
+</MudStack>
+
+@* Context menu -- triggered programmatically via left-click on nodes *@
+<MudPopover Open="_contextMenuOpen" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter"
+            Style="@($"position:fixed;left:{_menuX}px;top:{_menuY}px")">
+    <MudPaper Elevation="8" Class="pa-1" Style="min-width: 180px">
+        @if (_contextNodeType == "employee")
+        {
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/employees/{_contextNodeId}"); })">View Profile</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/goals?employeeId={_contextNodeId}"); })">View Goals</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ViewTeam(_contextNodeId); })">View Team</MudMenuItem>
+            @if (_isHrAdmin)
+            {
+                <MudDivider />
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showReassignDialog = true; })">Reassign Manager</MudMenuItem>
+                <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; _showMoveDeptDialog = true; })">Move to Department</MudMenuItem>
+            }
+        }
+        else if (_contextNodeType == "department")
+        {
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; Nav.NavigateTo($"/departments/{_contextNodeId}"); })">View Department</MudMenuItem>
+            <MudMenuItem OnClick="@(() => { _contextMenuOpen = false; ExpandDepartment(_contextNodeId); })">View Employees</MudMenuItem>
+        }
+    </MudPaper>
+</MudPopover>
+
+@* Reassign Manager dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showReassignDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Reassign Manager</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_reassignTarget"
+                         SearchFunc="@(v => SearchNodes(v, default))"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Label="New Manager"
+                         Placeholder="Search for new manager..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showReassignDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmReassign">Reassign</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* Move to Department dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showMoveDeptDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Move to Department</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_moveDeptTarget"
+                         SearchFunc="@((v, ct) => Task.FromResult(_nodes?.Where(n => n.NodeType == "department" && n.Name.Contains(v ?? "", StringComparison.OrdinalIgnoreCase)).Take(10) ?? Enumerable.Empty<OrganogramNodeModel>()))"
+                         ToStringFunc="@(n => n?.Name ?? "")"
+                         Label="Target Department"
+                         Placeholder="Search for department..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showMoveDeptDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmMoveDept">Move</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private PmsOrganogram? _chart;
+    private List<OrganogramNodeModel>? _nodes;
+    private bool _loading = true;
+    private string? _error;
+    private bool _isHrAdmin = false; // TODO: set from auth state
+    private OrganogramNodeModel? _selectedSearchResult;
+
+    // Context menu state
+    private bool _contextMenuOpen;
+    private Guid _contextNodeId;
+    private string _contextNodeType = "";
+    private double _menuX, _menuY;
+
+    // Breadcrumbs
+    private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
+
+    // HR Admin dialogs
+    private bool _showReassignDialog;
+    private bool _showMoveDeptDialog;
+    private OrganogramNodeModel? _reassignTarget;
+    private OrganogramNodeModel? _moveDeptTarget;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            _nodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>("api/v1/organogram");
+            _loading = false;
+        }
+        catch
+        {
+            _error = "Could not load organisation data. Please try again.";
+            _loading = false;
+        }
+    }
+
+    private async Task HandleNodeClicked((Guid Id, string NodeType) args)
+    {
+        _contextNodeId = args.Id;
+        _contextNodeType = args.NodeType;
+        // TODO: get click coordinates from JS for better positioning
+        _menuX = 400; _menuY = 300;
+        _contextMenuOpen = true;
+        StateHasChanged();
+    }
+
+    private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
+    {
+        // Drag-and-drop: show confirmation then call API
+        _contextNodeId = args.EmployeeId;
+        _reassignTarget = _nodes?.FirstOrDefault(n => n.Id == args.NewParentId);
+        _showReassignDialog = true;
+        StateHasChanged();
+    }
+
+    private string FormatSearchResult(OrganogramNodeModel? n)
+    {
+        if (n == null) return "";
+        if (n.NodeType == "department")
+            return $"{n.Name} ({n.EmployeeCount ?? 0} employees)";
+        return $"{n.Name} -- {n.Title ?? "No title"} ({n.DepartmentName ?? ""})";
+    }
+
+    private Task<IEnumerable<OrganogramNodeModel>> SearchNodes(string? value, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(value) || _nodes == null)
+            return Task.FromResult(Enumerable.Empty<OrganogramNodeModel>());
+        return Task.FromResult(_nodes
+            .Where(n => n.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10));
+    }
+
+    private async Task OnSearchResultSelected(OrganogramNodeModel? node)
+    {
+        if (node == null || _chart == null) return;
+        await _chart.CenterOnNode(node.Id);
+        UpdateBreadcrumbs(node);
+    }
+
+    private async Task ViewTeam(Guid nodeId)
+    {
+        if (_chart == null) return;
+        await _chart.CenterOnNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private async Task ExpandDepartment(Guid nodeId)
+    {
+        if (_chart == null) return;
+        await _chart.ExpandNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private void OnBreadcrumbClicked(BreadcrumbItem item)
+    {
+        if (item.Text == "All" && _chart != null)
+        {
+            _breadcrumbs = new() { new("All", "#") };
+            // Reset zoom to root
+            _ = _chart.CenterOnNode(_nodes?.FirstOrDefault(n => n.ParentId == null)?.Id ?? Guid.Empty);
+        }
+    }
+
+    private void UpdateBreadcrumbs(OrganogramNodeModel node)
+    {
+        _breadcrumbs = new() { new("All", "#"), new(node.Name, "#") };
+        StateHasChanged();
+    }
+
+    private async Task ConfirmReassign()
+    {
+        if (_reassignTarget == null) return;
+        try
+        {
+            var update = new { ManagerId = _reassignTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_contextNodeId}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showReassignDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+
+    private async Task ConfirmMoveDept()
+    {
+        if (_moveDeptTarget == null) return;
+        try
+        {
+            var update = new { DepartmentId = _moveDeptTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_contextNodeId}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showMoveDeptDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+}
+```
+
+- [ ] **Step 2: Verify it builds**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Web/Pages/Organogram/
+git commit -m "feat(organogram): add Organogram page with search, breadcrumbs, context menu, and HR Admin dialogs"
+```
+
+---
+
+## Task 7: Navigation Integration
+
+**Files:**
+- Modify: `src/PMS.Web/Layout/NavMenu.razor`
+
+- [ ] **Step 1: Add Organogram link to NavMenu**
+
+In the Organisation `MudNavGroup` section, add as the first item before Directory:
+
+```razor
+<MudNavLink Href="/organogram" Icon="@Icons.Material.Filled.AccountTree">Organogram</MudNavLink>
+```
+
+- [ ] **Step 2: Verify it builds and the nav link appears**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Web/Layout/NavMenu.razor
+git commit -m "feat(organogram): add Organogram link to sidebar navigation"
+```
+
+---
+
+## Task 8: My Team Dashboard Widget
+
+**Files:**
+- Modify: `src/PMS.Web/Pages/Dashboard.razor`
+
+- [ ] **Step 1: Add My Team card to Dashboard**
+
+Add after the existing metric cards grid, inside the main layout:
+
+```razor
+<MudPaper Elevation="0" Class="pa-4 mt-4" Style="border: 1px solid var(--mud-palette-lines-default); border-radius: 8px">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
+        <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" />
+        <MudText Typo="Typo.subtitle1" Style="font-weight: 600">My Team</MudText>
+        <MudSpacer />
+        <MudButton Variant="Variant.Text"
+                   Size="Size.Small"
+                   EndIcon="@Icons.Material.Filled.OpenInNew"
+                   Href="/organogram">
+            View in Organogram
+        </MudButton>
+    </MudStack>
+    <MudText Typo="Typo.body2" Color="Color.Secondary">
+        View your team structure and reporting relationships in the Organogram.
+    </MudText>
+</MudPaper>
+```
+
+- [ ] **Step 2: Verify it builds**
+
+Run: `dotnet build src/PMS.Web/`
+Expected: Build succeeded
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/PMS.Web/Pages/Dashboard.razor
+git commit -m "feat(organogram): add My Team widget to Dashboard with Organogram link"
+```
+
+---
+
+## Task 9: Integration Testing
+
+**Files:**
+- No new files -- manual verification
+
+- [ ] **Step 1: Build the full solution**
+
+Run: `dotnet build` (from worktree root)
+Expected: Build succeeded, 0 errors
+
+- [ ] **Step 2: Run all tests**
+
+Run: `dotnet test` (from worktree root)
+Expected: All tests pass (existing 48 + new organogram tests)
+
+- [ ] **Step 3: Start the API and verify the endpoint**
+
+Run: `dotnet watch --project src/PMS.Api`
+Then in another terminal: `curl -s http://localhost:5000/api/v1/organogram | head -c 500`
+Expected: JSON array of organogram nodes (employee and department entries)
+
+- [ ] **Step 4: Start the Blazor app and verify the page**
+
+Run: `dotnet watch --project src/PMS.Web`
+Navigate to: `http://localhost:5001/organogram`
+Expected: Organogram renders with department and employee cards, search bar works, context menu appears on node click
+
+- [ ] **Step 5: Commit any final fixes**
+
+```bash
+git add -A
+git commit -m "fix(organogram): integration fixes from manual testing"
+```
+
+---
+
+## Summary
+
+| Task | Description | Estimated Steps |
+|------|-------------|----------------|
+| 1 | DTO + Query Handler + Tests | 7 steps |
+| 2 | API Endpoint | 3 steps |
+| 3 | JS Interop Layer | 5 steps |
+| 4 | Blazor Client Models | 3 steps |
+| 5 | PmsOrganogram Wrapper Component | 3 steps |
+| 6 | Organogram Page (search, breadcrumbs, context menu, HR Admin dialogs) | 3 steps |
+| 7 | Navigation Integration | 3 steps |
+| 8 | Dashboard Widget | 3 steps |
+| 9 | Integration Testing | 5 steps |
+| **Total** | | **35 steps** |

@@ -14,6 +14,11 @@
 | 2026-03-19 | Integrated state machine diagrams into [Data Model](#data-model) entity sections. Moved mermaid state diagrams from the standalone [State Machines] section to inline with each entity: [Goal](#goal), [ReviewCycle](#reviewcycle), [Review](#review), [FeedbackRequest](#feedback-request), [PIP](#pip), [ConversationSession](#conversationsession). Removed the standalone State Machines section. |
 | 2026-03-19 | Consolidated Status Transitions tables and State Diagrams into single "State Diagram" sections per entity — diagram first, then transition table, then descriptions. Applied to [Goal](#goal), [ReviewCycle](#reviewcycle), [Review](#review), [FeedbackRequest](#feedback-request), [PIP](#pip), [ConversationSession](#conversationsession). |
 | 2026-03-19 | **Data Sync Redesign — Two Separate Features:** Split [Sage Integration](#sage-integration) into [PMS Bulk Edit](#pms-bulk-edit) (export with internal Id, edit Role/PhoneNumber/PreferredChannel, no deactivation) and [Sage Import](#sage-import) (existing SageId-based sync with deactivation, reserved for future Sage connection). Updated [Sync Architecture](#sync-architecture) diagram, [Sync Process](#sync-process) with separate flow diagrams per feature. Renamed field ownership sections: [Synced Fields (Sage-Owned)](#synced-fields-sage-owned-read-only-in-pms) and [PMS-Owned Fields (Editable via Bulk Edit)](#pms-owned-fields-editable-via-bulk-edit). Removed dummy Sage IDs from seed data. |
+| 2026-03-20 | **ERD Restructure:** Replaced single monolithic ERD with a master overview diagram (entity names and relationships only, no fields) plus per-section focused ERDs with full field details. Updated built entities (Employee, Department, SageSync, Goal, KeyResult, ConversationSession, MessageLog, Notification) to match actual code. Added interactive ERD playground link. |
+| 2026-03-20 | **Master ERD Visual Upgrade:** Replaced mermaid master ERD with hand-crafted inline SVG diagram featuring color-coded module grouping boxes, entity relationship lines with cardinality labels, cross-module dashed connectors, and a color legend. Dark theme matches HTML viewer. |
+| 2026-03-20 | **Per-Section ERD Visual Upgrade:** Replaced all 8 per-section mermaid erDiagram blocks with hand-crafted inline SVGs matching the master ERD visual style. Each SVG shows full entity boxes with all fields (PK green, FK orange), stub entities as gray dashed boxes, relationship lines with cardinality labels, and module-colored headers. Dark theme (#0d1117) with responsive wrapper. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
+| 2026-03-20 | **ERD Field-Level Relationship Lines:** Updated all 8 per-section SVG ERDs so relationship lines connect from the specific FK field row in the source entity to the PK/target field row in the destination entity, instead of generic edge points. Self-referencing relationships (Employee.ManagerId, Department.ParentDepartmentId, Goal.ParentGoalId) now curve from the FK row to the Id row. Multi-FK connections to the same stub entity (e.g., Review.EmployeeId + ReviewerId both pointing to Employee) use slight vertical offsets on the target side to avoid overlap. Bezier curves used for long-distance vertical connections. Cardinality labels repositioned to line midpoints. |
+| 2026-03-21 | **Feature Specifications Index:** Added new [Feature Specifications](#feature-specifications) section as central index for detailed feature design documents. First entry: [Organogram](2026-03-21-organogram-design.md) — interactive org chart with combined department/employee view, semantic zoom, and d3-org-chart integration. |
 
 ## Table of Contents
 
@@ -27,6 +32,7 @@
   - [Clean Architecture](#clean-architecture)
   - [System Flow](#system-flow)
   - [Background Job Engine](#background-job-engine)
+- [Feature Specifications](#feature-specifications)
 - [Data Model](#data-model)
   - [Entity Relationship Diagram](#entity-relationship-diagram)
   - [Foundation Entities](#foundation-entities)
@@ -311,6 +317,14 @@ Jobs are registered incrementally as their parent modules are delivered:
 
 The Hangfire infrastructure (NuGet packages, PostgreSQL storage, dashboard, server registration) is set up once in Phase 1. Subsequent phases only add new job classes.
 
+## Feature Specifications [↑](#table-of-contents)
+
+Detailed feature designs are maintained as separate specification documents linked below. Each feature spec contains full architecture, data flow, interactions, and implementation details.
+
+| Feature | Spec Document | Summary | Phase |
+|---------|--------------|---------|-------|
+| Organogram | [Organogram Design Spec](2026-03-21-organogram-design.md) | Interactive org chart with combined department/employee hierarchy view, semantic zoom, d3-org-chart via JS interop, role-based access, context menus, search, and HR Admin drag-and-drop management | Phase 1+ |
+
 ## Data Model [↑](#table-of-contents)
 
 > **Summary**
@@ -323,343 +337,301 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
 
 > **Summary**
 >
-> This diagram is the master map of all the information the system manages and how it all connects. At the centre are employees, each belonging to a department and reporting to a manager, forming the organisational hierarchy that mirrors your Sage records. Employees set goals with measurable key results attached -- for example, a goal to "Improve customer satisfaction" might have a key result of "Achieve 90% positive survey responses." Review cycles are the periodic performance evaluations that HR sets up; each cycle generates individual reviews from multiple perspectives -- self-assessments, manager evaluations, peer feedback, and upward reviews from direct reports. Outside of formal review cycles, employees can give and receive continuous feedback at any time, either spontaneously or in response to a specific request. Competencies define the skills and behaviours expected for each job title, and the system tracks how each employee measures up against those expectations. When an employee is underperforming, a Performance Improvement Plan (PIP) is created with specific goals and regular check-ins to track progress -- this data is carefully audited because it may be needed in labour disputes. Finally, WhatsApp conversation sessions track the step-by-step interactions that field workers have with the system through their phones, along with a full log of every message sent and received.
+> The master diagram below shows all entities grouped by color-coded module. Each module has a distinct color — see the legend at the bottom. Each module section later in this document includes a focused diagram with full field details.
 
-```mermaid
-erDiagram
-    Employee {
-        Guid Id PK
-        string SageEmployeeId
-        string Email
-        string FirstName
-        string LastName
-        string Title
-        string JobLevel
-        Guid ManagerId FK
-        Guid DepartmentId FK
-        Guid JobTitleId FK "nullable, mapped during sync"
-        FlagsEnum Role "Employee, Manager, HRAdmin, Executive"
-        string PhoneNumber
-        string WhatsAppPinHash "nullable, for WhatsApp auth"
-        ChannelEnum PreferredChannel "Web, WhatsApp"
-        DateTime HireDate
-        StatusEnum Status "Active, Inactive"
-        bool IsDeleted
-        DateTime DeletedAt "nullable"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+<div align="center">
 
-    Department {
-        Guid Id PK
-        string SageDepartmentId
-        string Name
-        Guid ParentDepartmentId FK "nullable, self-ref"
-        Guid HeadId FK
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <!-- Background -->
+  <rect width="1100" height="720" rx="8" fill="#0d1117"/>
 
-    SageSync {
-        Guid Id PK
-        DateTime SyncedAt
-        SyncStatusEnum Status "Pending, Running, Completed, Failed"
-        int EmployeesProcessed
-        int DepartmentsProcessed
-        int EmployeesCreated
-        int EmployeesUpdated
-        JSON Errors
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- ============================================================ -->
+  <!-- MODULE GROUP BOXES                                           -->
+  <!-- ============================================================ -->
 
-    AuditLog {
-        Guid Id PK
-        string EntityType "e.g. Review, PIP, Goal"
-        Guid EntityId
-        ActionEnum Action "Created, Updated, Deleted, StateChanged"
-        Guid ChangedById FK
-        AuditChannelEnum Channel "Web, WhatsApp, MCP, System"
-        JSON OldValues "nullable"
-        JSON NewValues "nullable"
-        DateTime Timestamp
-    }
+  <!-- Foundation (Blue) — center-left -->
+  <rect x="30" y="160" width="280" height="310" rx="12" fill="#3b82f610" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="170" y="185" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="600">Foundation</text>
 
-    Goal {
-        Guid Id PK
-        Guid EmployeeId FK
-        string Title
-        string Description
-        GoalTypeEnum Type "Individual, Team, Organization"
-        Guid ParentGoalId FK "nullable, deferred — Goal Cascading"
-        DateTime PeriodStart
-        DateTime PeriodEnd
-        GoalStatusEnum Status "Draft, Active, Completed, Cancelled"
-        DateTime DueDate
-        int Progress "0-100"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Goals & OKRs (Green) — right of Foundation -->
+  <rect x="370" y="290" width="200" height="180" rx="12" fill="#10b98110" stroke="#10b981" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="470" y="315" text-anchor="middle" fill="#10b981" font-size="12" font-weight="600">Goals &amp; OKRs</text>
 
-    KeyResult {
-        Guid Id PK
-        Guid GoalId FK
-        string Title
-        decimal TargetValue
-        decimal CurrentValue
-        UnitEnum Unit "Percentage, Number, Currency, Boolean"
-        KRStatusEnum Status "OnTrack, AtRisk, Behind"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Performance Reviews (Purple) — above-right -->
+  <rect x="370" y="30" width="370" height="240" rx="12" fill="#a855f710" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="555" y="55" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">Performance Reviews</text>
 
-    ReviewCycle {
-        Guid Id PK
-        string Name "e.g. Q1 2026 Review"
-        CycleTypeEnum Type "Annual, SemiAnnual, Quarterly, Custom"
-        JSON Perspectives "Self, Manager, Peer, DirectReport"
-        JSON DepartmentScope "nullable, array of DepartmentIds — null means org-wide"
-        DateTime StartDate
-        DateTime EndDate
-        CycleStatusEnum Status "Setup, Open, InProgress, Calibration, Closed"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Continuous Feedback (Teal) — below Reviews -->
+  <rect x="620" y="290" width="200" height="140" rx="12" fill="#14b8a610" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="720" y="315" text-anchor="middle" fill="#14b8a6" font-size="12" font-weight="600">Continuous Feedback</text>
 
-    Review {
-        Guid Id PK
-        Guid CycleId FK
-        Guid EmployeeId FK "person being reviewed"
-        Guid ReviewerId FK "person giving review"
-        ReviewTypeEnum Type "Self, Manager, Peer, DirectReport"
-        ReviewStatusEnum Status "NotStarted, InProgress, Submitted, Acknowledged"
-        int OverallRating "1-5, nullable"
-        DateTime SubmittedAt "nullable"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Competencies & PIPs (Amber) — far right -->
+  <rect x="860" y="30" width="220" height="420" rx="12" fill="#f59e0b10" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="970" y="55" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Competencies &amp; PIPs</text>
 
-    ReviewQuestion {
-        Guid Id PK
-        Guid CycleId FK
-        string Text
-        string Category
-        QuestionTypeEnum Type "Rating, Text, Both"
-        int SortOrder
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- WhatsApp (Orange) — below Foundation -->
+  <rect x="30" y="500" width="280" height="130" rx="12" fill="#f9731610" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="170" y="525" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">WhatsApp</text>
 
-    ReviewResponse {
-        Guid Id PK
-        Guid ReviewId FK
-        Guid QuestionId FK
-        int Rating "1-5, nullable"
-        text Comment "nullable"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Notifications (Red) — below Goals -->
+  <rect x="370" y="500" width="200" height="100" rx="12" fill="#ef444410" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="470" y="525" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="600">Notifications</text>
 
-    Feedback {
-        Guid Id PK
-        Guid FromId FK
-        Guid ToId FK
-        text Content
-        FeedbackTypeEnum Type "Praise, Constructive"
-        VisibilityEnum Visibility "Public, Private, ManagerOnly"
-        Guid RequestId FK "nullable"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- ============================================================ -->
+  <!-- ENTITY BOXES                                                 -->
+  <!-- ============================================================ -->
 
-    FeedbackRequest {
-        Guid Id PK
-        Guid RequesterId FK
-        Guid ResponderId FK
-        text Message "nullable"
-        FRStatusEnum Status "Pending, Completed, Declined, Expired"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Foundation entities -->
+  <rect x="85" y="200" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="221" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="600">Employee</text>
 
-    PeerNomination {
-        Guid Id PK
-        Guid CycleId FK
-        Guid EmployeeId FK "person being reviewed"
-        Guid NominatedPeerId FK "nominated peer reviewer"
-        Guid NominatedById FK "manager who nominated"
-        NominationStatusEnum Status "Pending, Approved, Rejected"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="85" y="250" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="271" text-anchor="middle" fill="#e6edf3" font-size="13">Department</text>
 
-    Competency {
-        Guid Id PK
-        string Name
-        string Description
-        string Category
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="85" y="300" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="321" text-anchor="middle" fill="#e6edf3" font-size="13">SageSync</text>
 
-    JobTitle {
-        Guid Id PK
-        string Name "normalized title"
-        string SageTitle "raw from Sage"
-        string JobLevel "nullable"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="85" y="350" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="371" text-anchor="middle" fill="#e6edf3" font-size="13">AuditLog</text>
 
-    RoleCompetency {
-        Guid Id PK
-        Guid JobTitleId FK
-        Guid CompetencyId FK
-        int ExpectedLevel "1-5"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="85" y="400" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="421" text-anchor="middle" fill="#e6edf3" font-size="13">JobTitle</text>
 
-    CompetencyAssessment {
-        Guid Id PK
-        Guid EmployeeId FK
-        Guid CompetencyId FK
-        int Level "1-5"
-        Guid AssessedById FK
-        Guid ReviewId FK "nullable"
-        DateTime AssessedAt
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Goals & OKRs entities -->
+  <rect x="405" y="335" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
+  <text x="470" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Goal</text>
 
-    PIP {
-        Guid Id PK
-        Guid EmployeeId FK
-        Guid InitiatedById FK
-        text Reason
-        DateTime StartDate
-        DateTime EndDate
-        PIPStatusEnum Status "Draft, Active, Extended, Completed, Terminated"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="405" y="385" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
+  <text x="470" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">KeyResult</text>
 
-    PIPGoal {
-        Guid Id PK
-        Guid PIPId FK
-        string Title
-        string Target
-        PIPGoalStatusEnum Status "NotStarted, InProgress, Met, NotMet"
-        int SortOrder
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <!-- Performance Reviews entities -->
+  <rect x="390" y="70" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="455" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewCycle</text>
 
-    PIPCheckIn {
-        Guid Id PK
-        Guid PIPId FK
-        DateTime Date
-        text Notes
-        ProgressEnum Progress "OnTrack, NeedsImprovement, Insufficient"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="390" y="120" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="455" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">Review</text>
 
-    ConversationSession {
-        Guid Id PK
-        Guid EmployeeId FK
-        SessionChannelEnum Channel "WhatsApp"
-        string WhatsAppPhoneNumber "nullable"
-        FlowEnum CurrentFlow "GoalUpdate, ReviewSubmission, etc."
-        int CurrentStep
-        JSON FlowData
-        SessionStatusEnum Status "Active, Completed, Expired"
-        DateTime StartedAt
-        DateTime LastActivityAt
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="560" y="70" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="635" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewQuestion</text>
 
-    MessageLog {
-        Guid Id PK
-        Guid EmployeeId FK
-        Guid SessionId FK "nullable"
-        DirectionEnum Direction "Inbound, Outbound"
-        string WhatsAppMessageId
-        MsgTypeEnum MessageType "Text, Interactive, Template, etc."
-        JSON Content
-        DateTime SentAt
-        DeliveryEnum DeliveryStatus "Sent, Delivered, Read, Failed"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="560" y="120" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="635" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewResponse</text>
 
-    Notification {
-        Guid Id PK
-        Guid EmployeeId FK
-        NotifTypeEnum Type
-        string Title
-        text Body
-        string EntityType
-        Guid EntityId
-        NotificationChannelEnum Channel "Web, WhatsApp, Email"
-        NotifStatusEnum Status "Pending, Sent, Delivered, Failed"
-        DateTime ScheduledAt
-        DateTime SentAt
-        int RetryCount "max 3"
-        DateTime CreatedAt
-        DateTime UpdatedAt
-    }
+  <rect x="460" y="175" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="535" y="196" text-anchor="middle" fill="#e6edf3" font-size="13">PeerNomination</text>
 
-    %% Relationships
-    Employee }o--|| Department : "DepartmentId"
-    Employee }o--o| Employee : "ManagerId"
-    Employee }o--o| JobTitle : "JobTitleId"
-    Department }o--o| Department : "ParentDepartmentId"
-    Department }o--o| Employee : "HeadId"
+  <!-- Continuous Feedback entities -->
+  <rect x="650" y="335" width="140" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
+  <text x="720" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Feedback</text>
 
-    AuditLog }o--|| Employee : "ChangedById"
+  <rect x="640" y="385" width="160" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
+  <text x="720" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">FeedbackRequest</text>
 
-    Goal }o--|| Employee : "EmployeeId"
-    Goal }o--o| Goal : "ParentGoalId"
-    KeyResult }o--|| Goal : "GoalId"
+  <!-- Competencies & PIPs entities -->
+  <rect x="885" y="75" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="96" text-anchor="middle" fill="#e6edf3" font-size="13">Competency</text>
 
-    ReviewCycle ||--o{ Review : "CycleId"
-    ReviewCycle ||--o{ ReviewQuestion : "CycleId"
-    Review }o--|| Employee : "EmployeeId"
-    Review }o--|| Employee : "ReviewerId"
-    ReviewResponse }o--|| Review : "ReviewId"
-    ReviewResponse }o--|| ReviewQuestion : "QuestionId"
+  <rect x="885" y="125" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="146" text-anchor="middle" fill="#e6edf3" font-size="13">RoleCompetency</text>
 
-    PeerNomination }o--|| ReviewCycle : "CycleId"
-    PeerNomination }o--|| Employee : "EmployeeId"
-    PeerNomination }o--|| Employee : "NominatedPeerId"
-    PeerNomination }o--|| Employee : "NominatedById"
+  <rect x="870" y="185" width="200" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="206" text-anchor="middle" fill="#e6edf3" font-size="12">CompetencyAssessment</text>
 
-    Feedback }o--|| Employee : "FromId"
-    Feedback }o--|| Employee : "ToId"
-    Feedback }o--o| FeedbackRequest : "RequestId"
-    FeedbackRequest }o--|| Employee : "RequesterId"
-    FeedbackRequest }o--|| Employee : "ResponderId"
+  <rect x="905" y="260" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="281" text-anchor="middle" fill="#e6edf3" font-size="13">PIP</text>
 
-    RoleCompetency }o--|| JobTitle : "JobTitleId"
-    RoleCompetency }o--|| Competency : "CompetencyId"
-    CompetencyAssessment }o--|| Employee : "EmployeeId"
-    CompetencyAssessment }o--|| Competency : "CompetencyId"
-    CompetencyAssessment }o--|| Employee : "AssessedById"
-    CompetencyAssessment }o--o| Review : "ReviewId"
+  <rect x="905" y="310" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="331" text-anchor="middle" fill="#e6edf3" font-size="13">PIPGoal</text>
 
-    PIP }o--|| Employee : "EmployeeId"
-    PIP }o--|| Employee : "InitiatedById"
-    PIPGoal }o--|| PIP : "PIPId"
-    PIPCheckIn }o--|| PIP : "PIPId"
+  <rect x="905" y="360" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="381" text-anchor="middle" fill="#e6edf3" font-size="13">PIPCheckIn</text>
 
-    ConversationSession }o--|| Employee : "EmployeeId"
-    MessageLog }o--|| Employee : "EmployeeId"
-    MessageLog }o--o| ConversationSession : "SessionId"
+  <!-- WhatsApp entities -->
+  <rect x="50" y="545" width="180" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
+  <text x="140" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">ConversationSession</text>
 
-    Notification }o--|| Employee : "EmployeeId"
-```
+  <rect x="80" y="590" width="130" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
+  <text x="145" y="611" text-anchor="middle" fill="#e6edf3" font-size="13">MessageLog</text>
+
+  <!-- Notifications entity -->
+  <rect x="405" y="545" width="130" height="32" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="470" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">Notification</text>
+
+  <!-- ============================================================ -->
+  <!-- RELATIONSHIP LINES — within modules (solid, module color)    -->
+  <!-- ============================================================ -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/>
+    </marker>
+  </defs>
+
+  <!-- Foundation: Employee ↔ Department -->
+  <line x1="150" y1="232" x2="150" y2="250" stroke="#3b82f680" stroke-width="1"/>
+  <text x="165" y="245" fill="#3b82f6" font-size="9">1:N</text>
+
+  <!-- Foundation: Employee self-ref (reports to) -->
+  <path d="M215,210 Q240,210 240,230 Q240,216 215,216" fill="none" stroke="#3b82f680" stroke-width="1"/>
+  <text x="245" y="222" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Foundation: Department self-ref (parent) -->
+  <path d="M215,260 Q240,260 240,280 Q240,266 215,266" fill="none" stroke="#3b82f680" stroke-width="1"/>
+  <text x="245" y="272" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Foundation: Employee → SageSync -->
+  <line x1="150" y1="282" x2="150" y2="300" stroke="#3b82f680" stroke-width="1"/>
+
+  <!-- Foundation: Employee → AuditLog -->
+  <line x1="150" y1="332" x2="150" y2="350" stroke="#3b82f680" stroke-width="1"/>
+  <text x="165" y="345" fill="#3b82f6" font-size="9">1:N</text>
+
+  <!-- Foundation: Employee → JobTitle -->
+  <line x1="150" y1="382" x2="150" y2="400" stroke="#3b82f680" stroke-width="1"/>
+  <text x="165" y="395" fill="#3b82f6" font-size="9">N:1</text>
+
+  <!-- Goals: Goal ↔ KeyResult -->
+  <line x1="470" y1="367" x2="470" y2="385" stroke="#10b98180" stroke-width="1"/>
+  <text x="485" y="380" fill="#10b981" font-size="9">1:N</text>
+
+  <!-- Goals: Goal self-ref -->
+  <path d="M535,345 Q555,345 555,365 Q555,351 535,351" fill="none" stroke="#10b98180" stroke-width="1"/>
+  <text x="560" y="357" fill="#10b981" font-size="8">self</text>
+
+  <!-- Reviews: ReviewCycle → Review -->
+  <line x1="455" y1="102" x2="455" y2="120" stroke="#a855f780" stroke-width="1"/>
+  <text x="462" y="115" fill="#a855f7" font-size="9">1:N</text>
+
+  <!-- Reviews: ReviewCycle → ReviewQuestion -->
+  <line x1="520" y1="86" x2="560" y2="86" stroke="#a855f780" stroke-width="1"/>
+  <text x="535" y="82" fill="#a855f7" font-size="9">1:N</text>
+
+  <!-- Reviews: Review → ReviewResponse -->
+  <line x1="520" y1="136" x2="560" y2="136" stroke="#a855f780" stroke-width="1"/>
+  <text x="535" y="132" fill="#a855f7" font-size="9">1:N</text>
+
+  <!-- Reviews: ReviewQuestion → ReviewResponse -->
+  <line x1="635" y1="102" x2="635" y2="120" stroke="#a855f780" stroke-width="1"/>
+  <text x="645" y="115" fill="#a855f7" font-size="9">1:N</text>
+
+  <!-- Reviews: ReviewCycle → PeerNomination -->
+  <line x1="455" y1="152" x2="490" y2="175" stroke="#a855f780" stroke-width="1"/>
+  <text x="458" y="168" fill="#a855f7" font-size="9">1:N</text>
+
+  <!-- Feedback: Feedback ↔ FeedbackRequest -->
+  <line x1="720" y1="367" x2="720" y2="385" stroke="#14b8a680" stroke-width="1"/>
+  <text x="735" y="380" fill="#14b8a6" font-size="9">N:1</text>
+
+  <!-- Competencies: Competency → RoleCompetency -->
+  <line x1="970" y1="107" x2="970" y2="125" stroke="#f59e0b80" stroke-width="1"/>
+  <text x="985" y="120" fill="#f59e0b" font-size="9">1:N</text>
+
+  <!-- Competencies: RoleCompetency → CompetencyAssessment (indirect via Competency) -->
+  <line x1="970" y1="157" x2="970" y2="185" stroke="#f59e0b80" stroke-width="1"/>
+
+  <!-- Competencies: PIP → PIPGoal -->
+  <line x1="970" y1="292" x2="970" y2="310" stroke="#f59e0b80" stroke-width="1"/>
+  <text x="985" y="305" fill="#f59e0b" font-size="9">1:N</text>
+
+  <!-- Competencies: PIP → PIPCheckIn -->
+  <line x1="970" y1="342" x2="970" y2="360" stroke="#f59e0b80" stroke-width="1"/>
+  <text x="985" y="355" fill="#f59e0b" font-size="9">1:N</text>
+
+  <!-- WhatsApp: ConversationSession → MessageLog -->
+  <line x1="140" y1="577" x2="145" y2="590" stroke="#f9731680" stroke-width="1"/>
+  <text x="155" y="587" fill="#f97316" font-size="9">1:N</text>
+
+  <!-- ============================================================ -->
+  <!-- RELATIONSHIP LINES — cross-module (dashed gray)              -->
+  <!-- ============================================================ -->
+
+  <!-- Employee → Goal -->
+  <line x1="215" y1="216" x2="405" y2="345" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="300" y="270" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → Review (subject/reviewer) -->
+  <line x1="215" y1="210" x2="390" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="290" y="165" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → PeerNomination -->
+  <line x1="215" y1="206" x2="460" y2="191" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Employee → Feedback -->
+  <line x1="215" y1="220" x2="650" y2="348" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="420" y="282" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → FeedbackRequest -->
+  <line x1="215" y1="224" x2="640" y2="398" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Employee → CompetencyAssessment -->
+  <line x1="215" y1="212" x2="870" y2="200" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="540" y="200" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → PIP -->
+  <line x1="215" y1="218" x2="905" y2="274" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="560" y="240" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → ConversationSession -->
+  <line x1="150" y1="432" x2="140" y2="545" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="155" y="490" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Employee → Notification -->
+  <line x1="215" y1="226" x2="405" y2="558" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="295" y="400" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- JobTitle → RoleCompetency -->
+  <line x1="215" y1="416" x2="885" y2="141" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="550" y="270" fill="#484f58" font-size="9">1:N</text>
+
+  <!-- Review → CompetencyAssessment (during review) -->
+  <line x1="520" y1="130" x2="870" y2="198" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Department → Employee (headed by) -->
+  <!-- already shown via Foundation internal line -->
+
+  <!-- ============================================================ -->
+  <!-- LEGEND                                                       -->
+  <!-- ============================================================ -->
+  <rect x="30" y="660" width="1040" height="40" rx="6" fill="#161b22"/>
+
+  <!-- Foundation -->
+  <rect x="50" y="672" width="12" height="12" rx="2" fill="#3b82f6"/>
+  <text x="67" y="683" fill="#e6edf3" font-size="11">Foundation</text>
+
+  <!-- Goals -->
+  <rect x="165" y="672" width="12" height="12" rx="2" fill="#10b981"/>
+  <text x="182" y="683" fill="#e6edf3" font-size="11">Goals &amp; OKRs</text>
+
+  <!-- Reviews -->
+  <rect x="305" y="672" width="12" height="12" rx="2" fill="#a855f7"/>
+  <text x="322" y="683" fill="#e6edf3" font-size="11">Reviews</text>
+
+  <!-- Feedback -->
+  <rect x="405" y="672" width="12" height="12" rx="2" fill="#14b8a6"/>
+  <text x="422" y="683" fill="#e6edf3" font-size="11">Feedback</text>
+
+  <!-- Competencies -->
+  <rect x="525" y="672" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="542" y="683" fill="#e6edf3" font-size="11">Competencies &amp; PIPs</text>
+
+  <!-- WhatsApp -->
+  <rect x="705" y="672" width="12" height="12" rx="2" fill="#f97316"/>
+  <text x="722" y="683" fill="#e6edf3" font-size="11">WhatsApp</text>
+
+  <!-- Notifications -->
+  <rect x="820" y="672" width="12" height="12" rx="2" fill="#ef4444"/>
+  <text x="837" y="683" fill="#e6edf3" font-size="11">Notifications</text>
+
+  <!-- Legend labels -->
+  <text x="940" y="683" fill="#484f58" font-size="10">── within module</text>
+  <line x="940" y1="678" x2="955" y2="678" stroke="#484f58" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="960" y="683" fill="#484f58" font-size="10">┈ cross-module</text>
+</svg>
+
+</div>
+
+> For an interactive version with field details, filtering, and click-to-inspect, open the [ERD Playground](../../pms-erd.html).
+
+> **Convention:** In the per-section diagrams below, stub entities (shown without fields) represent references to entities defined in other modules. Full field details appear only in the entity's home section.
 
 ### Foundation Entities [↑](#table-of-contents)
 
@@ -668,6 +640,108 @@ erDiagram
 > These are the core people and organisation records: employees, departments, sync history from Sage, and the audit trail that tracks every change. This is the foundation that all other modules -- goals, reviews, feedback -- are built upon.
 
 All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedAt` (DateTime, nullable) from a `BaseEntity` class. Soft-delete is used across all entities — hard deletes are not performed. EF Core global query filters exclude soft-deleted records by default.
+
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="1000" height="680" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="680" rx="8" fill="#0d1117"/>
+
+  <!-- Employee (18 fields → 18×20 + 35 = 395h) -->
+  <rect x="30" y="30" width="280" height="395" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="30" y="30" width="280" height="28" rx="6" fill="#3b82f620"/>
+  <text x="170" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Employee</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string SageEmployeeId "nullable"</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Email</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string FirstName</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">string LastName</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">string Title "nullable"</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">string JobLevel "nullable"</text>
+  <text x="40" y="214" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ManagerId FK "nullable, self-ref"</text>
+  <text x="40" y="234" fill="#f0883e" font-family="monospace" font-size="10.5">Guid DepartmentId FK "nullable"</text>
+  <text x="40" y="254" fill="#e6edf3" font-family="monospace" font-size="10.5">FlagsEnum Role</text>
+  <text x="40" y="274" fill="#e6edf3" font-family="monospace" font-size="10.5">string PhoneNumber "nullable"</text>
+  <text x="40" y="294" fill="#e6edf3" font-family="monospace" font-size="10.5">string PinHash "nullable"</text>
+  <text x="40" y="314" fill="#e6edf3" font-family="monospace" font-size="10.5">int PinFailedAttempts "default 0"</text>
+  <text x="40" y="334" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime PinLockedUntil "nullable"</text>
+  <text x="40" y="354" fill="#e6edf3" font-family="monospace" font-size="10.5">PreferredChannel PreferredChannel</text>
+  <text x="40" y="374" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime HireDate "nullable"</text>
+  <text x="40" y="394" fill="#e6edf3" font-family="monospace" font-size="10.5">EmployeeStatus Status</text>
+
+  <!-- Department (5 fields → 5×20 + 35 = 135h) -->
+  <rect x="380" y="30" width="280" height="135" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="380" y="30" width="280" height="28" rx="6" fill="#3b82f620"/>
+  <text x="520" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Department</text>
+  <text x="390" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="390" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string Name</text>
+  <text x="390" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string SageDepartmentId "nullable"</text>
+  <text x="390" y="134" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ParentDepartmentId FK "nullable"</text>
+  <text x="390" y="154" fill="#f0883e" font-family="monospace" font-size="10.5">Guid HeadId FK "nullable"</text>
+
+  <!-- SageSync (12 fields → 12×20 + 35 = 275h) -->
+  <rect x="380" y="200" width="280" height="275" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="380" y="200" width="280" height="28" rx="6" fill="#3b82f620"/>
+  <text x="520" y="219" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">SageSync</text>
+  <text x="390" y="244" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="390" y="264" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime SyncedAt</text>
+  <text x="390" y="284" fill="#e6edf3" font-family="monospace" font-size="10.5">string Status</text>
+  <text x="390" y="304" fill="#e6edf3" font-family="monospace" font-size="10.5">int EmployeesProcessed</text>
+  <text x="390" y="324" fill="#e6edf3" font-family="monospace" font-size="10.5">int DepartmentsProcessed</text>
+  <text x="390" y="344" fill="#e6edf3" font-family="monospace" font-size="10.5">int EmployeesCreated</text>
+  <text x="390" y="364" fill="#e6edf3" font-family="monospace" font-size="10.5">int EmployeesUpdated</text>
+  <text x="390" y="384" fill="#e6edf3" font-family="monospace" font-size="10.5">int EmployeesDeactivated</text>
+  <text x="390" y="404" fill="#e6edf3" font-family="monospace" font-size="10.5">int DepartmentsCreated</text>
+  <text x="390" y="424" fill="#e6edf3" font-family="monospace" font-size="10.5">int DepartmentsUpdated</text>
+  <text x="390" y="444" fill="#e6edf3" font-family="monospace" font-size="10.5">string Errors "JSON, nullable"</text>
+  <text x="390" y="464" fill="#f0883e" font-family="monospace" font-size="10.5">Guid TriggeredById FK "nullable"</text>
+
+  <!-- AuditLog (9 fields → 9×20 + 35 = 215h) -->
+  <rect x="720" y="30" width="260" height="215" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
+  <rect x="720" y="30" width="260" height="28" rx="6" fill="#3b82f620"/>
+  <text x="850" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">AuditLog</text>
+  <text x="730" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="730" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">AuditAction Action</text>
+  <text x="730" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string EntityType</text>
+  <text x="730" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">Guid EntityId</text>
+  <text x="730" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">Channel Channel</text>
+  <text x="730" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime Timestamp</text>
+  <text x="730" y="194" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ChangedById FK "nullable"</text>
+  <text x="730" y="214" fill="#e6edf3" font-family="monospace" font-size="10.5">string OldValues "JSON, nullable"</text>
+  <text x="730" y="234" fill="#e6edf3" font-family="monospace" font-size="10.5">string NewValues "JSON, nullable"</text>
+
+  <!-- Relationship lines -->
+  <!-- Employee.DepartmentId → Department.Id (belongs to, N:1) -->
+  <path d="M310,234 Q345,234 345,74 Q345,74 380,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="348" y="154" fill="#3b82f6" font-size="9">N:1</text>
+
+  <!-- Employee self-ref ManagerId (reports to) -->
+  <path d="M30,214 Q10,214 10,74 Q10,74 30,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="2" y="148" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Department self-ref ParentDepartmentId (parent) -->
+  <path d="M660,134 Q680,134 680,74 Q680,74 660,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="684" y="104" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Department.HeadId → Employee.Id (headed by, N:1) -->
+  <line x1="380" y1="154" x2="310" y2="74" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="338" y="108" fill="#3b82f6" font-size="9">N:1</text>
+
+  <!-- SageSync.TriggeredById → Employee.Id (triggered by, N:1) -->
+  <path d="M380,464 Q346,464 346,74 Q346,74 310,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="332" y="270" fill="#3b82f6" font-size="9">N:1</text>
+
+  <!-- AuditLog.ChangedById → Employee.Id (changed by, N:1) -->
+  <line x1="720" y1="194" x2="310" y2="74" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="510" y="126" fill="#3b82f6" font-size="9">N:1</text>
+
+  <!-- Legend -->
+  <rect x="30" y="640" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="648" width="12" height="12" rx="2" fill="#3b82f6"/>
+  <text x="67" y="659" fill="#e6edf3" font-size="10">Foundation entities</text>
+  <text x="200" y="659" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="250" y="659" fill="#f0883e" font-size="10">■ FK</text>
+  <text x="300" y="659" fill="#e6edf3" font-size="10">■ Regular field</text>
+</svg>
+</div>
 
 #### Employee
 
@@ -683,9 +757,11 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | ManagerId | FK → Employee | No | — | Read-only | Read-only | Synced from Sage, self-referencing |
 | DepartmentId | FK → [Department](#department) | Yes | — | Read-only | Read-only | Synced from Sage |
 | JobTitleId | FK → [JobTitle](#competency-frameworks) | No | null | Editable | Read-only | Mapped from Title during sync, links to competency framework |
-| Role | [Employee, Manager, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | Flags enum — supports multiple roles |
+| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | Flags enum — supports multiple roles |
 | PhoneNumber | string | No | — | Editable | Read-only | Used for WhatsApp channel identification |
-| WhatsAppPinHash | string | No | null | Editable | Read-only | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
+| PinHash | string | No | null | Editable | Read-only | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
+| PinFailedAttempts | int | Yes | 0 | Editable | Read-only | Tracks consecutive failed PIN attempts |
+| PinLockedUntil | DateTime | No | null | Editable | Read-only | Set to 15 minutes from lockout when max attempts (3) reached |
 | PreferredChannel | [Web, WhatsApp] | Yes | Web | Editable | Read-only | |
 | HireDate | DateTime | No | — | Read-only | Read-only | Synced from Sage |
 | Status | [Active, Inactive] | Yes | Active | Editable | Editable | Synced from Sage |
@@ -710,12 +786,16 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
 | SyncedAt | DateTime | Yes | Now | |
-| Status | [Pending, Running, Completed, Failed] | Yes | Pending | |
+| Status | [Pending, Completed, Failed] | Yes | Pending | String field, not enum |
 | EmployeesProcessed | int | Yes | 0 | |
 | DepartmentsProcessed | int | Yes | 0 | |
 | EmployeesCreated | int | Yes | 0 | |
 | EmployeesUpdated | int | Yes | 0 | |
+| EmployeesDeactivated | int | Yes | 0 | |
+| DepartmentsCreated | int | Yes | 0 | |
+| DepartmentsUpdated | int | Yes | 0 | |
 | Errors | JSON | No | null | Structured error log for failed records |
+| TriggeredById | FK → [Employee](#employee) | No | null | Employee who triggered manual sync |
 
 > Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)).
 
@@ -727,7 +807,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | EntityType | string | Yes | — | e.g. "Review", "PIP", "Goal" |
 | EntityId | Guid | Yes | — | |
 | Action | [Created, Updated, Deleted, StateChanged] | Yes | — | |
-| ChangedById | FK → [Employee](#employee) | Yes | — | |
+| ChangedById | FK → [Employee](#employee) | No | null | nullable — system-initiated changes may not have a user |
 | Channel | [Web, WhatsApp, MCP, System] | Yes | — | Tracks which channel initiated the change |
 | OldValues | JSON | No | null | Previous state of changed fields |
 | NewValues | JSON | No | null | New state of changed fields |
@@ -740,6 +820,67 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 > **Summary**
 >
 > Goals are the objectives each employee works toward -- for example, "Increase production output by 15%." Each goal has measurable key results that define what success looks like in concrete numbers. Goals can cascade from organisation-wide targets down to team and individual levels, so everyone's work connects to the bigger picture.
+
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="380" rx="8" fill="#0d1117"/>
+
+  <!-- Goal (12 fields → 12×20 + 35 = 275h) -->
+  <rect x="30" y="30" width="320" height="275" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="30" y="30" width="320" height="28" rx="6" fill="#10b98120"/>
+  <text x="190" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Goal</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string Title</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Description "nullable"</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">GoalStatus Status</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">GoalType Type</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">int Weight "0-100, default 100"</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">int ManualProgress "0-100"</text>
+  <text x="40" y="214" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime DueDate "nullable"</text>
+  <text x="40" y="234" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime PeriodStart "nullable, deferred"</text>
+  <text x="40" y="254" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime PeriodEnd "nullable, deferred"</text>
+  <text x="40" y="274" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK</text>
+  <text x="40" y="294" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ParentGoalId FK "nullable, deferred"</text>
+
+  <!-- KeyResult (7 fields → 7×20 + 35 = 175h) -->
+  <rect x="420" y="30" width="330" height="175" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.5"/>
+  <rect x="420" y="30" width="330" height="28" rx="6" fill="#10b98120"/>
+  <text x="585" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">KeyResult</text>
+  <text x="430" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="430" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string Title</text>
+  <text x="430" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">KeyResultUnit Unit</text>
+  <text x="430" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">KeyResultStatus Status</text>
+  <text x="430" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">decimal TargetValue</text>
+  <text x="430" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">decimal CurrentValue</text>
+  <text x="430" y="194" fill="#f0883e" font-family="monospace" font-size="10.5">Guid GoalId FK</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="820" y="120" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="885" y="141" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- Goal.EmployeeId → Employee stub (N:1) -->
+  <line x1="350" y1="274" x2="820" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="585" y="198" fill="#484f58" font-size="9">N:1</text>
+
+  <!-- KeyResult.GoalId → Goal.Id (N:1) -->
+  <line x1="420" y1="194" x2="350" y2="74" stroke="#10b98180" stroke-width="1.2"/>
+  <text x="378" y="128" fill="#10b981" font-size="9">N:1</text>
+
+  <!-- Goal self-ref ParentGoalId → Id -->
+  <path d="M30,294 Q10,294 10,74 Q10,74 30,74" fill="none" stroke="#10b98180" stroke-width="1.2"/>
+  <text x="2" y="184" fill="#10b981" font-size="8">self</text>
+
+  <!-- Legend -->
+  <rect x="30" y="340" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="348" width="12" height="12" rx="2" fill="#10b981"/>
+  <text x="67" y="359" fill="#e6edf3" font-size="10">Goals &amp; OKRs</text>
+  <rect x="180" y="348" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="197" y="359" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="340" y="359" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="390" y="359" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
 
 #### Goal
 
@@ -756,7 +897,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Editable | Editable | Editable | Editable | See status transitions below |
 | DueDate | DateTime | No | — | Editable | Editable | Read-only | Read-only | Must be future date on creation |
 | Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | 0–100. All of an employee's goals should sum to 100% |
-| Progress | int | — | 0 | Read-only | Read-only | Read-only | Read-only | Calculated from [KeyResults](#key-result) if any, otherwise manual (0–100) |
+| ManualProgress | int | — | 0 | Read-only | Editable | Read-only | Read-only | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
 | KeyResults | Collection of [KeyResult](#key-result) | No | — | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | Current values editable while Active. 0–5 per goal |
 
 **State Diagram**
@@ -800,6 +941,115 @@ stateDiagram-v2
 > **Summary**
 >
 > This covers the full lifecycle of performance reviews. HR creates a review cycle (e.g., "Q1 2026 Review"), configures which perspectives to include (self-assessment, manager review, peer feedback, upward reviews), and the system automatically generates all the individual reviews. Managers nominate peer reviewers, employees complete their assessments, and HR can calibrate ratings across the organisation before finalising results.
+
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="520" rx="8" fill="#0d1117"/>
+
+  <!-- ReviewCycle (8 fields → 8×20 + 35 = 195h) -->
+  <rect x="30" y="30" width="310" height="195" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="30" y="30" width="310" height="28" rx="6" fill="#a855f720"/>
+  <text x="185" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewCycle</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string Name</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">CycleTypeEnum Type</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">JSON Perspectives</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">JSON DepartmentScope "nullable"</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime StartDate</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime EndDate</text>
+  <text x="40" y="214" fill="#e6edf3" font-family="monospace" font-size="10.5">CycleStatusEnum Status</text>
+
+  <!-- Review (8 fields → 8×20 + 35 = 195h) -->
+  <rect x="30" y="260" width="310" height="195" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="30" y="260" width="310" height="28" rx="6" fill="#a855f720"/>
+  <text x="185" y="279" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Review</text>
+  <text x="40" y="304" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="324" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CycleId FK</text>
+  <text x="40" y="344" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK "person being reviewed"</text>
+  <text x="40" y="364" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ReviewerId FK "person giving review"</text>
+  <text x="40" y="384" fill="#e6edf3" font-family="monospace" font-size="10.5">ReviewTypeEnum Type</text>
+  <text x="40" y="404" fill="#e6edf3" font-family="monospace" font-size="10.5">ReviewStatusEnum Status</text>
+  <text x="40" y="424" fill="#e6edf3" font-family="monospace" font-size="10.5">int OverallRating "1-5, nullable"</text>
+  <text x="40" y="444" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime SubmittedAt "nullable"</text>
+
+  <!-- ReviewQuestion (6 fields → 6×20 + 35 = 155h) -->
+  <rect x="400" y="30" width="280" height="155" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="400" y="30" width="280" height="28" rx="6" fill="#a855f720"/>
+  <text x="540" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewQuestion</text>
+  <text x="410" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="410" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CycleId FK</text>
+  <text x="410" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Text</text>
+  <text x="410" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string Category</text>
+  <text x="410" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">QuestionTypeEnum Type</text>
+  <text x="410" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">int SortOrder</text>
+
+  <!-- ReviewResponse (5 fields → 5×20 + 35 = 135h) -->
+  <rect x="400" y="220" width="280" height="135" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="400" y="220" width="280" height="28" rx="6" fill="#a855f720"/>
+  <text x="540" y="239" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewResponse</text>
+  <text x="410" y="264" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="410" y="284" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ReviewId FK</text>
+  <text x="410" y="304" fill="#f0883e" font-family="monospace" font-size="10.5">Guid QuestionId FK</text>
+  <text x="410" y="324" fill="#e6edf3" font-family="monospace" font-size="10.5">int Rating "1-5, nullable"</text>
+  <text x="410" y="344" fill="#e6edf3" font-family="monospace" font-size="10.5">text Comment "nullable"</text>
+
+  <!-- PeerNomination (6 fields → 6×20 + 35 = 155h) -->
+  <rect x="400" y="390" width="310" height="155" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
+  <rect x="400" y="390" width="310" height="28" rx="6" fill="#a855f720"/>
+  <text x="555" y="409" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PeerNomination</text>
+  <text x="410" y="434" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="410" y="454" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CycleId FK</text>
+  <text x="410" y="474" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK "person being reviewed"</text>
+  <text x="410" y="494" fill="#f0883e" font-family="monospace" font-size="10.5">Guid NominatedPeerId FK</text>
+  <text x="410" y="514" fill="#f0883e" font-family="monospace" font-size="10.5">Guid NominatedById FK "manager"</text>
+  <text x="410" y="534" fill="#e6edf3" font-family="monospace" font-size="10.5">NominationStatusEnum Status</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="770" y="280" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="835" y="301" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- Review.CycleId → ReviewCycle.Id (N:1) -->
+  <path d="M30,324 Q15,324 15,74 Q15,74 30,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
+  <text x="4" y="200" fill="#a855f7" font-size="9">N:1</text>
+
+  <!-- ReviewQuestion.CycleId → ReviewCycle.Id (N:1) -->
+  <line x1="400" y1="94" x2="340" y2="74" stroke="#a855f780" stroke-width="1.2"/>
+  <text x="364" y="78" fill="#a855f7" font-size="9">N:1</text>
+
+  <!-- PeerNomination.CycleId → ReviewCycle.Id (N:1) -->
+  <path d="M400,454 Q370,454 370,74 Q370,74 340,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
+  <text x="358" y="264" fill="#a855f7" font-size="9">N:1</text>
+
+  <!-- ReviewResponse.ReviewId → Review.Id (N:1) -->
+  <line x1="400" y1="284" x2="340" y2="304" stroke="#a855f780" stroke-width="1.2"/>
+  <text x="364" y="288" fill="#a855f7" font-size="9">N:1</text>
+
+  <!-- ReviewResponse.QuestionId → ReviewQuestion.Id (N:1) -->
+  <path d="M680,304 Q695,304 695,74 Q695,74 680,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
+  <text x="698" y="190" fill="#a855f7" font-size="9">N:1</text>
+
+  <!-- Review.EmployeeId + ReviewerId → Employee stub (N:1) -->
+  <line x1="340" y1="344" x2="770" y2="290" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="550" y="310" fill="#484f58" font-size="9">N:1</text>
+  <line x1="340" y1="364" x2="770" y2="300" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- PeerNomination.EmployeeId + NominatedPeerId + NominatedById → Employee stub (N:1) -->
+  <line x1="710" y1="474" x2="770" y2="288" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="746" y="380" fill="#484f58" font-size="9">N:1</text>
+  <line x1="710" y1="494" x2="770" y2="296" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+  <line x1="710" y1="514" x2="770" y2="304" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Legend -->
+  <rect x="30" y="480" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="488" width="12" height="12" rx="2" fill="#a855f7"/>
+  <text x="67" y="499" fill="#e6edf3" font-size="10">Performance Reviews</text>
+  <rect x="210" y="488" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="227" y="499" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="370" y="499" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="420" y="499" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
 
 #### ReviewCycle
 
@@ -962,6 +1212,62 @@ When a ReviewCycle transitions from **InProgress → Calibration**:
 >
 > This enables feedback between employees outside of formal review cycles. Anyone can send praise or constructive feedback to a colleague at any time, or request feedback from someone specific. Visibility controls let the sender decide who can see the feedback -- just the recipient, the recipient's manager, or everyone. Unanswered requests automatically expire after 14 days.
 
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="300" rx="8" fill="#0d1117"/>
+
+  <!-- Feedback (7 fields → 7×20 + 35 = 175h) -->
+  <rect x="30" y="30" width="330" height="175" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.5"/>
+  <rect x="30" y="30" width="330" height="28" rx="6" fill="#14b8a620"/>
+  <text x="195" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Feedback</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid FromId FK</text>
+  <text x="40" y="114" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ToId FK</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">text Content</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">FeedbackTypeEnum Type</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">VisibilityEnum Visibility</text>
+  <text x="40" y="194" fill="#f0883e" font-family="monospace" font-size="10.5">Guid RequestId FK "nullable"</text>
+
+  <!-- FeedbackRequest (5 fields → 5×20 + 35 = 135h) -->
+  <rect x="430" y="30" width="320" height="135" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.5"/>
+  <rect x="430" y="30" width="320" height="28" rx="6" fill="#14b8a620"/>
+  <text x="590" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">FeedbackRequest</text>
+  <text x="440" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="440" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid RequesterId FK</text>
+  <text x="440" y="114" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ResponderId FK</text>
+  <text x="440" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">text Message "nullable"</text>
+  <text x="440" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">FRStatusEnum Status</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="820" y="80" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="885" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- Feedback.RequestId → FeedbackRequest.Id (N:1) -->
+  <line x1="360" y1="194" x2="430" y2="74" stroke="#14b8a680" stroke-width="1.2"/>
+  <text x="388" y="128" fill="#14b8a6" font-size="9">N:1</text>
+
+  <!-- Feedback.FromId + ToId → Employee stub (N:1) -->
+  <line x1="360" y1="94" x2="820" y2="92" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="590" y="86" fill="#484f58" font-size="9">N:1</text>
+  <line x1="360" y1="114" x2="820" y2="100" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- FeedbackRequest.RequesterId + ResponderId → Employee stub (N:1) -->
+  <line x1="750" y1="94" x2="820" y2="90" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="780" y="86" fill="#484f58" font-size="9">N:1</text>
+  <line x1="750" y1="114" x2="820" y2="98" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Legend -->
+  <rect x="30" y="260" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="268" width="12" height="12" rx="2" fill="#14b8a6"/>
+  <text x="67" y="279" fill="#e6edf3" font-size="10">Continuous Feedback</text>
+  <rect x="210" y="268" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="227" y="279" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="370" y="279" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="420" y="279" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
+
 #### Feedback
 
 | Attribute | Type | Required | Default | Business Rules |
@@ -1010,6 +1316,90 @@ stateDiagram-v2
 > **Summary**
 >
 > Competencies are the skills and behaviours expected for each job title -- for example, "Leadership" or "Safety Compliance." HR defines these competencies, sets the expected proficiency level for each role, and the system tracks how employees measure up through assessments. This helps identify skill gaps and development needs across the organisation.
+
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="380" rx="8" fill="#0d1117"/>
+
+  <!-- Competency (4 fields → 4×20 + 35 = 115h) -->
+  <rect x="30" y="30" width="250" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="30" y="30" width="250" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="155" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Competency</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">string Name</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Description</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string Category</text>
+
+  <!-- JobTitle (4 fields → 4×20 + 35 = 115h) -->
+  <rect x="30" y="180" width="250" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="30" y="180" width="250" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="155" y="199" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">JobTitle</text>
+  <text x="40" y="224" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="244" fill="#e6edf3" font-family="monospace" font-size="10.5">string Name "normalized title"</text>
+  <text x="40" y="264" fill="#e6edf3" font-family="monospace" font-size="10.5">string SageTitle "raw from Sage"</text>
+  <text x="40" y="284" fill="#e6edf3" font-family="monospace" font-size="10.5">string JobLevel "nullable"</text>
+
+  <!-- RoleCompetency (4 fields → 4×20 + 35 = 115h) -->
+  <rect x="360" y="30" width="260" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="360" y="30" width="260" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="490" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">RoleCompetency</text>
+  <text x="370" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="370" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid JobTitleId FK</text>
+  <text x="370" y="114" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CompetencyId FK</text>
+  <text x="370" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">int ExpectedLevel "1-5"</text>
+
+  <!-- CompetencyAssessment (7 fields → 7×20 + 35 = 175h) -->
+  <rect x="360" y="180" width="310" height="175" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="360" y="180" width="310" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="515" y="199" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">CompetencyAssessment</text>
+  <text x="370" y="224" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="370" y="244" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK</text>
+  <text x="370" y="264" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CompetencyId FK</text>
+  <text x="370" y="284" fill="#e6edf3" font-family="monospace" font-size="10.5">int Level "1-5"</text>
+  <text x="370" y="304" fill="#f0883e" font-family="monospace" font-size="10.5">Guid AssessedById FK</text>
+  <text x="370" y="324" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ReviewId FK "nullable"</text>
+  <text x="370" y="344" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime AssessedAt</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="750" y="200" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="815" y="221" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Stub: Review (gray, dashed) -->
+  <rect x="750" y="260" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="815" y="281" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Review</text>
+
+  <!-- Relationship lines -->
+  <!-- RoleCompetency.CompetencyId → Competency.Id (N:1) -->
+  <line x1="360" y1="114" x2="280" y2="74" stroke="#f59e0b80" stroke-width="1.2"/>
+  <text x="314" y="88" fill="#f59e0b" font-size="9">N:1</text>
+
+  <!-- RoleCompetency.JobTitleId → JobTitle.Id (N:1) -->
+  <line x1="360" y1="94" x2="280" y2="224" stroke="#f59e0b80" stroke-width="1.2"/>
+  <text x="314" y="164" fill="#f59e0b" font-size="9">N:1</text>
+
+  <!-- CompetencyAssessment.CompetencyId → Competency.Id (N:1) -->
+  <path d="M360,264 Q320,264 320,74 Q320,74 280,74" fill="none" stroke="#f59e0b80" stroke-width="1.2"/>
+  <text x="308" y="170" fill="#f59e0b" font-size="9">N:1</text>
+
+  <!-- CompetencyAssessment.EmployeeId + AssessedById → Employee stub (N:1) -->
+  <line x1="670" y1="244" x2="750" y2="212" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="704" y="222" fill="#484f58" font-size="9">N:1</text>
+  <line x1="670" y1="304" x2="750" y2="220" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- CompetencyAssessment.ReviewId → Review stub (N:1) -->
+  <line x1="670" y1="324" x2="750" y2="276" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="704" y="294" fill="#484f58" font-size="9">N:1</text>
+
+  <!-- Legend -->
+  <rect x="30" y="340" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="348" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="67" y="359" fill="#e6edf3" font-size="10">Competencies &amp; PIPs</text>
+  <rect x="210" y="348" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="227" y="359" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="370" y="359" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="420" y="359" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
 
 #### Competency
 
@@ -1063,6 +1453,72 @@ stateDiagram-v2
 > **Summary**
 >
 > A Performance Improvement Plan is a formal process for employees who are underperforming. HR or a manager creates a PIP with a clear reason, specific improvement goals, a timeframe, and regular check-in dates. The system tracks every step with a full audit trail, which is critical because PIP records may be needed as evidence in labour disputes or disciplinary proceedings.
+
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" width="1000" height="340" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="340" rx="8" fill="#0d1117"/>
+
+  <!-- PIP (7 fields → 7×20 + 35 = 175h) -->
+  <rect x="30" y="30" width="300" height="175" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="30" y="30" width="300" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="180" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIP</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK</text>
+  <text x="40" y="114" fill="#f0883e" font-family="monospace" font-size="10.5">Guid InitiatedById FK</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">text Reason</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime StartDate</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime EndDate</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">PIPStatusEnum Status</text>
+
+  <!-- PIPGoal (6 fields → 6×20 + 35 = 155h) -->
+  <rect x="400" y="30" width="280" height="155" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="400" y="30" width="280" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="540" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIPGoal</text>
+  <text x="410" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="410" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid PIPId FK</text>
+  <text x="410" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Title</text>
+  <text x="410" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string Target</text>
+  <text x="410" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">PIPGoalStatusEnum Status</text>
+  <text x="410" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">int SortOrder</text>
+
+  <!-- PIPCheckIn (5 fields → 5×20 + 35 = 135h) -->
+  <rect x="400" y="220" width="280" height="135" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
+  <rect x="400" y="220" width="280" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="540" y="239" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIPCheckIn</text>
+  <text x="410" y="264" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="410" y="284" fill="#f0883e" font-family="monospace" font-size="10.5">Guid PIPId FK</text>
+  <text x="410" y="304" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime Date</text>
+  <text x="410" y="324" fill="#e6edf3" font-family="monospace" font-size="10.5">text Notes</text>
+  <text x="410" y="344" fill="#e6edf3" font-family="monospace" font-size="10.5">ProgressEnum Progress</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="770" y="80" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="835" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- PIPGoal.PIPId → PIP.Id (N:1) -->
+  <line x1="400" y1="94" x2="330" y2="74" stroke="#f59e0b80" stroke-width="1.2"/>
+  <text x="358" y="78" fill="#f59e0b" font-size="9">N:1</text>
+
+  <!-- PIPCheckIn.PIPId → PIP.Id (N:1) -->
+  <path d="M400,284 Q370,284 370,74 Q370,74 330,74" fill="none" stroke="#f59e0b80" stroke-width="1.2"/>
+  <text x="358" y="180" fill="#f59e0b" font-size="9">N:1</text>
+
+  <!-- PIP.EmployeeId + InitiatedById → Employee stub (N:1) -->
+  <line x1="330" y1="94" x2="770" y2="92" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="550" y="86" fill="#484f58" font-size="9">N:1</text>
+  <line x1="330" y1="114" x2="770" y2="100" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Legend -->
+  <rect x="30" y="300" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="308" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="67" y="319" fill="#e6edf3" font-size="10">Competencies &amp; PIPs</text>
+  <rect x="210" y="308" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="227" y="319" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="370" y="319" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="420" y="319" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
 
 #### PIP
 
@@ -1133,19 +1589,67 @@ stateDiagram-v2
 >
 > This tracks every WhatsApp conversation between the system and an employee. Each conversation is a "session" that records which action the employee is performing (e.g., updating a goal or submitting a review), what step they are on, and every message exchanged. Sessions automatically expire after 30 minutes of inactivity to keep things tidy.
 
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="300" rx="8" fill="#0d1117"/>
+
+  <!-- ConversationSession (7 fields → 7×20 + 35 = 175h) -->
+  <rect x="30" y="30" width="310" height="175" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.5"/>
+  <rect x="30" y="30" width="310" height="28" rx="6" fill="#f9731620"/>
+  <text x="185" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ConversationSession</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string PhoneNumber</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">SessionStatus Status</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">string CurrentFlowId "nullable"</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">string FlowState "JSON, nullable"</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime LastActivityAt</text>
+
+  <!-- MessageLog (6 fields → 6×20 + 35 = 155h) -->
+  <rect x="420" y="30" width="290" height="155" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.5"/>
+  <rect x="420" y="30" width="290" height="28" rx="6" fill="#f9731620"/>
+  <text x="565" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">MessageLog</text>
+  <text x="430" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="430" y="94" fill="#e6edf3" font-family="monospace" font-size="10.5">MessageDirection Direction</text>
+  <text x="430" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string PhoneNumber</text>
+  <text x="430" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string MessageText</text>
+  <text x="430" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime Timestamp</text>
+  <text x="430" y="174" fill="#f0883e" font-family="monospace" font-size="10.5">Guid SessionId FK "nullable"</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="800" y="80" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="865" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- MessageLog.SessionId → ConversationSession.Id (N:1) -->
+  <line x1="420" y1="174" x2="340" y2="74" stroke="#f9731680" stroke-width="1.2"/>
+  <text x="374" y="118" fill="#f97316" font-size="9">N:1</text>
+
+  <!-- ConversationSession.EmployeeId → Employee stub (N:1) -->
+  <line x1="340" y1="94" x2="800" y2="96" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="570" y="88" fill="#484f58" font-size="9">N:1</text>
+
+  <!-- Legend -->
+  <rect x="30" y="260" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="268" width="12" height="12" rx="2" fill="#f97316"/>
+  <text x="67" y="279" fill="#e6edf3" font-size="10">WhatsApp Channel</text>
+  <rect x="200" y="268" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="217" y="279" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="360" y="279" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="410" y="279" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
+
 #### Conversation Session
 
 | Attribute | Type | Required | Default | Active | Completed | Expired | Business Rules |
 |-----------|------|----------|---------|--------|-----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | |
 | EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | |
-| Channel | [WhatsApp, Web] | Yes | — | Read-only | Read-only | Read-only | |
-| WhatsAppPhoneNumber | string | No | null | Read-only | Read-only | Read-only | |
-| CurrentFlow | [GoalUpdate, ReviewSubmission, FeedbackGive, ...] | Yes | — | Editable | Read-only | Read-only | The action being performed |
-| CurrentStep | int | Yes | 0 | Editable | Read-only | Read-only | Progress within the multi-step flow |
-| FlowData | JSON | No | null | Editable | Read-only | Read-only | Accumulated data for the current flow |
+| PhoneNumber | string | Yes | — | Read-only | Read-only | Read-only | WhatsApp phone number |
 | Status | [Active, Completed, Expired] | Yes | Active | Editable | Read-only | Read-only | |
-| StartedAt | DateTime | Yes | Now | Read-only | Read-only | Read-only | |
+| CurrentFlowId | string | No | null | Editable | Read-only | Read-only | Identifies the active conversation flow |
+| FlowState | JSON string | No | null | Editable | Read-only | Read-only | Flow-specific state blob, cleared on complete/expire |
 | LastActivityAt | DateTime | Yes | Now | Editable | Read-only | Read-only | Updated on each interaction |
 
 > Sessions automatically expire after 30 minutes of inactivity via the `SessionExpiryJob` (see [Background Job Engine](#background-job-engine)). Only one Active session per employee at a time.
@@ -1166,14 +1670,11 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | |
-| SessionId | FK → [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
 | Direction | [Inbound, Outbound] | Yes | — | |
-| WhatsAppMessageId | string | Yes | — | External message ID from WhatsApp Business API |
-| MessageType | [Text, Interactive, Template, Media] | Yes | — | |
-| Content | JSON | Yes | — | Full message payload |
-| SentAt | DateTime | Yes | Now | |
-| DeliveryStatus | [Sent, Delivered, Read, Failed] | Yes | Sent | Updated via webhook callbacks |
+| PhoneNumber | string | Yes | — | WhatsApp phone number |
+| MessageText | string | Yes | — | Message content |
+| Timestamp | DateTime | Yes | Now | |
+| SessionId | FK → [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
 
 > Message logs are immutable — they serve as a complete record of all WhatsApp communication.
 
@@ -1183,22 +1684,59 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 >
 > The notification system keeps everyone informed about what needs their attention. It sends reminders about upcoming review deadlines, alerts when feedback is received, PIP check-in reminders, and sync error reports for HR. Notifications are delivered through each employee's preferred channel -- an in-app bell for web users, WhatsApp messages for field workers, or email for critical alerts. Failed deliveries are automatically retried up to three times.
 
+<div style="max-width:100%;overflow-x:auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 310" width="1000" height="310" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1000" height="310" rx="8" fill="#0d1117"/>
+
+  <!-- Notification (10 fields → 10×20 + 35 = 235h) -->
+  <rect x="30" y="30" width="340" height="235" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
+  <rect x="30" y="30" width="340" height="28" rx="6" fill="#ef444420"/>
+  <text x="200" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Notification</text>
+  <text x="40" y="74" fill="#3fb950" font-family="monospace" font-size="10.5">Guid Id PK</text>
+  <text x="40" y="94" fill="#f0883e" font-family="monospace" font-size="10.5">Guid RecipientEmployeeId FK</text>
+  <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">NotificationChannel Channel</text>
+  <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">NotificationStatus Status</text>
+  <text x="40" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">string Subject</text>
+  <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">string MessageContent</text>
+  <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">int RetryCount "default 0, max 3"</text>
+  <text x="40" y="214" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime SentAt "nullable"</text>
+  <text x="40" y="234" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime DeliveredAt "nullable"</text>
+  <text x="40" y="254" fill="#e6edf3" font-family="monospace" font-size="10.5">string FailureReason "nullable"</text>
+
+  <!-- Stub: Employee (gray, dashed) -->
+  <rect x="480" y="80" width="130" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="545" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
+
+  <!-- Relationship lines -->
+  <!-- Notification.RecipientEmployeeId → Employee stub (N:1) -->
+  <line x1="370" y1="94" x2="480" y2="96" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="420" y="88" fill="#484f58" font-size="9">N:1</text>
+
+  <!-- Legend -->
+  <rect x="30" y="275" width="940" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="283" width="12" height="12" rx="2" fill="#ef4444"/>
+  <text x="67" y="294" fill="#e6edf3" font-size="10">Notifications</text>
+  <rect x="170" y="283" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="187" y="294" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="330" y="294" fill="#3fb950" font-size="10">■ PK</text>
+  <text x="380" y="294" fill="#f0883e" font-size="10">■ FK</text>
+</svg>
+</div>
+
 #### Notification
 
 | Attribute | Type | Required | Default | Pending | Sent | Delivered | Failed | Business Rules |
 |-----------|------|----------|---------|---------|------|-----------|--------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| Type | See [Notification Triggers](#notification-triggers) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| Title | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| Body | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| EntityType | string | No | null | Read-only | Read-only | Read-only | Read-only | e.g. "Review", "Goal" — link to related entity |
-| EntityId | Guid | No | null | Read-only | Read-only | Read-only | Read-only | |
-| Channel | [Web, WhatsApp, Email] | Yes | — | Read-only | Read-only | Read-only | Read-only | Based on employee's PreferredChannel |
+| RecipientEmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
+| Channel | [WhatsApp, Email] | Yes | — | Read-only | Read-only | Read-only | Read-only | Based on employee's PreferredChannel |
 | Status | [Pending, Sent, Delivered, Failed] | Yes | Pending | Editable | Editable | Read-only | Editable | Failed can be retried |
-| ScheduledAt | DateTime | Yes | Now | Read-only | Read-only | Read-only | Read-only | |
-| SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | Set when sent |
+| Subject | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
+| MessageContent | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
 | RetryCount | int | Yes | 0 | Read-only | Read-only | Read-only | Editable | Max 3 retries |
+| SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | Set when sent |
+| DeliveredAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set when delivered |
+| FailureReason | string | No | null | Hidden | Hidden | Hidden | Read-only | Reason for last failure |
 
 > Notifications are created by the system (never manually). Failed deliveries are automatically retried up to 3 times via the `NotificationRetryJob` (see [Background Job Engine](#background-job-engine)).
 
