@@ -3,6 +3,7 @@
 @page "/goals/{GoalId:guid}/edit"
 @using MudBlazor
 @using PMS.Web.Models
+@using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
@@ -59,234 +60,180 @@ else if (!IsNewMode && _goal is null)
 }
 else
 {
-    <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+    <div class="pms-form mt-4">
 
-        @* ── Status, Progress, Weight ── *@
-        <MudGrid Class="mb-4">
-            <MudItem xs="12" sm="4">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Status:</MudText>
-                @if (IsViewMode || IsNewMode)
-                {
-                    <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_status)" Class="mt-1">@_status</MudChip>
-                }
-                else
-                {
-                    <MudSelect @bind-Value="_status" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-1">
-                        <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
-                        <MudSelectItem Value="@("Active")">Active</MudSelectItem>
-                        <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
-                        <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
-                    </MudSelect>
-                }
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Overall Progress:</MudText>
-                <MudText Typo="Typo.h5" Class="mt-1">@_progress%</MudText>
-                <MudProgressLinear Value="@_progress" Color="@GetProgressColor(_progress)"
-                                   Size="Size.Medium" Rounded="true" Class="mt-1" />
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Weight:</MudText>
-                <MudText Typo="Typo.h5" Class="mt-1">@_weight%</MudText>
-            </MudItem>
-        </MudGrid>
+        @* ── Status & Progress summary ── *@
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">Status</div>
+                <div class="field-value">
+                    @if (IsViewMode || IsNewMode)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_status)" Class="mt-1">@_status</MudChip>
+                    }
+                    else
+                    {
+                        <MudSelect @bind-Value="_status" Margin="Margin.Dense" Variant="Variant.Outlined">
+                            <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
+                            <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                            <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+                            <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+                        </MudSelect>
+                    }
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Weight</div>
+                <div class="field-value">@_weight%</div>
+            </div>
+            <div class="field-full">
+                <div class="field-label">Overall Progress</div>
+                <div class="field-value d-flex align-center gap-3 mt-1">
+                    <MudText Typo="Typo.h6">@_progress%</MudText>
+                    <MudProgressLinear Value="@_progress" Color="@GetProgressColor(_progress)"
+                                       Size="Size.Medium" Rounded="true" Style="flex:1;" />
+                </div>
+            </div>
+        </div>
 
-        <MudDivider Class="mb-4" />
+        <div class="section-divider"></div>
 
-        @* ── Goal Definition Fields ── *@
+        @* ── Goal Definition ── *@
+        <div class="section-header">Goal Details</div>
+
         @if (CanEditDefinition)
         {
-            <MudTextField @bind-Value="_title" Label="Goal Title" Required="true" Class="mb-3" />
-            <MudTextField @bind-Value="_description" Label="Description" Lines="3" Class="mb-3" />
-            <MudGrid>
-                <MudItem xs="6">
-                    <MudSelect @bind-Value="_type" Label="Goal Type" Class="mb-3">
+            <div class="field-grid mb-3">
+                <div class="field-full">
+                    <MudTextField @bind-Value="_title" Label="Goal Title" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <div class="field-full">
+                    <MudTextField @bind-Value="_description" Label="Description" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <div>
+                    <MudSelect @bind-Value="_type" Label="Goal Type" Variant="Variant.Outlined" Margin="Margin.Dense">
                         <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
                         <MudSelectItem Value="@("Team")">Team</MudSelectItem>
                         <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
                     </MudSelect>
-                </MudItem>
-                <MudItem xs="6">
-                    <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Class="mb-3" />
-                </MudItem>
-            </MudGrid>
+                </div>
+                <div>
+                    <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+            </div>
         }
         else
         {
-            @* Read-only display for Active/Completed/Cancelled or View mode *@
-            <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Title</MudText>
-            <MudText Typo="Typo.h6" Class="mb-3">@_title</MudText>
-
-            @if (!string.IsNullOrWhiteSpace(_description))
-            {
-                <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Description</MudText>
-                <MudText Class="mb-3">@_description</MudText>
-            }
-
-            <MudGrid Class="mb-3">
-                <MudItem xs="6">
-                    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Type</MudText>
-                    <MudText>@_type</MudText>
-                </MudItem>
-                <MudItem xs="6">
-                    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Due Date</MudText>
-                    <MudText>@(_dueDate?.ToString("d MMM yyyy") ?? "—")</MudText>
-                </MudItem>
-            </MudGrid>
-
-            @* In edit mode for Active goals: allow due date change *@
-            @if (IsEditMode && _status == "Active")
-            {
-                <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Class="mb-3" />
-            }
+            <div class="field-grid mb-3">
+                <div class="field-full">
+                    <div class="field-label">Title</div>
+                    <div class="field-value">@_title</div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(_description))
+                {
+                    <div class="field-full">
+                        <div class="field-label">Description</div>
+                        <div class="field-value">@_description</div>
+                    </div>
+                }
+                <div>
+                    <div class="field-label">Type</div>
+                    <div class="field-value">@_type</div>
+                </div>
+                <div>
+                    <div class="field-label">Due Date</div>
+                    @if (IsEditMode && _status == "Active")
+                    {
+                        <MudDatePicker @bind-Date="_dueDate" Label="Due Date" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    }
+                    else
+                    {
+                        <div class="field-value">@(_dueDate?.ToString("d MMM yyyy") ?? "—")</div>
+                    }
+                </div>
+            </div>
         }
 
-        <MudDivider Class="my-4" />
+        <div class="section-divider"></div>
+
+        @* ── Employee (always read-only — set from JWT at creation) ── *@
+        <div class="section-header">Ownership</div>
+
+        <div class="field-grid mb-3">
+            <div>
+                <EntitySelector TItem="EmployeeListDto"
+                                Label="Employee"
+                                Value="@_employeeId"
+                                ReadOnly="true"
+                                InitialDisplayText="@(_goal?.EmployeeName ?? "")"
+                                DisplayFunc="@(e => e.FullName)"
+                                NavigateUrl="@(e => $"/employees/{e.Id}")"
+                                IdFunc="@(e => e.Id)" />
+            </div>
+            <div>
+                @* ParentGoal — editable in Draft, read-only otherwise *@
+                <EntitySelector TItem="GoalDto"
+                                Label="Parent Goal"
+                                Value="@_parentGoalId"
+                                ValueChanged="@(id => { _parentGoalId = id; })"
+                                ReadOnly="@(!IsDraft || IsViewMode)"
+                                InitialDisplayText="@(_goal?.ParentGoalTitle ?? "")"
+                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<GoalDto>>($"api/v1/goals?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                DisplayFunc="@(g => g.Title)"
+                                DetailFunc="@(g => $"{g.Status} · {g.EmployeeName}")"
+                                NavigateUrl="@(g => $"/goals/{g.Id}")"
+                                IdFunc="@(g => g.Id)" />
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
 
         @* ── Key Results ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">
+        <div class="section-header">
             Key Results
             @if (_keyResults.Count > 0)
             {
                 <MudChip T="string" Size="Size.Small" Class="ml-2">@_keyResults.Count</MudChip>
             }
-        </MudText>
+        </div>
 
-        @if (_keyResults.Count == 0 && IsViewMode)
+        @if (IsViewMode && _keyResults.Count == 0)
         {
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+            <div class="field-value mb-3" style="color: var(--mud-palette-text-secondary); font-size:13px;">
                 No key results — progress is tracked manually.
-            </MudText>
-        }
-        else if (_keyResults.Count == 0 && (IsNewMode || IsEditMode))
-        {
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
-                No key results — progress will be tracked manually.
-            </MudText>
+            </div>
         }
 
-        @for (var i = 0; i < _keyResults.Count; i++)
-        {
-            var index = i;
-            var kr = _keyResults[index];
-            <MudPaper Class="pa-3 mb-2" Outlined="true">
-                <MudGrid>
-                    @if (CanEditKeyResultDefinition)
-                    {
-                        @* Editable definition *@
-                        <MudItem xs="12" sm="3">
-                            <MudTextField @bind-Value="kr.Title" Label="Key Result" />
-                        </MudItem>
-                        <MudItem xs="6" sm="2">
-                            <MudSelect @bind-Value="kr.Unit" Label="Unit">
-                                <MudSelectItem Value="@("Percentage")">Percentage</MudSelectItem>
-                                <MudSelectItem Value="@("Number")">Number</MudSelectItem>
-                                <MudSelectItem Value="@("Currency")">Currency (R)</MudSelectItem>
-                                <MudSelectItem Value="@("Boolean")">Yes / No</MudSelectItem>
-                            </MudSelect>
-                        </MudItem>
-                        <MudItem xs="6" sm="2">
-                            @if (kr.Unit == "Boolean")
-                            {
-                                <MudText Typo="Typo.body2" Class="mt-3" Color="Color.Secondary">Target: Done</MudText>
-                            }
-                            else
-                            {
-                                <MudNumericField @bind-Value="kr.TargetValue" Label="@GetTargetLabel(kr.Unit)" />
-                            }
-                        </MudItem>
-                    }
-                    else
-                    {
-                        @* Read-only definition *@
-                        <MudItem xs="12" sm="4">
-                            <MudText Typo="Typo.subtitle1">@kr.Title</MudText>
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                @kr.Unit · Target: @FormatValue(kr.TargetValue, kr.Unit)
-                            </MudText>
-                        </MudItem>
-                    }
+        <InlineChildEditor TItem="EditableKeyResult"
+                           Items="_keyResults"
+                           ReadOnly="@(IsViewMode || IsTerminalStatus)"
+                           AddLabel="Add Key Result"
+                           OnAdd="@(() => new EditableKeyResult())"
+                           Columns="@_krColumns" />
 
-                    @* Progress: shown in View and Edit modes (not New) *@
-                    @if (!IsNewMode)
-                    {
-                        <MudItem xs="12" sm="3">
-                            @if (IsEditMode && CanEditProgress)
-                            {
-                                @if (kr.Unit == "Boolean")
-                                {
-                                    var done = kr.CurrentValue >= 1;
-                                    <MudCheckBox T="bool" Value="done" Label="@(done ? "Done" : "Not done")"
-                                                 ValueChanged="@(v => { kr.CurrentValue = v ? 1m : 0m; _krDirty = true; })" />
-                                }
-                                else
-                                {
-                                    <MudNumericField T="decimal" Value="kr.CurrentValue"
-                                        Label="@GetCurrentLabel(kr.Unit)"
-                                        ValueChanged="@(v => { kr.CurrentValue = v; _krDirty = true; })" />
-                                }
-                            }
-                            else
-                            {
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">Current:</MudText>
-                                <MudText>@FormatValue(kr.CurrentValue, kr.Unit) of @FormatValue(kr.TargetValue, kr.Unit)</MudText>
-                            }
-                        </MudItem>
-                        <MudItem xs="12" sm="2" Class="d-flex align-center">
-                            <div style="width: 100%">
-                                <MudText Typo="Typo.body2" Align="Align.Center">@kr.ProgressPercentage%</MudText>
-                                <MudProgressLinear Value="@kr.ProgressPercentage"
-                                    Color="@GetProgressColor(kr.ProgressPercentage)"
-                                    Size="Size.Medium" Rounded="true" />
-                            </div>
-                        </MudItem>
-                    }
-                    else
-                    {
-                        @* New mode: placeholder for progress column *@
-                        <MudItem xs="12" sm="4">
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-3">
-                                Progress tracking available after creation
-                            </MudText>
-                        </MudItem>
-                    }
-
-                    @* Delete key result (only when definition is editable) *@
-                    @if (CanEditKeyResultDefinition)
-                    {
-                        <MudItem xs="12" sm="1" Class="d-flex align-center justify-end">
-                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
-                                           OnClick="@(() => _keyResults.RemoveAt(index))" />
-                        </MudItem>
-                    }
-                </MudGrid>
-            </MudPaper>
-        }
-
-        @if (CanEditKeyResultDefinition)
-        {
-            <MudButton Variant="Variant.Text" OnClick="AddKeyResult" StartIcon="@Icons.Material.Filled.Add">
-                Add Key Result
-            </MudButton>
-        }
-
-        @* ── Manual Progress (edit mode, no key results) ── *@
+        @* ── Manual Progress (edit mode, Active, no key results) ── *@
         @if (IsEditMode && _keyResults.Count == 0 && CanEditProgress)
         {
-            <MudDivider Class="my-4" />
-            <MudText Typo="Typo.h6" Class="mb-3">Manual Progress</MudText>
+            <div class="section-divider"></div>
+            <div class="section-header">Manual Progress</div>
             <MudSlider @bind-Value="_manualProgress" Min="0" Max="100" Step="5" Color="Color.Primary">
                 @_manualProgress%
             </MudSlider>
         }
 
-        @* ── View mode: inline progress update for key results ── *@
-        @if (IsViewMode && _keyResults.Count > 0)
+        @* ── Child Goals ── *@
+        @if (!IsNewMode && _goal is not null && _goal.ChildGoals.Count > 0)
         {
-            @* Allow quick progress updates without entering full edit mode *@
+            <div class="section-divider"></div>
+            <RelatedCollection TItem="GoalSummaryModel"
+                               Items="_goal.ChildGoals"
+                               Label="Child Goals"
+                               DisplayFunc="@(g => g.Title)"
+                               DetailFunc="@(g => g.Status)"
+                               NavigateUrl="@(g => $"/goals/{g.Id}")" />
         }
 
-    </MudPaper>
+    </div>
 }
 
 @code {
@@ -327,16 +274,79 @@ else
     private DateTime? _dueDate;
     private List<EditableKeyResult> _keyResults = [];
     private Guid _employeeId;
+    private Guid? _parentGoalId;
     private bool _loading = true;
     private bool _saving;
     private bool _krDirty;
 
     private List<BreadcrumbItem> _breadcrumbs = [];
 
+    // ── InlineChildEditor column definitions ──
+    private List<ColumnDefinition<EditableKeyResult>> _krColumns = [];
+
     protected override void OnInitialized()
     {
         DetermineMode();
         UpdateBreadcrumbs();
+        BuildKrColumns();
+    }
+
+    private void BuildKrColumns()
+    {
+        _krColumns =
+        [
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Key Result",
+                Type = ColumnType.Text,
+                Width = "35%",
+                GetValue = kr => kr.Title,
+                SetValue = (kr, v) => kr.Title = v?.ToString() ?? "",
+                IsReadOnly = kr => _status != "Draft"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Unit",
+                Type = ColumnType.Select,
+                Width = "15%",
+                Options = ["Percentage", "Number", "Currency", "Boolean"],
+                GetValue = kr => kr.Unit,
+                SetValue = (kr, v) => kr.Unit = v?.ToString() ?? "Percentage",
+                IsReadOnly = kr => _status != "Draft"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Target",
+                Type = ColumnType.Decimal,
+                Width = "15%",
+                GetValue = kr => kr.TargetValue,
+                SetValue = (kr, v) => kr.TargetValue = v is decimal d ? d : 0m,
+                IsReadOnly = kr => _status != "Draft"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Current",
+                Type = ColumnType.Decimal,
+                Width = "15%",
+                GetValue = kr => kr.CurrentValue,
+                SetValue = (kr, v) =>
+                {
+                    kr.CurrentValue = v is decimal d ? d : 0m;
+                    _krDirty = true;
+                },
+                IsReadOnly = kr => _status == "Completed" || _status == "Cancelled"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Progress",
+                Type = ColumnType.Number,
+                Width = "10%",
+                Format = "N0",
+                GetValue = kr => kr.ProgressPercentage,
+                SetValue = (_, _) => { }, // calculated — read-only always
+                IsReadOnly = _ => true
+            }
+        ];
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -434,6 +444,7 @@ else
         _manualProgress = goal.Progress;
         _dueDate = goal.DueDate?.ToLocalTime();
         _employeeId = goal.EmployeeId;
+        _parentGoalId = goal.ParentGoalId;
         _krDirty = false;
         _keyResults = goal.KeyResults.Select(kr => new EditableKeyResult
         {
@@ -444,6 +455,8 @@ else
             CurrentValue = kr.CurrentValue,
             ProgressPercentage = kr.ProgressPercentage
         }).ToList();
+        // Rebuild columns so IsReadOnly lambdas reflect the now-loaded status
+        BuildKrColumns();
     }
 
     private void EnterEditMode()
@@ -463,8 +476,6 @@ else
         Nav.NavigateTo($"/goals/{GoalId}", replace: true);
     }
 
-    private void AddKeyResult() => _keyResults.Add(new EditableKeyResult());
-
     // ── Save ──
     private async Task Save()
     {
@@ -481,6 +492,7 @@ else
                     Title = _title,
                     Description = _description,
                     Type = _type,
+                    ParentGoalId = _parentGoalId,
                     DueDate = _dueDate?.ToUniversalTime(),
                     KeyResults = _keyResults
                         .Where(kr => !string.IsNullOrWhiteSpace(kr.Title))
@@ -594,28 +606,6 @@ else
         "Completed" => Color.Success,
         "Cancelled" => Color.Error,
         _ => Color.Default
-    };
-
-    private string GetTargetLabel(string unit) => unit switch
-    {
-        "Currency" => "Target (R)",
-        "Number" => "Target count",
-        _ => "Target %"
-    };
-
-    private string GetCurrentLabel(string unit) => unit switch
-    {
-        "Currency" => "Current (R)",
-        "Number" => "Current count",
-        "Percentage" => "Current %",
-        _ => "Current"
-    };
-
-    private string FormatValue(decimal value, string unit) => unit switch
-    {
-        "Currency" => $"R{value:N0}",
-        "Percentage" => $"{value}%",
-        _ => $"{value}"
     };
 
     private class EditableKeyResult
