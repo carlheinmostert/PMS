@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PMS.Application.Employees.Commands;
 using PMS.Application.Employees.DTOs;
+using PMS.Application.Goals.DTOs;
 using PMS.Domain.Entities;
 using PMS.Domain.Interfaces;
 
@@ -55,7 +56,8 @@ public class EmployeesController : ControllerBase
             emp.Status, emp.JobLevel,
             emp.Department?.Name, emp.Manager?.FullName,
             emp.DirectReports.Select(dr => new EmployeeSummaryDto(dr.Id, dr.FullName)).ToList(),
-            emp.Goals.Count
+            emp.Goals.Count,
+            emp.Goals.Select(g => new GoalSummaryDto(g.Id, g.Title, g.Status.ToString())).ToList()
         );
         return Ok(detail);
     }

@@ -1,3 +1,4 @@
+using PMS.Application.Goals.DTOs;
 using PMS.Domain.Enums;
 
 namespace PMS.Application.Employees.DTOs;
@@ -9,7 +10,8 @@ public record EmployeeDetailDto(
     EmployeeStatus Status, string? JobLevel,
     string? DepartmentName, string? ManagerName,
     List<EmployeeSummaryDto> DirectReports,
-    int GoalCount
+    int GoalCount,
+    List<GoalSummaryDto> Goals
 );
 
-public record EmployeeSummaryDto(Guid Id, string FullName);
+public record EmployeeSummaryDto(Guid Id, string FullName, string? Title = null);

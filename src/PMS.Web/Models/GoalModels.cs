@@ -1,5 +1,12 @@
 namespace PMS.Web.Models;
 
+public class GoalSummaryModel
+{
+    public Guid Id { get; set; }
+    public string Title { get; set; } = "";
+    public string Status { get; set; } = "";
+}
+
 public class GoalDto
 {
     public Guid Id { get; set; }
@@ -26,6 +33,9 @@ public class GoalDetailDto
     public Guid EmployeeId { get; set; }
     public string EmployeeName { get; set; } = "";
     public List<KeyResultDto> KeyResults { get; set; } = [];
+    public Guid? ParentGoalId { get; set; }
+    public string? ParentGoalTitle { get; set; }
+    public List<GoalSummaryModel> ChildGoals { get; set; } = [];
 }
 
 public class KeyResultDto

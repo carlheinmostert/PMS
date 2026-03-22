@@ -40,12 +40,14 @@ public class EmployeeDetailModel
     public string? ManagerName { get; set; }
     public List<EmployeeSummaryModel> DirectReports { get; set; } = [];
     public int GoalCount { get; set; }
+    public List<GoalSummaryModel> Goals { get; set; } = [];
 }
 
 public class EmployeeSummaryModel
 {
     public Guid Id { get; set; }
     public string FullName { get; set; } = "";
+    public string? Title { get; set; }
 }
 
 public class UpdateEmployeeModel
