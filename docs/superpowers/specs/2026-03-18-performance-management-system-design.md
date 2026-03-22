@@ -19,6 +19,7 @@
 | 2.2 | 2026-03-20 | **Per-Section ERD Visual Upgrade:** Replaced all 8 per-section mermaid erDiagram blocks with hand-crafted inline SVGs matching the master ERD visual style. Each SVG shows full entity boxes with all fields (PK green, FK orange), stub entities as gray dashed boxes, relationship lines with cardinality labels, and module-colored headers. Dark theme (#0d1117) with responsive wrapper. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 | 2.3 | 2026-03-20 | **ERD Field-Level Relationship Lines:** Updated all 8 per-section SVG ERDs so relationship lines connect from the specific FK field row in the source entity to the PK/target field row in the destination entity, instead of generic edge points. Self-referencing relationships (Employee.ManagerId, Department.ParentDepartmentId, Goal.ParentGoalId) now curve from the FK row to the Id row. Multi-FK connections to the same stub entity (e.g., Review.EmployeeId + ReviewerId both pointing to Employee) use slight vertical offsets on the target side to avoid overlap. Bezier curves used for long-distance vertical connections. Cardinality labels repositioned to line midpoints. |
 | 2.4 | 2026-03-21 | **Feature Specifications Index:** Added new [Feature Specifications](#feature-specifications) section as central index for detailed feature design documents. First entry: [Organogram](2026-03-21-organogram-design.html) -- interactive org chart with combined department/employee view, semantic zoom, and d3-org-chart integration. |
+| 2.5 | 2026-03-22 | **Feature Specifications:** Added [Relationship Editing & Form Standards](2026-03-22-relationship-editing-form-standards.html) spec -- three reusable relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, and `.pms-form` styling standard. |
 
 ## Table of Contents
 
@@ -324,6 +325,7 @@ Detailed feature designs are maintained as separate specification documents link
 | Feature | Spec Document | Summary | Phase |
 |---------|--------------|---------|-------|
 | Organogram | [Organogram Design Spec](2026-03-21-organogram-design.html) | Interactive org chart with combined department/employee hierarchy view, semantic zoom, d3-org-chart via JS interop, role-based access, context menus, search, and HR Admin drag-and-drop management | Phase 1+ |
+| Relationship Editing & Form Standards | [Spec](2026-03-22-relationship-editing-form-standards.html) | Standardised patterns for entity relationship editing (EntitySelector, InlineChildEditor, RelatedCollection) and compact form styling | All Phases |
 
 ## Data Model
 
