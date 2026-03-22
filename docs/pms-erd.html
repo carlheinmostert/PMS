@@ -87,6 +87,11 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
 .zoom-btn:hover { background:#30363d; }
 
 .legend { position:absolute; bottom:10px; left:10px; background:#161b22ee; border:1px solid #30363d; border-radius:6px; padding:10px; font-size:10px; }
+
+.minimap { position:absolute; bottom:10px; right:10px; width:200px; height:150px; background:#161b22ee; border:1px solid #30363d; border-radius:6px; overflow:hidden; cursor:crosshair; z-index:10; }
+.minimap svg { width:100%; height:100%; }
+.minimap-viewport { fill:rgba(255,255,255,0.15); stroke:#ffffff; stroke-width:1.5; cursor:grab; }
+.minimap-viewport:active { cursor:grabbing; }
 .legend-item { display:flex; align-items:center; gap:6px; margin-bottom:3px; }
 .legend-swatch { width:10px; height:10px; border-radius:2px; }
 
@@ -132,6 +137,9 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
       <div class="legend-item"><span class="legend-swatch" style="background:#6b7280"></span>Audit & Sync</div>
       <div class="legend-item" style="margin-top:6px"><span style="color:#d97706;font-size:10px">&lt;&lt;sage&gt;&gt;</span> <span style="color:#8b949e;font-size:10px">= synced from Sage (read-only)</span></div>
       <div class="legend-item"><span style="color:#6e7681;font-style:italic;font-size:10px">&lt;&lt;deferred&gt;&gt;</span> <span style="color:#6e7681;font-size:10px">= future phase</span></div>
+    </div>
+    <div class="minimap" id="minimap">
+      <svg id="minimap-svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
   </div>
 
@@ -532,7 +540,7 @@ function setPreset(name){
 
 function zoom(f){state.zoomLevel=Math.max(.1,Math.min(3,state.zoomLevel*f));applyTransform();}
 function resetZoom(){state.zoomLevel=.4;state.panX=0;state.panY=0;applyTransform();}
-function applyTransform(){const g=document.getElementById('main-g');if(g)g.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoomLevel})`);}
+function applyTransform(){const g=document.getElementById('main-g');if(g)g.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoomLevel})`);updateMinimap();}
 
 function eById(id){return ENTITIES.find(e=>e.id===id);}
 
@@ -1230,6 +1238,162 @@ function copyPrompt(){
   b.textContent='Copied!';b.classList.add('copied');
   setTimeout(()=>{b.textContent='Copy Prompt';b.classList.remove('copied');},1500);
 }
+
+// ---- Minimap ----
+function updateMinimap(){
+  const mmSvg = document.getElementById('minimap-svg');
+  if(!mmSvg) return;
+  const vis = ENTITIES.filter(e => state.entities[e.id]);
+  if(vis.length === 0){
+    mmSvg.innerHTML = '';
+    return;
+  }
+
+  // Compute bounding box of all visible entities
+  const PAD = 20;
+  const minX = Math.min(...vis.map(e => e.x)) - PAD;
+  const minY = Math.min(...vis.map(e => e.y)) - PAD;
+  const maxX = Math.max(...vis.map(e => e.x + e.w)) + PAD;
+  const maxY = Math.max(...vis.map(e => e.y + e.h)) + PAD;
+  const diagW = maxX - minX;
+  const diagH = maxY - minY;
+
+  // Minimap dimensions
+  const mmW = 200, mmH = 150;
+  // Fit the diagram into the minimap
+  const scaleX = mmW / diagW;
+  const scaleY = mmH / diagH;
+  const mmScale = Math.min(scaleX, scaleY);
+  // Center the diagram in the minimap
+  const offsetX = (mmW - diagW * mmScale) / 2;
+  const offsetY = (mmH - diagH * mmScale) / 2;
+
+  let html = '';
+  // Draw entity rectangles
+  vis.forEach(e => {
+    const rx = (e.x - minX) * mmScale + offsetX;
+    const ry = (e.y - minY) * mmScale + offsetY;
+    const rw = Math.max(e.w * mmScale, 2);
+    const rh = Math.max(e.h * mmScale, 2);
+    html += `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${e.color}" opacity="0.7" rx="1"/>`;
+  });
+
+  // Compute viewport rectangle
+  const canvasEl = document.getElementById('canvas');
+  const canvasRect = canvasEl.getBoundingClientRect();
+  const canvasW = canvasRect.width;
+  const canvasH = canvasRect.height;
+
+  // The visible area in diagram coordinates:
+  // pan moves the <g> in SVG user units, zoom scales it
+  // visible top-left in diagram coords: (-panX / zoom, -panY / zoom)
+  // visible size in diagram coords: (canvasW / zoom, canvasH / zoom)
+  const vpDiagX = -state.panX / state.zoomLevel;
+  const vpDiagY = -state.panY / state.zoomLevel;
+  const vpDiagW = canvasW / state.zoomLevel;
+  const vpDiagH = canvasH / state.zoomLevel;
+
+  // Map viewport to minimap coordinates
+  const vpX = (vpDiagX - minX) * mmScale + offsetX;
+  const vpY = (vpDiagY - minY) * mmScale + offsetY;
+  const vpW = vpDiagW * mmScale;
+  const vpH = vpDiagH * mmScale;
+
+  html += `<rect class="minimap-viewport" id="mm-viewport" x="${vpX}" y="${vpY}" width="${vpW}" height="${vpH}"/>`;
+
+  mmSvg.innerHTML = html;
+
+  // Store minimap mapping state for event handlers
+  mmSvg._mmState = { minX, minY, diagW, diagH, mmScale, offsetX, offsetY, mmW, mmH };
+}
+
+// Minimap interaction
+(function(){
+  const mmEl = document.getElementById('minimap');
+  const mmSvg = document.getElementById('minimap-svg');
+  let mmDragging = false;
+  let mmDragOffsetX = 0, mmDragOffsetY = 0;
+
+  function mmToCanvas(clientX, clientY){
+    const rect = mmSvg.getBoundingClientRect();
+    const mx = (clientX - rect.left) / rect.width * 200;
+    const my = (clientY - rect.top) / rect.height * 150;
+    return { mx, my };
+  }
+
+  function mmPointToDiagram(mx, my){
+    const s = mmSvg._mmState;
+    if(!s) return { dx: 0, dy: 0 };
+    const dx = (mx - s.offsetX) / s.mmScale + s.minX;
+    const dy = (my - s.offsetY) / s.mmScale + s.minY;
+    return { dx, dy };
+  }
+
+  function panToDiagramPoint(dx, dy){
+    // Center the canvas on diagram point (dx, dy)
+    const canvasEl = document.getElementById('canvas');
+    const canvasRect = canvasEl.getBoundingClientRect();
+    const canvasW = canvasRect.width;
+    const canvasH = canvasRect.height;
+    state.panX = -dx * state.zoomLevel + canvasW / 2;
+    state.panY = -dy * state.zoomLevel + canvasH / 2;
+    applyTransform();
+  }
+
+  // Click to navigate
+  mmEl.addEventListener('mousedown', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    const { mx, my } = mmToCanvas(e.clientX, e.clientY);
+    const s = mmSvg._mmState;
+    if(!s) return;
+
+    // Check if clicking on the viewport rect
+    const vpEl = document.getElementById('mm-viewport');
+    if(vpEl){
+      const vpX = parseFloat(vpEl.getAttribute('x'));
+      const vpY = parseFloat(vpEl.getAttribute('y'));
+      const vpW = parseFloat(vpEl.getAttribute('width'));
+      const vpH = parseFloat(vpEl.getAttribute('height'));
+      if(mx >= vpX && mx <= vpX + vpW && my >= vpY && my <= vpY + vpH){
+        // Start dragging the viewport
+        mmDragging = true;
+        mmDragOffsetX = mx - vpX - vpW / 2;
+        mmDragOffsetY = my - vpY - vpH / 2;
+        return;
+      }
+    }
+
+    // Click outside viewport: pan to center on that point
+    const { dx, dy } = mmPointToDiagram(mx, my);
+    panToDiagramPoint(dx, dy);
+  });
+
+  window.addEventListener('mousemove', function(e){
+    if(!mmDragging) return;
+    e.preventDefault();
+    const { mx, my } = mmToCanvas(e.clientX, e.clientY);
+    const s = mmSvg._mmState;
+    if(!s) return;
+
+    // The center of the viewport should follow the mouse (with offset)
+    const centerMx = mx - mmDragOffsetX;
+    const centerMy = my - mmDragOffsetY;
+    const { dx, dy } = mmPointToDiagram(centerMx, centerMy);
+    panToDiagramPoint(dx, dy);
+  });
+
+  window.addEventListener('mouseup', function(){
+    mmDragging = false;
+  });
+
+  // Scroll to zoom on minimap
+  mmEl.addEventListener('wheel', function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    zoom(e.deltaY < 0 ? 1.1 : 0.9);
+  }, { passive: false });
+})();
 
 // Pan support
 let dragging=false,lastX,lastY;
