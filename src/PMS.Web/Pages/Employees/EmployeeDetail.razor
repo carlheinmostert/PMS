@@ -2,6 +2,7 @@
 @page "/employees/{EmployeeId:guid}/edit"
 @using MudBlazor
 @using PMS.Web.Models
+@using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
@@ -50,10 +51,11 @@ else if (_employee is null)
 }
 else
 {
-    <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+    <div class="pms-form mt-4">
 
         @* ── Personal Information (Sage-owned) ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">Personal Information</MudText>
+        <div class="section-header">Personal Information</div>
+
         @if (IsEditMode)
         {
             <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
@@ -61,102 +63,106 @@ else
             </MudAlert>
         }
 
-        <MudGrid Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    First Name:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@_employee.FirstName</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Last Name:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@_employee.LastName</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Email:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@_employee.Email</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Job Title:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.Title ?? "—")</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Job Level:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.JobLevel ?? "—")</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Hire Date:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Status:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)" Class="mt-1">@_employee.Status</MudChip>
-            </MudItem>
-        </MudGrid>
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">
+                    First Name
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@_employee.FirstName</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Last Name
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@_employee.LastName</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Email
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@_employee.Email</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Job Title
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@(_employee.Title ?? "—")</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Job Level
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@(_employee.JobLevel ?? "—")</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Hire Date
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</div>
+            </div>
+            <div>
+                <div class="field-label">
+                    Status
+                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                </div>
+                <div class="field-value">
+                    <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)">@_employee.Status</MudChip>
+                </div>
+            </div>
+        </div>
 
-        <MudDivider Class="mb-4" />
+        <div class="section-divider"></div>
 
         @* ── Organisation (Sage-owned) ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">Organisation</MudText>
+        <div class="section-header">Organisation</div>
 
-        <MudGrid Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Department:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                @if (_employee.DepartmentId.HasValue)
-                {
-                    <MudLink Href="@($"/departments/{_employee.DepartmentId}")" Class="mt-1">@(_employee.DepartmentName ?? "—")</MudLink>
-                }
-                else
-                {
-                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
-                }
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Manager:
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                @if (_employee.ManagerId.HasValue)
-                {
-                    <MudLink Href="@($"/employees/{_employee.ManagerId}")" Class="mt-1">@(_employee.ManagerName ?? "—")</MudLink>
-                }
-                else
-                {
-                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
-                }
-            </MudItem>
-        </MudGrid>
+        <div class="field-grid mb-4">
+            <div>
+                @* HR Admin can override; all other roles see read-only + Sage label *@
+                <EntitySelector TItem="DepartmentSummaryModel"
+                                Label="Department"
+                                Value="_employee.DepartmentId"
+                                ReadOnly="@(!IsEditMode || !_isHrAdmin)"
+                                SageLabel="@(!_isHrAdmin)"
+                                ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
+                                InitialDisplayText="@_employee.DepartmentName"
+                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<DepartmentSummaryModel>>($"api/v1/departments?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                DisplayFunc="@(d => d.Name)"
+                                DetailFunc="@(d => d.HeadName ?? "")"
+                                NavigateUrl="@(d => $"/departments/{d.Id}")"
+                                IdFunc="@(d => d.Id)" />
+            </div>
+            <div>
+                @* HR Admin can override; all other roles see read-only + Sage label *@
+                <EntitySelector TItem="EmployeeSummaryModel"
+                                Label="Manager"
+                                Value="_employee.ManagerId"
+                                ReadOnly="@(!IsEditMode || !_isHrAdmin)"
+                                SageLabel="@(!_isHrAdmin)"
+                                ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
+                                InitialDisplayText="@_employee.ManagerName"
+                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<EmployeeSummaryModel>>($"api/v1/employees?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                DisplayFunc="@(e => e.FullName)"
+                                DetailFunc="@(e => e.Title ?? "")"
+                                NavigateUrl="@(e => $"/employees/{e.Id}")"
+                                IdFunc="@(e => e.Id)" />
+            </div>
+        </div>
 
-        <MudDivider Class="mb-4" />
+        <div class="section-divider"></div>
 
         @* ── System Settings (PMS-owned — editable) ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">System Settings</MudText>
+        <div class="section-header">System Settings</div>
 
-        <MudGrid Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Role:</MudText>
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">Role</div>
                 @if (IsEditMode)
                 {
                     <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
@@ -170,16 +176,16 @@ else
                 }
                 else
                 {
-                    <div class="d-flex flex-wrap gap-1 mt-1">
+                    <div class="field-value d-flex flex-wrap gap-1 mt-1">
                         @foreach (var role in ParseRoles(_employee.Role))
                         {
                             <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@role</MudChip>
                         }
                     </div>
                 }
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Phone Number:</MudText>
+            </div>
+            <div>
+                <div class="field-label">Phone Number</div>
                 @if (IsEditMode)
                 {
                     <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
@@ -187,11 +193,11 @@ else
                 }
                 else
                 {
-                    <MudText Typo="Typo.body1" Class="mt-1">@(_employee.PhoneNumber ?? "—")</MudText>
+                    <div class="field-value">@(_employee.PhoneNumber ?? "—")</div>
                 }
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Preferred Channel:</MudText>
+            </div>
+            <div>
+                <div class="field-label">Preferred Channel</div>
                 @if (IsEditMode)
                 {
                     <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
@@ -202,42 +208,31 @@ else
                 }
                 else
                 {
-                    <MudText Typo="Typo.body1" Class="mt-1">@_employee.PreferredChannel</MudText>
+                    <div class="field-value">@_employee.PreferredChannel</div>
                 }
-            </MudItem>
-        </MudGrid>
+            </div>
+        </div>
 
-        @* ── Direct Reports ── *@
-        @if (_employee.DirectReports.Count > 0)
-        {
-            <MudDivider Class="mb-4" />
-            <MudText Typo="Typo.h6" Class="mb-3">
-                Direct Reports
-                <MudChip T="string" Size="Size.Small" Class="ml-2">@_employee.DirectReports.Count</MudChip>
-            </MudText>
-            <MudList T="EmployeeSummaryModel" Dense="true">
-                @foreach (var report in _employee.DirectReports)
-                {
-                    <MudListItem T="EmployeeSummaryModel" OnClick="@(() => Nav.NavigateTo($"/employees/{report.Id}"))">
-                        <MudLink Href="@($"/employees/{report.Id}")">@report.FullName</MudLink>
-                    </MudListItem>
-                }
-            </MudList>
-        }
+        <div class="section-divider"></div>
 
-        @* ── Goals Summary ── *@
-        @if (_employee.GoalCount > 0)
-        {
-            <MudDivider Class="my-4" />
-            <MudText Typo="Typo.h6" Class="mb-3">
-                Goals
-                <MudChip T="string" Size="Size.Small" Class="ml-2">@_employee.GoalCount</MudChip>
-            </MudText>
-            <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Flag"
-                       OnClick="@(() => Nav.NavigateTo("/goals"))">View Goals</MudButton>
-        }
+        @* ── Related ── *@
+        <div class="section-header">Related</div>
 
-    </MudPaper>
+        <RelatedCollection TItem="EmployeeSummaryModel"
+                           Items="_employee.DirectReports"
+                           Label="Direct Reports"
+                           DisplayFunc="@(e => e.FullName)"
+                           DetailFunc="@(e => e.Title)"
+                           NavigateUrl="@(e => $"/employees/{e.Id}")" />
+
+        <RelatedCollection TItem="GoalSummaryModel"
+                           Items="_employee.Goals"
+                           Label="Goals"
+                           DisplayFunc="@(g => g.Title)"
+                           DetailFunc="@(g => g.Status)"
+                           NavigateUrl="@(g => $"/goals/{g.Id}")" />
+
+    </div>
 }
 
 @code {
@@ -261,6 +256,9 @@ else
     private EmployeeDetailModel? _employee;
     private bool _loading = true;
     private bool _saving;
+
+    // TODO: wire up to real auth/role check
+    private bool _isHrAdmin = false;
 
     // Edit fields (PMS-owned only)
     private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
