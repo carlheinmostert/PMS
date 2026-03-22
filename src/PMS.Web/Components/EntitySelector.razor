@@ -1,0 +1,84 @@
+@namespace PMS.Web.Components
+@typeparam TItem
+
+@* ── View mode (ReadOnly=true, ShowOverrideWarning=false) ───────────────────── *@
+@if (ReadOnly)
+{
+    <div>
+        <div class="field-label">@Label</div>
+
+        @if (HasValue && !string.IsNullOrEmpty(DisplayText))
+        {
+            @if (!string.IsNullOrEmpty(ViewHref))
+            {
+                <div class="field-value">
+                    <a href="@ViewHref">@DisplayText</a>
+                </div>
+            }
+            else
+            {
+                <div class="field-value">@DisplayText</div>
+            }
+        }
+        else
+        {
+            <div class="field-value">--</div>
+        }
+
+        @* ── Sage read-only variant ── *@
+        @if (SageLabel)
+        {
+            <div class="sage-label">Synced from Sage</div>
+        }
+    </div>
+}
+else
+{
+    @* ── Edit mode (ReadOnly=false) ─────────────────────────────────────────── *@
+
+    @* ── Sage override banner ── *@
+    @if (ShowOverrideWarning)
+    {
+        <div class="sage-warning mb-2">
+            <strong>Sage-managed field.</strong> Changing this value here will override the value
+            synced from Sage HR. The next Sage sync will not revert your change.
+        </div>
+    }
+
+    <MudAutocomplete T="TItem"
+                     Label="@Label"
+                     Value="_selectedItem"
+                     SearchFunc="OnSearchAsync"
+                     ToStringFunc="@(item => item is null ? string.Empty : (DisplayFunc?.Invoke(item) ?? string.Empty))"
+                     ValueChanged="OnItemSelected"
+                     MinCharacters="2"
+                     Clearable="true"
+                     Margin="Margin.Dense"
+                     Variant="Variant.Outlined"
+                     Class="mb-1">
+        <ItemTemplate Context="item">
+            <MudText Typo="Typo.body2">@(DisplayFunc?.Invoke(item))</MudText>
+            @if (DetailFunc is not null)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@DetailFunc(item)</MudText>
+            }
+        </ItemTemplate>
+    </MudAutocomplete>
+
+    @* ── Compact preview card shown when an item is selected ── *@
+    @if (_selectedItem is not null && DisplayFunc is not null)
+    {
+        <div class="d-flex align-center gap-2 mt-1 mb-1" style="font-size:12px; color: var(--mud-palette-text-secondary);">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success" />
+            <span>@DisplayFunc(_selectedItem)</span>
+            @if (DetailFunc is not null)
+            {
+                <span style="color: #9ca3af;">— @DetailFunc(_selectedItem)</span>
+            }
+            <MudIconButton Icon="@Icons.Material.Filled.Close"
+                           Size="Size.Small"
+                           OnClick="Clear"
+                           Style="margin-left: auto;" />
+        </div>
+    }
+}
