@@ -585,9 +585,6 @@ function render(){
   const svg=document.getElementById('canvas');
   const vis=ENTITIES.filter(e=>state.entities[e.id]);
   const visIds=new Set(vis.map(e=>e.id));
-  const visRels=RELS.filter(r=>visIds.has(r.from)&&visIds.has(r.to));
-  const visSelfRels=SELF_RELS.filter(r=>visIds.has(r.entity));
-
   // Dynamic layout: reposition entities into compact columns
   computeLayout(vis);
 
@@ -607,6 +604,149 @@ function render(){
   const obstacles = vis.map(e => ({
     id: e.id, left: e.x, top: e.y, right: e.x + e.w, bottom: e.y + e.h
   }));
+
+  // ---- Step 1b: Pre-compute and spread connection endpoints per entity edge ----
+  // Collect all connection points that will land on each entity edge,
+  // then ensure minimum vertical/horizontal spacing between them.
+  const MIN_ENDPOINT_SPACING = 35;
+
+  // First pass: collect raw endpoints for each entity edge
+  // edgeEndpoints[entityId][side] = [{relIdx, rawPos, adjustedPos}]
+  // side: 'left','right','top','bottom'
+  // rawPos: Y for left/right edges, X for top/bottom edges
+  const edgeEndpoints = {};
+  vis.forEach(e => { edgeEndpoints[e.id] = { left:[], right:[], top:[], bottom:[] }; });
+
+  // Pre-scan all relationships to collect their raw connection points
+  const allRelsPre = [];
+  const visRelsPre = RELS.filter(r=>visIds.has(r.from)&&visIds.has(r.to));
+  const visSelfRelsPre = SELF_RELS.filter(r=>visIds.has(r.entity));
+  visRelsPre.forEach(r => { allRelsPre.push({...r, _type:'normal'}); });
+  visSelfRelsPre.forEach(sr => {
+    allRelsPre.push({
+      from:sr.entity, to:sr.entity,
+      fromMult:sr.childMult, toMult:sr.parentMult,
+      fromRole:sr.childRole, toRole:sr.parentRole,
+      fkField:sr.fkField, _type:'self'
+    });
+  });
+
+  // Track per-entity arrival count for pre-scan (mirrors logic in main loop)
+  const preTargetArrivalCount = {};
+  allRelsPre.forEach((r, ri) => {
+    const fe = eById(r.from), te = eById(r.to);
+    if(!fe || !te) return;
+    if(r._type === 'self') return; // self-refs use bezier, skip endpoint spreading
+
+    const fks = getFks(fe);
+    let fkIdx = -1;
+    if(r.fkField) fkIdx = fks.findIndex(f => f.n === r.fkField);
+    if(fkIdx < 0){
+      fkIdx = fks.findIndex(f => f.ref && f.ref.toLowerCase() === te.label.toLowerCase()
+        || f.ref && f.ref.toLowerCase() === te.id.toLowerCase());
+      if(fkIdx < 0) fkIdx = fks.findIndex(f => f.ref === te.label);
+    }
+    if(fkIdx < 0) fkIdx = 0;
+
+    const srcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
+    const fcx = fe.x + fe.w / 2, tcx = te.x + te.w / 2;
+
+    if(!preTargetArrivalCount[r.to]) preTargetArrivalCount[r.to] = 0;
+    const arrivalIdx = preTargetArrivalCount[r.to]++;
+    const arrivalOffset = arrivalIdx * ROUTE_SEP;
+
+    const horizontalOverlap = !(fe.x + fe.w < te.x || te.x + te.w < fe.x);
+
+    if(horizontalOverlap){
+      // Same column: source exits left or right, target enters top or bottom
+      const targetAbove = fe.y > te.y;
+      const goRight = fe.x > 200;
+      const exitSide = goRight ? 'right' : 'left';
+      edgeEndpoints[fe.id][exitSide].push({ relIdx: ri, rawPos: srcY });
+
+      // Target entry on top or bottom edge
+      const entrySide = targetAbove ? 'bottom' : 'top';
+      let entryX = te.x + te.w / 2 + arrivalOffset - 8;
+      entryX = Math.max(te.x + 10, Math.min(te.x + te.w - 10, entryX));
+      edgeEndpoints[te.id][entrySide].push({ relIdx: ri, rawPos: entryX });
+    } else {
+      // Different columns: source exits left or right, target entered left or right
+      const exitRight = tcx >= fcx;
+      const exitSide = exitRight ? 'right' : 'left';
+      edgeEndpoints[fe.id][exitSide].push({ relIdx: ri, rawPos: srcY });
+
+      const enterFromRight = fcx > tcx;
+      const enterSide = enterFromRight ? 'right' : 'left';
+      let y2 = te.y + 15 + arrivalOffset;
+      y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
+      edgeEndpoints[te.id][enterSide].push({ relIdx: ri, rawPos: y2 });
+    }
+  });
+
+  // Now spread endpoints on each edge to enforce minimum spacing
+  // adjustedEndpoints[entityId][side] is a Map: relIdx -> adjustedPos
+  const adjustedEndpoints = {};
+  vis.forEach(e => {
+    adjustedEndpoints[e.id] = { left: new Map(), right: new Map(), top: new Map(), bottom: new Map() };
+    ['left','right','top','bottom'].forEach(side => {
+      const pts = edgeEndpoints[e.id][side];
+      if(pts.length <= 1){
+        pts.forEach(p => { adjustedEndpoints[e.id][side].set(p.relIdx, p.rawPos); });
+        return;
+      }
+
+      // Sort by raw position
+      pts.sort((a,b) => a.rawPos - b.rawPos);
+
+      // Determine the range we can spread within
+      let rangeMin, rangeMax;
+      if(side === 'left' || side === 'right'){
+        // Y range: entity top+8 to entity bottom-8
+        rangeMin = e.y + 8;
+        rangeMax = e.y + e.h - 8;
+      } else {
+        // X range: entity left+10 to entity right-10
+        rangeMin = e.x + 10;
+        rangeMax = e.x + e.w - 10;
+      }
+
+      // Check if spreading is needed
+      let needsSpread = false;
+      for(let i = 1; i < pts.length; i++){
+        if(pts[i].rawPos - pts[i-1].rawPos < MIN_ENDPOINT_SPACING){
+          needsSpread = true;
+          break;
+        }
+      }
+
+      if(!needsSpread){
+        pts.forEach(p => { adjustedEndpoints[e.id][side].set(p.relIdx, p.rawPos); });
+        return;
+      }
+
+      // Spread evenly: compute the total span needed
+      const totalSpan = (pts.length - 1) * MIN_ENDPOINT_SPACING;
+      const center = pts.reduce((s,p) => s + p.rawPos, 0) / pts.length;
+      let startPos = center - totalSpan / 2;
+
+      // Clamp to range
+      if(startPos < rangeMin) startPos = rangeMin;
+      if(startPos + totalSpan > rangeMax) startPos = rangeMax - totalSpan;
+      if(startPos < rangeMin) startPos = rangeMin; // if range is too small, just start at min
+
+      pts.forEach((p, i) => {
+        const adjusted = startPos + i * MIN_ENDPOINT_SPACING;
+        adjustedEndpoints[e.id][side].set(p.relIdx, Math.min(Math.max(adjusted, rangeMin), rangeMax));
+      });
+    });
+  });
+
+  // Helper: look up the adjusted endpoint for a given entity, side, and relIdx
+  function getAdjustedEndpoint(entityId, side, relIdx, fallback){
+    const map = adjustedEndpoints[entityId] && adjustedEndpoints[entityId][side];
+    if(map && map.has(relIdx)) return map.get(relIdx);
+    return fallback;
+  }
 
   // ---- Step 2 & 4: Channel allocation registries ----
   // Track all used vertical channel X coords and horizontal channel Y coords
@@ -665,21 +805,12 @@ function render(){
   const selfRefCount = {};
   const targetArrivalCount = {};
 
-  // Build all relationships including self-refs
-  const allRels = [];
-  visRels.forEach(r => { allRels.push({...r, _type:'normal'}); });
-  visSelfRels.forEach(sr => {
-    allRels.push({
-      from:sr.entity, to:sr.entity,
-      fromMult:sr.childMult, toMult:sr.parentMult,
-      fromRole:sr.childRole, toRole:sr.parentRole,
-      fkField:sr.fkField, _type:'self'
-    });
-  });
+  // Build all relationships including self-refs (reuse pre-scanned list)
+  const allRels = allRelsPre;
 
   const relPaths = [];
 
-  allRels.forEach(r => {
+  allRels.forEach((r, ri) => {
     const fe = eById(r.from), te = eById(r.to);
     if(!fe || !te) return;
     if(!visIds.has(r.from) || !visIds.has(r.to)) return;
@@ -698,7 +829,7 @@ function render(){
     }
     if(fkIdx < 0) fkIdx = 0;
 
-    const srcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
+    const rawSrcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
     const fcx = fe.x + fe.w / 2, tcx = te.x + te.w / 2;
 
     if(!targetArrivalCount[r.to]) targetArrivalCount[r.to] = 0;
@@ -714,7 +845,7 @@ function render(){
       const loopW = 70 + si * 30;
 
       const x1 = fe.x + fe.w;
-      const y1 = srcY;
+      const y1 = rawSrcY;
       const x2 = fe.x + fe.w;
       const y2 = fieldRowY(fe, 'Id');
 
@@ -739,7 +870,8 @@ function render(){
       // Exit from the side that has more space (prefer right for non-leftmost entities)
       const goRight = fe.x > 200;
       const exitX = goRight ? fe.x + fe.w : fe.x;
-      const y1 = srcY;
+      const exitSide = goRight ? 'right' : 'left';
+      const y1 = getAdjustedEndpoint(fe.id, exitSide, ri, rawSrcY);
 
       // Target: enter from top or bottom edge
       const tgtPkY = fieldRowY(te, 'Id');
@@ -751,8 +883,9 @@ function render(){
       const maxRouteY = Math.max(y1, y2) + 20;
       const gutterX = allocateVChannel(idealGutterX, minRouteY, maxRouteY, goRight ? 1 : -1);
 
-      // Target entry X: slightly offset for each arrival to avoid overlaps
-      let entryX = te.x + te.w / 2 + arrivalOffset - 8;
+      // Target entry X: use adjusted endpoint for top/bottom edge
+      const entrySide = targetAbove ? 'bottom' : 'top';
+      let entryX = getAdjustedEndpoint(te.id, entrySide, ri, te.x + te.w / 2 + arrivalOffset - 8);
       entryX = Math.max(te.x + 10, Math.min(te.x + te.w - 10, entryX));
 
       // Allocate a unique horizontal channel for the approach segment
@@ -783,11 +916,14 @@ function render(){
       // === CASE 2: Different columns (horizontal relationship) ===
       const exitRight = tcx >= fcx;
       const x1 = exitRight ? fe.x + fe.w : fe.x;
-      const y1 = srcY;
+      const exitSide2 = exitRight ? 'right' : 'left';
+      const y1 = getAdjustedEndpoint(fe.id, exitSide2, ri, rawSrcY);
 
       const enterFromRight = fcx > tcx;
       const x2 = enterFromRight ? te.x + te.w : te.x;
-      let y2 = te.y + 15 + arrivalOffset;
+      const enterSide2 = enterFromRight ? 'right' : 'left';
+      const rawY2 = te.y + 15 + arrivalOffset;
+      let y2 = getAdjustedEndpoint(te.id, enterSide2, ri, rawY2);
       y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
 
       if(Math.abs(y1 - y2) < 2){
