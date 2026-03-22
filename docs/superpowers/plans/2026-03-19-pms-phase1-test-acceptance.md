@@ -25,6 +25,8 @@
 - [Acceptance Criteria — WhatsApp](#acceptance-criteria--whatsapp)
   - [WhatsApp Session Management](#whatsapp-session-management)
   - [Notifications](#notifications)
+- [CRUD Entity Form Standard](#crud-entity-form-standard)
+- [ERD Updates](#erd-updates)
 - [Bugs & Issues](#bugs--issues)
 - [Task Status](#task-status)
 
@@ -222,6 +224,31 @@ Run all tests: `dotnet test` from the solution root.
 | ED11 | Status defaults to Active filter | Not tested | |
 | ED12 | "View in Organogram" navigates to /organogram?highlight={id} and highlights the employee | Not tested | |
 
+### CRUD Entity Form Standard
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| FS1 | All entity forms use .pms-form CSS class with compact two-column grid layout | Not tested | |
+| FS2 | Field labels use 11px uppercase gray style consistently | Not tested | |
+| FS3 | Section dividers and headers follow standard styling | Not tested | |
+| FS4 | EntitySelector shows clickable link in view mode, MudAutocomplete with rich preview in edit mode | Not tested | |
+| FS5 | EntitySelector search fires after 2+ characters with debounce | Not tested | |
+| FS6 | Sage-owned fields show "Synced from Sage" label for non-HR-Admin, editable with warning for HR Admin | Not tested | |
+| FS7 | RelatedCollection shows count badge, collapsed by default, expands to clickable list | Not tested | |
+| FS8 | InlineChildEditor shows editable table with add/delete in edit mode, read-only in view mode | Not tested | |
+| FS9 | Goal.ParentGoal visible and editable in Draft status (was hidden) | Not tested | |
+| FS10 | Goal.ChildGoals visible as RelatedCollection (was hidden) | Not tested | |
+| FS11 | Department Head uses EntitySelector with search (replaces MudSelect dropdown) | Not tested | |
+| FS12 | KeyResults use InlineChildEditor with per-column IsReadOnly for status-dependent editability | Not tested | |
+
+### ERD Updates
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| ERD1 | Sage-synced fields marked with <<sage>> stereotype in amber on ERD | Not tested | |
+| ERD2 | Minimap viewport navigator in bottom-right corner | Not tested | |
+| ERD3 | Minimap supports drag viewport, click-to-navigate, scroll-to-zoom | Not tested | |
+
 ---
 
 ## Acceptance Criteria — API
@@ -336,6 +363,10 @@ _No bugs reported yet. When testing, describe what you tried and what happened �
 | 35 | Employee Directory -- Excel-style column filters + organogram highlight navigation | Done |
 | 36 | Organogram -- Safari compatibility fixes (foreignObject rule, SVG overlays, zoom-based centering) | Done |
 | 37 | Organogram -- SVG hover action icons (three icons, hidden built-in button, double-click) | Done |
+| 38 | CRUD Form Standard -- CSS + EntitySelector + RelatedCollection + InlineChildEditor | Done |
+| 39 | CRUD Form Standard -- API search enhancements + model updates | Done |
+| 40 | CRUD Form Standard -- Refactor Employee/Department/Goal forms | Done |
+| 41 | ERD -- Sage field indicators + minimap navigator | Done |
 
 **Additional work completed beyond plan:**
 - Employee Directory + Detail pages (full CRUD)
