@@ -1,6 +1,6 @@
-# Performance Management System — Design Spec
+# Performance Management System -- Design Spec
 
-## Version History [↑](#table-of-contents)
+## Version History
 
 | Version | Date | Summary |
 |---------|------|---------|
@@ -18,7 +18,7 @@
 | 2.1 | 2026-03-20 | **Master ERD Visual Upgrade:** Replaced mermaid master ERD with hand-crafted inline SVG diagram featuring color-coded module grouping boxes, entity relationship lines with cardinality labels, cross-module dashed connectors, and a color legend. Dark theme matches HTML viewer. |
 | 2.2 | 2026-03-20 | **Per-Section ERD Visual Upgrade:** Replaced all 8 per-section mermaid erDiagram blocks with hand-crafted inline SVGs matching the master ERD visual style. Each SVG shows full entity boxes with all fields (PK green, FK orange), stub entities as gray dashed boxes, relationship lines with cardinality labels, and module-colored headers. Dark theme (#0d1117) with responsive wrapper. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 | 2.3 | 2026-03-20 | **ERD Field-Level Relationship Lines:** Updated all 8 per-section SVG ERDs so relationship lines connect from the specific FK field row in the source entity to the PK/target field row in the destination entity, instead of generic edge points. Self-referencing relationships (Employee.ManagerId, Department.ParentDepartmentId, Goal.ParentGoalId) now curve from the FK row to the Id row. Multi-FK connections to the same stub entity (e.g., Review.EmployeeId + ReviewerId both pointing to Employee) use slight vertical offsets on the target side to avoid overlap. Bezier curves used for long-distance vertical connections. Cardinality labels repositioned to line midpoints. |
-| 2.4 | 2026-03-21 | **Feature Specifications Index:** Added new [Feature Specifications](#feature-specifications) section as central index for detailed feature design documents. First entry: [Organogram](2026-03-21-organogram-design.md) -- interactive org chart with combined department/employee view, semantic zoom, and d3-org-chart integration. |
+| 2.4 | 2026-03-21 | **Feature Specifications Index:** Added new [Feature Specifications](#feature-specifications) section as central index for detailed feature design documents. First entry: [Organogram](2026-03-21-organogram-design.html) -- interactive org chart with combined department/employee view, semantic zoom, and d3-org-chart integration. |
 
 ## Table of Contents
 
@@ -80,13 +80,13 @@
   - [Learning Management System](#learning-management-system-lms)
 - [Testing Strategy](#testing-strategy)
 
-## Overview [↑](#table-of-contents)
+## Overview
 
 A Human Performance Management System (PMS) for an enterprise company with 1000+ employees. The system serves a workforce that is 80% blue collar (smartphone/WhatsApp only) and 20% white collar (laptop/web browser). Sage is the system of record for employee and department data.
 
 The HR Director needs the system usable within weeks, so it will be delivered as a phased MVP: foundation and core modules first, additional modules added weekly.
 
-## Goals [↑](#table-of-contents)
+## Goals
 
 - Provide a unified performance management platform accessible to all employees regardless of device
 - Support full employee participation via two channels: web application and WhatsApp
@@ -95,14 +95,14 @@ The HR Director needs the system usable within weeks, so it will be delivered as
 - Deliver measurable goals (OKRs), continuous feedback, competency tracking, and PIPs
 - Give HR Admins and Executives visibility into org-wide performance through analytics
 
-## Non-Goals [↑](#table-of-contents)
+## Non-Goals
 
 - Payroll or compensation management (stays in Sage)
-- Learning Management System (LMS) — may be a future addition
+- Learning Management System (LMS) -- may be a future addition
 - Recruitment or onboarding workflows
 - Time and attendance tracking
 
-## User Roles [↑](#table-of-contents)
+## User Roles
 
 Five-tier role model with hierarchical visibility:
 
@@ -118,13 +118,13 @@ Access control: Managers see their direct reports. HR Admin sees everyone. Depar
 
 Department Head status is derived from `Department.HeadId`, not from Employee.Role. This means a Manager who is also a Department Head gets both permission scopes. The Role flags enum handles other multi-role cases (e.g., an HR Admin who is also a Manager).
 
-## Architecture [↑](#table-of-contents)
+## Architecture
 
 > **Summary**
 >
 > This section describes the technology choices behind the system and how all the pieces are structured. It covers which tools are used to build the web app, the WhatsApp channel, and the backend server, as well as how they all connect together securely. Think of it as the blueprint for how the system is constructed.
 
-### Tech Stack [↑](#table-of-contents)
+### Tech Stack
 
 > **Summary**
 >
@@ -146,13 +146,13 @@ All open-source:
 | State Management | Stateless (NuGet) | State machines for all entity workflows |
 | Integration | ISyncDataProvider (Excel MVP, Sage future) | Sync employees and departments |
 
-### Architectural Rule: All Clients Through OpenAPI [↑](#table-of-contents)
+### Architectural Rule: All Clients Through OpenAPI
 
 > **Summary**
 >
 > This rule means every way of accessing the system -- the web app, WhatsApp, AI tools, and any future additions -- must enter through a single front door. This guarantees that security checks, permissions, and activity logging are applied consistently no matter how someone connects. No shortcuts or back doors are allowed.
 
-**All clients — Blazor, WhatsApp, MCP, and any future integrations — must communicate with the system exclusively through the OpenAPI layer.** No client may bypass the API to call the Application layer directly. This ensures:
+**All clients -- Blazor, WhatsApp, MCP, and any future integrations -- must communicate with the system exclusively through the OpenAPI layer.** No client may bypass the API to call the Application layer directly. This ensures:
 
 - Single entry point for validation, authentication, authorization, and rate limiting
 - One contract (the OpenAPI spec) governs all access
@@ -161,7 +161,7 @@ All open-source:
 
 This is a non-negotiable constraint. If a new channel or tool is added, it calls the API over HTTP.
 
-### Clean Architecture [↑](#table-of-contents)
+### Clean Architecture
 
 > **Summary**
 >
@@ -169,20 +169,20 @@ This is a non-negotiable constraint. If a new channel or tool is added, it calls
 
 ```
 PMS.sln
-├── src/
-│   ├── PMS.Domain/           — Entities, enums, value objects, state machine configs
-│   ├── PMS.Application/      — Use cases, DTOs, interfaces, validators, job interfaces
-│   ├── PMS.Infrastructure/   — EF Core, sync providers (Excel/Sage), email service, Hangfire job implementations
-│   ├── PMS.WhatsApp/         — Conversation engine, flow definitions, WhatsApp API client
-│   ├── PMS.API/              — ASP.NET Core Web API + WhatsApp webhook endpoints + Hangfire server & dashboard
-│   ├── PMS.Web/              — Blazor WASM frontend
-│   └── PMS.McpServer/        — MCP server (calls API over HTTP)
-├── tests/
-│   ├── PMS.UnitTests/
-│   └── PMS.IntegrationTests/
+|---- src/
+|   |---- PMS.Domain/           -- Entities, enums, value objects, state machine configs
+|   |---- PMS.Application/      -- Use cases, DTOs, interfaces, validators, job interfaces
+|   |---- PMS.Infrastructure/   -- EF Core, sync providers (Excel/Sage), email service, Hangfire job implementations
+|   |---- PMS.WhatsApp/         -- Conversation engine, flow definitions, WhatsApp API client
+|   |---- PMS.API/              -- ASP.NET Core Web API + WhatsApp webhook endpoints + Hangfire server & dashboard
+|   |---- PMS.Web/              -- Blazor WASM frontend
+|   `---- PMS.McpServer/        -- MCP server (calls API over HTTP)
+|---- tests/
+|   |---- PMS.UnitTests/
+|   `---- PMS.IntegrationTests/
 ```
 
-### System Flow [↑](#table-of-contents)
+### System Flow
 
 > **Summary**
 >
@@ -228,21 +228,21 @@ All client communication goes through the OpenAPI layer. The Blazor WASM client 
 
 Both channels call the same Application layer use cases. The Conversation Engine translates between WhatsApp message formats and the API's request/response model.
 
-### Background Job Engine [↑](#table-of-contents)
+### Background Job Engine
 
 > **Summary**
 >
-> Many parts of the system need to do work automatically — sending reminders before a review deadline, expiring old WhatsApp sessions, syncing employee data overnight, or checking in on improvement plans. Rather than building a custom scheduler for each of these, the system uses a single job engine (Hangfire) that manages all automated tasks. It stores job schedules in the same database, retries failed jobs automatically, and provides a dashboard where HR can see what's running and what failed.
+> Many parts of the system need to do work automatically -- sending reminders before a review deadline, expiring old WhatsApp sessions, syncing employee data overnight, or checking in on improvement plans. Rather than building a custom scheduler for each of these, the system uses a single job engine (Hangfire) that manages all automated tasks. It stores job schedules in the same database, retries failed jobs automatically, and provides a dashboard where HR can see what's running and what failed.
 
 **Hangfire** is the background job engine for all scheduled, recurring, and event-driven tasks. It uses PostgreSQL as its job store (no additional infrastructure), runs inside the API process, and provides a built-in web dashboard for monitoring.
 
 #### Why Hangfire
 
-- **PostgreSQL-backed** — uses the existing database; no Redis, no message broker, no additional infrastructure
-- **Built-in dashboard** — HR Admin or developers can see scheduled jobs, failures, and retry history at `/hangfire`
-- **Reliable execution** — jobs persist across app restarts; failed jobs retry automatically with configurable backoff
-- **Simple API** — fire-and-forget, delayed, recurring, and continuation jobs with one-line calls
-- **Battle-tested** — widely used in enterprise .NET applications
+- **PostgreSQL-backed** -- uses the existing database; no Redis, no message broker, no additional infrastructure
+- **Built-in dashboard** -- HR Admin or developers can see scheduled jobs, failures, and retry history at `/hangfire`
+- **Reliable execution** -- jobs persist across app restarts; failed jobs retry automatically with configurable backoff
+- **Simple API** -- fire-and-forget, delayed, recurring, and continuation jobs with one-line calls
+- **Battle-tested** -- widely used in enterprise .NET applications
 
 #### Job Categories
 
@@ -273,25 +273,25 @@ Jobs are defined as classes in the Application layer (they contain business logi
 
 ```
 PMS.Application/Jobs/
-├── ISageSyncJob.cs                    — Interface
-├── INotificationDispatchJob.cs
-├── ISessionExpiryJob.cs
-├── IFeedbackRequestExpiryJob.cs
-├── IReviewDeadlineReminderJob.cs
-├── IGoalDeadlineReminderJob.cs
-├── IPipCheckInReminderJob.cs
-├── IReviewCycleLifecycleJob.cs
+|---- ISageSyncJob.cs                    -- Interface
+|---- INotificationDispatchJob.cs
+|---- ISessionExpiryJob.cs
+|---- IFeedbackRequestExpiryJob.cs
+|---- IReviewDeadlineReminderJob.cs
+|---- IGoalDeadlineReminderJob.cs
+|---- IPipCheckInReminderJob.cs
+|---- IReviewCycleLifecycleJob.cs
 
 PMS.Infrastructure/Jobs/
-├── SageSyncJob.cs                     — Implementation
-├── NotificationDispatchJob.cs
-├── SessionExpiryJob.cs
-├── FeedbackRequestExpiryJob.cs
-├── ReviewDeadlineReminderJob.cs
-├── GoalDeadlineReminderJob.cs
-├── PipCheckInReminderJob.cs
-├── ReviewCycleLifecycleJob.cs
-├── HangfireRegistration.cs            — Registers all recurring jobs on startup
+|---- SageSyncJob.cs                     -- Implementation
+|---- NotificationDispatchJob.cs
+|---- SessionExpiryJob.cs
+|---- FeedbackRequestExpiryJob.cs
+|---- ReviewDeadlineReminderJob.cs
+|---- GoalDeadlineReminderJob.cs
+|---- PipCheckInReminderJob.cs
+|---- ReviewCycleLifecycleJob.cs
+|---- HangfireRegistration.cs            -- Registers all recurring jobs on startup
 ```
 
 #### Dashboard Access
@@ -309,23 +309,23 @@ Jobs are registered incrementally as their parent modules are delivered:
 
 | Phase | Jobs Added |
 |-------|-----------|
-| 1 — Foundation + Goals | `SageSyncJob`, `NotificationDispatchJob`, `GoalDeadlineReminderJob` |
-| 2 — Reviews | `ReviewDeadlineReminderJob`, `ReviewCycleAutoOpenJob`, `ReviewCycleAutoCloseJob` |
-| 3 — Feedback + 360 | `FeedbackRequestExpiryJob` |
-| 4 — Competencies + PIPs | `PipCheckInReminderJob` |
-| 5 — Analytics | (no new jobs — analytics are on-demand) |
+| 1 -- Foundation + Goals | `SageSyncJob`, `NotificationDispatchJob`, `GoalDeadlineReminderJob` |
+| 2 -- Reviews | `ReviewDeadlineReminderJob`, `ReviewCycleAutoOpenJob`, `ReviewCycleAutoCloseJob` |
+| 3 -- Feedback + 360 | `FeedbackRequestExpiryJob` |
+| 4 -- Competencies + PIPs | `PipCheckInReminderJob` |
+| 5 -- Analytics | (no new jobs -- analytics are on-demand) |
 
 The Hangfire infrastructure (NuGet packages, PostgreSQL storage, dashboard, server registration) is set up once in Phase 1. Subsequent phases only add new job classes.
 
-## Feature Specifications [↑](#table-of-contents)
+## Feature Specifications
 
 Detailed feature designs are maintained as separate specification documents linked below. Each feature spec contains full architecture, data flow, interactions, and implementation details.
 
 | Feature | Spec Document | Summary | Phase |
 |---------|--------------|---------|-------|
-| Organogram | [Organogram Design Spec](2026-03-21-organogram-design.md) | Interactive org chart with combined department/employee hierarchy view, semantic zoom, d3-org-chart via JS interop, role-based access, context menus, search, and HR Admin drag-and-drop management | Phase 1+ |
+| Organogram | [Organogram Design Spec](2026-03-21-organogram-design.html) | Interactive org chart with combined department/employee hierarchy view, semantic zoom, d3-org-chart via JS interop, role-based access, context menus, search, and HR Admin drag-and-drop management | Phase 1+ |
 
-## Data Model [↑](#table-of-contents)
+## Data Model
 
 > **Summary**
 >
@@ -333,11 +333,11 @@ Detailed feature designs are maintained as separate specification documents link
 
 All state transitions use the Stateless library. Each entity with a `Status` field has a corresponding state machine configuration in the Domain layer.
 
-### Entity Relationship Diagram [↑](#table-of-contents)
+### Entity Relationship Diagram
 
 > **Summary**
 >
-> The master diagram below shows all entities grouped by color-coded module. Each module has a distinct color — see the legend at the bottom. Each module section later in this document includes a focused diagram with full field details.
+> The master diagram below shows all entities grouped by color-coded module. Each module has a distinct color -- see the legend at the bottom. Each module section later in this document includes a focused diagram with full field details.
 
 <div align="center">
 
@@ -349,31 +349,31 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
   <!-- MODULE GROUP BOXES                                           -->
   <!-- ============================================================ -->
 
-  <!-- Foundation (Blue) — center-left -->
+  <!-- Foundation (Blue) -- center-left -->
   <rect x="30" y="160" width="280" height="310" rx="12" fill="#3b82f610" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="170" y="185" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="600">Foundation</text>
 
-  <!-- Goals & OKRs (Green) — right of Foundation -->
+  <!-- Goals & OKRs (Green) -- right of Foundation -->
   <rect x="370" y="290" width="200" height="180" rx="12" fill="#10b98110" stroke="#10b981" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="470" y="315" text-anchor="middle" fill="#10b981" font-size="12" font-weight="600">Goals &amp; OKRs</text>
 
-  <!-- Performance Reviews (Purple) — above-right -->
+  <!-- Performance Reviews (Purple) -- above-right -->
   <rect x="370" y="30" width="370" height="240" rx="12" fill="#a855f710" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="555" y="55" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">Performance Reviews</text>
 
-  <!-- Continuous Feedback (Teal) — below Reviews -->
+  <!-- Continuous Feedback (Teal) -- below Reviews -->
   <rect x="620" y="290" width="200" height="140" rx="12" fill="#14b8a610" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="720" y="315" text-anchor="middle" fill="#14b8a6" font-size="12" font-weight="600">Continuous Feedback</text>
 
-  <!-- Competencies & PIPs (Amber) — far right -->
+  <!-- Competencies & PIPs (Amber) -- far right -->
   <rect x="860" y="30" width="220" height="420" rx="12" fill="#f59e0b10" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="970" y="55" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Competencies &amp; PIPs</text>
 
-  <!-- WhatsApp (Orange) — below Foundation -->
+  <!-- WhatsApp (Orange) -- below Foundation -->
   <rect x="30" y="500" width="280" height="130" rx="12" fill="#f9731610" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="170" y="525" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">WhatsApp</text>
 
-  <!-- Notifications (Red) — below Goals -->
+  <!-- Notifications (Red) -- below Goals -->
   <rect x="370" y="500" width="200" height="100" rx="12" fill="#ef444410" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,3"/>
   <text x="470" y="525" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="600">Notifications</text>
 
@@ -458,7 +458,7 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
   <text x="470" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">Notification</text>
 
   <!-- ============================================================ -->
-  <!-- RELATIONSHIP LINES — within modules (solid, module color)    -->
+  <!-- RELATIONSHIP LINES -- within modules (solid, module color)    -->
   <!-- ============================================================ -->
   <defs>
     <marker id="arrow" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse">
@@ -466,7 +466,7 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
     </marker>
   </defs>
 
-  <!-- Foundation: Employee ↔ Department -->
+  <!-- Foundation: Employee <-> Department -->
   <line x1="150" y1="232" x2="150" y2="250" stroke="#3b82f680" stroke-width="1"/>
   <text x="165" y="245" fill="#3b82f6" font-size="9">1:N</text>
 
@@ -478,18 +478,18 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
   <path d="M215,260 Q240,260 240,280 Q240,266 215,266" fill="none" stroke="#3b82f680" stroke-width="1"/>
   <text x="245" y="272" fill="#3b82f6" font-size="8">self</text>
 
-  <!-- Foundation: Employee → SageSync -->
+  <!-- Foundation: Employee -> SageSync -->
   <line x1="150" y1="282" x2="150" y2="300" stroke="#3b82f680" stroke-width="1"/>
 
-  <!-- Foundation: Employee → AuditLog -->
+  <!-- Foundation: Employee -> AuditLog -->
   <line x1="150" y1="332" x2="150" y2="350" stroke="#3b82f680" stroke-width="1"/>
   <text x="165" y="345" fill="#3b82f6" font-size="9">1:N</text>
 
-  <!-- Foundation: Employee → JobTitle -->
+  <!-- Foundation: Employee -> JobTitle -->
   <line x1="150" y1="382" x2="150" y2="400" stroke="#3b82f680" stroke-width="1"/>
   <text x="165" y="395" fill="#3b82f6" font-size="9">N:1</text>
 
-  <!-- Goals: Goal ↔ KeyResult -->
+  <!-- Goals: Goal <-> KeyResult -->
   <line x1="470" y1="367" x2="470" y2="385" stroke="#10b98180" stroke-width="1"/>
   <text x="485" y="380" fill="#10b981" font-size="9">1:N</text>
 
@@ -497,95 +497,95 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
   <path d="M535,345 Q555,345 555,365 Q555,351 535,351" fill="none" stroke="#10b98180" stroke-width="1"/>
   <text x="560" y="357" fill="#10b981" font-size="8">self</text>
 
-  <!-- Reviews: ReviewCycle → Review -->
+  <!-- Reviews: ReviewCycle -> Review -->
   <line x1="455" y1="102" x2="455" y2="120" stroke="#a855f780" stroke-width="1"/>
   <text x="462" y="115" fill="#a855f7" font-size="9">1:N</text>
 
-  <!-- Reviews: ReviewCycle → ReviewQuestion -->
+  <!-- Reviews: ReviewCycle -> ReviewQuestion -->
   <line x1="520" y1="86" x2="560" y2="86" stroke="#a855f780" stroke-width="1"/>
   <text x="535" y="82" fill="#a855f7" font-size="9">1:N</text>
 
-  <!-- Reviews: Review → ReviewResponse -->
+  <!-- Reviews: Review -> ReviewResponse -->
   <line x1="520" y1="136" x2="560" y2="136" stroke="#a855f780" stroke-width="1"/>
   <text x="535" y="132" fill="#a855f7" font-size="9">1:N</text>
 
-  <!-- Reviews: ReviewQuestion → ReviewResponse -->
+  <!-- Reviews: ReviewQuestion -> ReviewResponse -->
   <line x1="635" y1="102" x2="635" y2="120" stroke="#a855f780" stroke-width="1"/>
   <text x="645" y="115" fill="#a855f7" font-size="9">1:N</text>
 
-  <!-- Reviews: ReviewCycle → PeerNomination -->
+  <!-- Reviews: ReviewCycle -> PeerNomination -->
   <line x1="455" y1="152" x2="490" y2="175" stroke="#a855f780" stroke-width="1"/>
   <text x="458" y="168" fill="#a855f7" font-size="9">1:N</text>
 
-  <!-- Feedback: Feedback ↔ FeedbackRequest -->
+  <!-- Feedback: Feedback <-> FeedbackRequest -->
   <line x1="720" y1="367" x2="720" y2="385" stroke="#14b8a680" stroke-width="1"/>
   <text x="735" y="380" fill="#14b8a6" font-size="9">N:1</text>
 
-  <!-- Competencies: Competency → RoleCompetency -->
+  <!-- Competencies: Competency -> RoleCompetency -->
   <line x1="970" y1="107" x2="970" y2="125" stroke="#f59e0b80" stroke-width="1"/>
   <text x="985" y="120" fill="#f59e0b" font-size="9">1:N</text>
 
-  <!-- Competencies: RoleCompetency → CompetencyAssessment (indirect via Competency) -->
+  <!-- Competencies: RoleCompetency -> CompetencyAssessment (indirect via Competency) -->
   <line x1="970" y1="157" x2="970" y2="185" stroke="#f59e0b80" stroke-width="1"/>
 
-  <!-- Competencies: PIP → PIPGoal -->
+  <!-- Competencies: PIP -> PIPGoal -->
   <line x1="970" y1="292" x2="970" y2="310" stroke="#f59e0b80" stroke-width="1"/>
   <text x="985" y="305" fill="#f59e0b" font-size="9">1:N</text>
 
-  <!-- Competencies: PIP → PIPCheckIn -->
+  <!-- Competencies: PIP -> PIPCheckIn -->
   <line x1="970" y1="342" x2="970" y2="360" stroke="#f59e0b80" stroke-width="1"/>
   <text x="985" y="355" fill="#f59e0b" font-size="9">1:N</text>
 
-  <!-- WhatsApp: ConversationSession → MessageLog -->
+  <!-- WhatsApp: ConversationSession -> MessageLog -->
   <line x1="140" y1="577" x2="145" y2="590" stroke="#f9731680" stroke-width="1"/>
   <text x="155" y="587" fill="#f97316" font-size="9">1:N</text>
 
   <!-- ============================================================ -->
-  <!-- RELATIONSHIP LINES — cross-module (dashed gray)              -->
+  <!-- RELATIONSHIP LINES -- cross-module (dashed gray)              -->
   <!-- ============================================================ -->
 
-  <!-- Employee → Goal -->
+  <!-- Employee -> Goal -->
   <line x1="215" y1="216" x2="405" y2="345" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="300" y="270" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → Review (subject/reviewer) -->
+  <!-- Employee -> Review (subject/reviewer) -->
   <line x1="215" y1="210" x2="390" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="290" y="165" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → PeerNomination -->
+  <!-- Employee -> PeerNomination -->
   <line x1="215" y1="206" x2="460" y2="191" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- Employee → Feedback -->
+  <!-- Employee -> Feedback -->
   <line x1="215" y1="220" x2="650" y2="348" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="420" y="282" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → FeedbackRequest -->
+  <!-- Employee -> FeedbackRequest -->
   <line x1="215" y1="224" x2="640" y2="398" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- Employee → CompetencyAssessment -->
+  <!-- Employee -> CompetencyAssessment -->
   <line x1="215" y1="212" x2="870" y2="200" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="540" y="200" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → PIP -->
+  <!-- Employee -> PIP -->
   <line x1="215" y1="218" x2="905" y2="274" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="560" y="240" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → ConversationSession -->
+  <!-- Employee -> ConversationSession -->
   <line x1="150" y1="432" x2="140" y2="545" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="155" y="490" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Employee → Notification -->
+  <!-- Employee -> Notification -->
   <line x1="215" y1="226" x2="405" y2="558" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="295" y="400" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- JobTitle → RoleCompetency -->
+  <!-- JobTitle -> RoleCompetency -->
   <line x1="215" y1="416" x2="885" y2="141" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="550" y="270" fill="#484f58" font-size="9">1:N</text>
 
-  <!-- Review → CompetencyAssessment (during review) -->
+  <!-- Review -> CompetencyAssessment (during review) -->
   <line x1="520" y1="130" x2="870" y2="198" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- Department → Employee (headed by) -->
+  <!-- Department -> Employee (headed by) -->
   <!-- already shown via Foundation internal line -->
 
   <!-- ============================================================ -->
@@ -622,9 +622,9 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
   <text x="837" y="683" fill="#e6edf3" font-size="11">Notifications</text>
 
   <!-- Legend labels -->
-  <text x="940" y="683" fill="#484f58" font-size="10">── within module</text>
+  <text x="940" y="683" fill="#484f58" font-size="10">-- within module</text>
   <line x="940" y1="678" x2="955" y2="678" stroke="#484f58" stroke-width="1" stroke-dasharray="3,2"/>
-  <text x="960" y="683" fill="#484f58" font-size="10">┈ cross-module</text>
+  <text x="960" y="683" fill="#484f58" font-size="10">--- cross-module</text>
 </svg>
 
 </div>
@@ -633,19 +633,19 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
 
 > **Convention:** In the per-section diagrams below, stub entities (shown without fields) represent references to entities defined in other modules. Full field details appear only in the entity's home section.
 
-### Foundation Entities [↑](#table-of-contents)
+### Foundation Entities
 
 > **Summary**
 >
 > These are the core people and organisation records: employees, departments, sync history from Sage, and the audit trail that tracks every change. This is the foundation that all other modules -- goals, reviews, feedback -- are built upon.
 
-All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedAt` (DateTime, nullable) from a `BaseEntity` class. Soft-delete is used across all entities — hard deletes are not performed. EF Core global query filters exclude soft-deleted records by default.
+All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedAt` (DateTime, nullable) from a `BaseEntity` class. Soft-delete is used across all entities -- hard deletes are not performed. EF Core global query filters exclude soft-deleted records by default.
 
 <div style="max-width:100%;overflow-x:auto">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="1000" height="680" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="680" rx="8" fill="#0d1117"/>
 
-  <!-- Employee (18 fields → 18×20 + 35 = 395h) -->
+  <!-- Employee (18 fields -> 18x20 + 35 = 395h) -->
   <rect x="30" y="30" width="280" height="395" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
   <rect x="30" y="30" width="280" height="28" rx="6" fill="#3b82f620"/>
   <text x="170" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Employee</text>
@@ -667,7 +667,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="40" y="374" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime HireDate "nullable"</text>
   <text x="40" y="394" fill="#e6edf3" font-family="monospace" font-size="10.5">EmployeeStatus Status</text>
 
-  <!-- Department (5 fields → 5×20 + 35 = 135h) -->
+  <!-- Department (5 fields -> 5x20 + 35 = 135h) -->
   <rect x="380" y="30" width="280" height="135" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
   <rect x="380" y="30" width="280" height="28" rx="6" fill="#3b82f620"/>
   <text x="520" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Department</text>
@@ -677,7 +677,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="390" y="134" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ParentDepartmentId FK "nullable"</text>
   <text x="390" y="154" fill="#f0883e" font-family="monospace" font-size="10.5">Guid HeadId FK "nullable"</text>
 
-  <!-- SageSync (12 fields → 12×20 + 35 = 275h) -->
+  <!-- SageSync (12 fields -> 12x20 + 35 = 275h) -->
   <rect x="380" y="200" width="280" height="275" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
   <rect x="380" y="200" width="280" height="28" rx="6" fill="#3b82f620"/>
   <text x="520" y="219" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">SageSync</text>
@@ -694,7 +694,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="390" y="444" fill="#e6edf3" font-family="monospace" font-size="10.5">string Errors "JSON, nullable"</text>
   <text x="390" y="464" fill="#f0883e" font-family="monospace" font-size="10.5">Guid TriggeredById FK "nullable"</text>
 
-  <!-- AuditLog (9 fields → 9×20 + 35 = 215h) -->
+  <!-- AuditLog (9 fields -> 9x20 + 35 = 215h) -->
   <rect x="720" y="30" width="260" height="215" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.5"/>
   <rect x="720" y="30" width="260" height="28" rx="6" fill="#3b82f620"/>
   <text x="850" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">AuditLog</text>
@@ -709,7 +709,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="730" y="234" fill="#e6edf3" font-family="monospace" font-size="10.5">string NewValues "JSON, nullable"</text>
 
   <!-- Relationship lines -->
-  <!-- Employee.DepartmentId → Department.Id (belongs to, N:1) -->
+  <!-- Employee.DepartmentId -> Department.Id (belongs to, N:1) -->
   <path d="M310,234 Q345,234 345,74 Q345,74 380,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
   <text x="348" y="154" fill="#3b82f6" font-size="9">N:1</text>
 
@@ -721,15 +721,15 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <path d="M660,134 Q680,134 680,74 Q680,74 660,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
   <text x="684" y="104" fill="#3b82f6" font-size="8">self</text>
 
-  <!-- Department.HeadId → Employee.Id (headed by, N:1) -->
+  <!-- Department.HeadId -> Employee.Id (headed by, N:1) -->
   <line x1="380" y1="154" x2="310" y2="74" stroke="#3b82f680" stroke-width="1.2"/>
   <text x="338" y="108" fill="#3b82f6" font-size="9">N:1</text>
 
-  <!-- SageSync.TriggeredById → Employee.Id (triggered by, N:1) -->
+  <!-- SageSync.TriggeredById -> Employee.Id (triggered by, N:1) -->
   <path d="M380,464 Q346,464 346,74 Q346,74 310,74" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
   <text x="332" y="270" fill="#3b82f6" font-size="9">N:1</text>
 
-  <!-- AuditLog.ChangedById → Employee.Id (changed by, N:1) -->
+  <!-- AuditLog.ChangedById -> Employee.Id (changed by, N:1) -->
   <line x1="720" y1="194" x2="310" y2="74" stroke="#3b82f680" stroke-width="1.2"/>
   <text x="510" y="126" fill="#3b82f6" font-size="9">N:1</text>
 
@@ -748,35 +748,35 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Attribute | Type | Required | Default | Active | Inactive | Business Rules |
 |-----------|------|----------|---------|--------|----------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | |
-| SageEmployeeId | string | Yes | — | Read-only | Read-only | Synced from Sage, maps to Sage record |
-| Email | string | Yes | — | Read-only | Read-only | Synced from Sage |
-| FirstName | string | Yes | — | Read-only | Read-only | Synced from Sage |
-| LastName | string | Yes | — | Read-only | Read-only | Synced from Sage |
-| Title | string | No | — | Read-only | Read-only | Synced from Sage, mapped to [JobTitle](#competency-frameworks) during sync |
-| JobLevel | string | No | — | Read-only | Read-only | Synced from Sage |
-| ManagerId | FK → Employee | No | — | Read-only | Read-only | Synced from Sage, self-referencing |
-| DepartmentId | FK → [Department](#department) | Yes | — | Read-only | Read-only | Synced from Sage |
-| JobTitleId | FK → [JobTitle](#competency-frameworks) | No | null | Editable | Read-only | Mapped from Title during sync, links to competency framework |
-| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | Flags enum — supports multiple roles |
-| PhoneNumber | string | No | — | Editable | Read-only | Used for WhatsApp channel identification |
+| SageEmployeeId | string | Yes | -- | Read-only | Read-only | Synced from Sage, maps to Sage record |
+| Email | string | Yes | -- | Read-only | Read-only | Synced from Sage |
+| FirstName | string | Yes | -- | Read-only | Read-only | Synced from Sage |
+| LastName | string | Yes | -- | Read-only | Read-only | Synced from Sage |
+| Title | string | No | -- | Read-only | Read-only | Synced from Sage, mapped to [JobTitle](#competency-frameworks) during sync |
+| JobLevel | string | No | -- | Read-only | Read-only | Synced from Sage |
+| ManagerId | FK -> Employee | No | -- | Read-only | Read-only | Synced from Sage, self-referencing |
+| DepartmentId | FK -> [Department](#department) | Yes | -- | Read-only | Read-only | Synced from Sage |
+| JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Editable | Read-only | Mapped from Title during sync, links to competency framework |
+| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | Flags enum -- supports multiple roles |
+| PhoneNumber | string | No | -- | Editable | Read-only | Used for WhatsApp channel identification |
 | PinHash | string | No | null | Editable | Read-only | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
 | PinFailedAttempts | int | Yes | 0 | Editable | Read-only | Tracks consecutive failed PIN attempts |
 | PinLockedUntil | DateTime | No | null | Editable | Read-only | Set to 15 minutes from lockout when max attempts (3) reached |
 | PreferredChannel | [Web, WhatsApp] | Yes | Web | Editable | Read-only | |
-| HireDate | DateTime | No | — | Read-only | Read-only | Synced from Sage |
+| HireDate | DateTime | No | -- | Read-only | Read-only | Synced from Sage |
 | Status | [Active, Inactive] | Yes | Active | Editable | Editable | Synced from Sage |
 
-> **Sage-sourced fields** (Email, FirstName, LastName, Title, JobLevel, ManagerId, DepartmentId, HireDate, Status) are read-only in the PMS — they are overwritten on each sync.
+> **Sage-sourced fields** (Email, FirstName, LastName, Title, JobLevel, ManagerId, DepartmentId, HireDate, Status) are read-only in the PMS -- they are overwritten on each sync.
 
 #### Department
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| SageDepartmentId | string | Yes | — | Synced from Sage, maps to Sage record |
-| Name | string | Yes | — | Synced from Sage |
-| ParentDepartmentId | FK → Department | No | null | **Deferred** — see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
-| HeadId | FK → [Employee](#employee) | No | null | |
+| SageDepartmentId | string | Yes | -- | Synced from Sage, maps to Sage record |
+| Name | string | Yes | -- | Synced from Sage |
+| ParentDepartmentId | FK -> Department | No | null | **Deferred** -- see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
+| HeadId | FK -> [Employee](#employee) | No | null | |
 
 > Department records are synced from Sage. Fields are read-only in the PMS.
 
@@ -795,7 +795,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | DepartmentsCreated | int | Yes | 0 | |
 | DepartmentsUpdated | int | Yes | 0 | |
 | Errors | JSON | No | null | Structured error log for failed records |
-| TriggeredById | FK → [Employee](#employee) | No | null | Employee who triggered manual sync |
+| TriggeredById | FK -> [Employee](#employee) | No | null | Employee who triggered manual sync |
 
 > Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)).
 
@@ -804,18 +804,18 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| EntityType | string | Yes | — | e.g. "Review", "PIP", "Goal" |
-| EntityId | Guid | Yes | — | |
-| Action | [Created, Updated, Deleted, StateChanged] | Yes | — | |
-| ChangedById | FK → [Employee](#employee) | No | null | nullable — system-initiated changes may not have a user |
-| Channel | [Web, WhatsApp, MCP, System] | Yes | — | Tracks which channel initiated the change |
+| EntityType | string | Yes | -- | e.g. "Review", "PIP", "Goal" |
+| EntityId | Guid | Yes | -- | |
+| Action | [Created, Updated, Deleted, StateChanged] | Yes | -- | |
+| ChangedById | FK -> [Employee](#employee) | No | null | nullable -- system-initiated changes may not have a user |
+| Channel | [Web, WhatsApp, MCP, System] | Yes | -- | Tracks which channel initiated the change |
 | OldValues | JSON | No | null | Previous state of changed fields |
 | NewValues | JSON | No | null | New state of changed fields |
 | Timestamp | DateTime | Yes | Now | |
 
-> Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance — PIP data may surface in labor disputes. AuditLog records are immutable — never updated or deleted.
+> Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance -- PIP data may surface in labor disputes. AuditLog records are immutable -- never updated or deleted.
 
-### Goals & OKRs [↑](#table-of-contents)
+### Goals & OKRs
 
 > **Summary**
 >
@@ -825,7 +825,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="380" rx="8" fill="#0d1117"/>
 
-  <!-- Goal (12 fields → 12×20 + 35 = 275h) -->
+  <!-- Goal (12 fields -> 12x20 + 35 = 275h) -->
   <rect x="30" y="30" width="320" height="275" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.5"/>
   <rect x="30" y="30" width="320" height="28" rx="6" fill="#10b98120"/>
   <text x="190" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Goal</text>
@@ -842,7 +842,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="40" y="274" fill="#f0883e" font-family="monospace" font-size="10.5">Guid EmployeeId FK</text>
   <text x="40" y="294" fill="#f0883e" font-family="monospace" font-size="10.5">Guid ParentGoalId FK "nullable, deferred"</text>
 
-  <!-- KeyResult (7 fields → 7×20 + 35 = 175h) -->
+  <!-- KeyResult (7 fields -> 7x20 + 35 = 175h) -->
   <rect x="420" y="30" width="330" height="175" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.5"/>
   <rect x="420" y="30" width="330" height="28" rx="6" fill="#10b98120"/>
   <text x="585" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">KeyResult</text>
@@ -859,15 +859,15 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
   <text x="885" y="141" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- Goal.EmployeeId → Employee stub (N:1) -->
+  <!-- Goal.EmployeeId -> Employee stub (N:1) -->
   <line x1="350" y1="274" x2="820" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="585" y="198" fill="#484f58" font-size="9">N:1</text>
 
-  <!-- KeyResult.GoalId → Goal.Id (N:1) -->
+  <!-- KeyResult.GoalId -> Goal.Id (N:1) -->
   <line x1="420" y1="194" x2="350" y2="74" stroke="#10b98180" stroke-width="1.2"/>
   <text x="378" y="128" fill="#10b981" font-size="9">N:1</text>
 
-  <!-- Goal self-ref ParentGoalId → Id -->
+  <!-- Goal self-ref ParentGoalId -> Id -->
   <path d="M30,294 Q10,294 10,74 Q10,74 30,74" fill="none" stroke="#10b98180" stroke-width="1.2"/>
   <text x="2" y="184" fill="#10b981" font-size="8">self</text>
 
@@ -887,18 +887,18 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Attribute | Type | Required | Default | Draft | Active | Completed | Cancelled | Business Rules |
 |-----------|------|----------|---------|-------|--------|-----------|-----------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | Set on creation, cannot change |
-| Title | string | Yes | — | Editable | Read-only | Read-only | Read-only | Max 200 characters |
-| Description | string | No | — | Editable | Editable | Read-only | Read-only | |
-| Type | [Individual, Team, Organization] | Yes | Individual | Editable | Read-only | Read-only | Read-only | **Deferred** — Team/Organization types only meaningful with [Goal Cascading](#goal-cascading). MVP: always Individual. |
-| ParentGoalId | FK → Goal | No | null | Editable | Read-only | Read-only | Read-only | **Deferred** — see [Goal Cascading](#goal-cascading). Field exists in schema but not exposed in UI. |
-| PeriodStart | DateTime | No | — | Editable | Read-only | Read-only | Read-only | **Deferred** — see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
-| PeriodEnd | DateTime | No | — | Editable | Read-only | Read-only | Read-only | **Deferred** — see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set on creation, cannot change |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Max 200 characters |
+| Description | string | No | -- | Editable | Editable | Read-only | Read-only | |
+| Type | [Individual, Team, Organization] | Yes | Individual | Editable | Read-only | Read-only | Read-only | **Deferred** -- Team/Organization types only meaningful with [Goal Cascading](#goal-cascading). MVP: always Individual. |
+| ParentGoalId | FK -> Goal | No | null | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Cascading](#goal-cascading). Field exists in schema but not exposed in UI. |
+| PeriodStart | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
+| PeriodEnd | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
 | Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Editable | Editable | Editable | Editable | See status transitions below |
-| DueDate | DateTime | No | — | Editable | Editable | Read-only | Read-only | Must be future date on creation |
-| Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | 0–100. All of an employee's goals should sum to 100% |
-| ManualProgress | int | — | 0 | Read-only | Editable | Read-only | Read-only | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
-| KeyResults | Collection of [KeyResult](#key-result) | No | — | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | Current values editable while Active. 0–5 per goal |
+| DueDate | DateTime | No | -- | Editable | Editable | Read-only | Read-only | Must be future date on creation |
+| Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | 0-100. All of an employee's goals should sum to 100% |
+| ManualProgress | int | -- | 0 | Read-only | Editable | Read-only | Read-only | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
+| KeyResults | Collection of [KeyResult](#key-result) | No | -- | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | Current values editable while Active. 0-5 per goal |
 
 **State Diagram**
 
@@ -920,23 +920,23 @@ stateDiagram-v2
 **Validation Rules**
 - All of an employee's goal Weights should sum to 100%
 - Cannot transition to Active if Title is empty
-- **Progress modes:** When a Goal has one or more Key Results, Progress is calculated automatically as the weighted average of Key Result completion percentages — the progress field is read-only and not shown as an input. When a Goal has no Key Results, a manual slider is rendered (range 0–100, step 5) allowing the employee to report progress directly.
+- **Progress modes:** When a Goal has one or more Key Results, Progress is calculated automatically as the weighted average of Key Result completion percentages -- the progress field is read-only and not shown as an input. When a Goal has no Key Results, a manual slider is rendered (range 0-100, step 5) allowing the employee to report progress directly.
 
 #### Key Result
 
 | Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Completed (parent) | Cancelled (parent) | Business Rules |
 |-----------|------|----------|---------|----------------|-----------------|--------------------|--------------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| GoalId | FK → [Goal](#goal) | Yes | — | Read-only | Read-only | Read-only | Read-only | Set on creation |
-| Title | string | Yes | — | Editable | Read-only | Read-only | Read-only | |
+| GoalId | FK -> [Goal](#goal) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set on creation |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | |
 | TargetValue | decimal | Yes | 100 | Editable | Editable | Read-only | Read-only | For Boolean unit, always 1 |
 | CurrentValue | decimal | Yes | 0 | Read-only | Editable | Read-only | Read-only | Updated via progress tracking |
 | Unit | [Percentage, Number, Currency, Boolean] | Yes | Percentage | Editable | Read-only | Read-only | Read-only | Determines input type in UI |
 | Status | [OnTrack, AtRisk, Behind] | Yes | OnTrack | Read-only | Calculated | Read-only | Read-only | Derived from CurrentValue vs TargetValue and DueDate |
 
-> Each Goal has 0–5 measurable Key Results. Goals can cascade (ParentGoalId) from org-level down to individual. When a Goal has Key Results, Progress is calculated as the weighted average of Key Result completion percentages.
+> Each Goal has 0-5 measurable Key Results. Goals can cascade (ParentGoalId) from org-level down to individual. When a Goal has Key Results, Progress is calculated as the weighted average of Key Result completion percentages.
 
-### Performance Reviews [↑](#table-of-contents)
+### Performance Reviews
 
 > **Summary**
 >
@@ -946,7 +946,7 @@ stateDiagram-v2
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="520" rx="8" fill="#0d1117"/>
 
-  <!-- ReviewCycle (8 fields → 8×20 + 35 = 195h) -->
+  <!-- ReviewCycle (8 fields -> 8x20 + 35 = 195h) -->
   <rect x="30" y="30" width="310" height="195" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
   <rect x="30" y="30" width="310" height="28" rx="6" fill="#a855f720"/>
   <text x="185" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewCycle</text>
@@ -959,7 +959,7 @@ stateDiagram-v2
   <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime EndDate</text>
   <text x="40" y="214" fill="#e6edf3" font-family="monospace" font-size="10.5">CycleStatusEnum Status</text>
 
-  <!-- Review (8 fields → 8×20 + 35 = 195h) -->
+  <!-- Review (8 fields -> 8x20 + 35 = 195h) -->
   <rect x="30" y="260" width="310" height="195" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
   <rect x="30" y="260" width="310" height="28" rx="6" fill="#a855f720"/>
   <text x="185" y="279" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Review</text>
@@ -972,7 +972,7 @@ stateDiagram-v2
   <text x="40" y="424" fill="#e6edf3" font-family="monospace" font-size="10.5">int OverallRating "1-5, nullable"</text>
   <text x="40" y="444" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime SubmittedAt "nullable"</text>
 
-  <!-- ReviewQuestion (6 fields → 6×20 + 35 = 155h) -->
+  <!-- ReviewQuestion (6 fields -> 6x20 + 35 = 155h) -->
   <rect x="400" y="30" width="280" height="155" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
   <rect x="400" y="30" width="280" height="28" rx="6" fill="#a855f720"/>
   <text x="540" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewQuestion</text>
@@ -983,7 +983,7 @@ stateDiagram-v2
   <text x="410" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">QuestionTypeEnum Type</text>
   <text x="410" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">int SortOrder</text>
 
-  <!-- ReviewResponse (5 fields → 5×20 + 35 = 135h) -->
+  <!-- ReviewResponse (5 fields -> 5x20 + 35 = 135h) -->
   <rect x="400" y="220" width="280" height="135" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
   <rect x="400" y="220" width="280" height="28" rx="6" fill="#a855f720"/>
   <text x="540" y="239" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ReviewResponse</text>
@@ -993,7 +993,7 @@ stateDiagram-v2
   <text x="410" y="324" fill="#e6edf3" font-family="monospace" font-size="10.5">int Rating "1-5, nullable"</text>
   <text x="410" y="344" fill="#e6edf3" font-family="monospace" font-size="10.5">text Comment "nullable"</text>
 
-  <!-- PeerNomination (6 fields → 6×20 + 35 = 155h) -->
+  <!-- PeerNomination (6 fields -> 6x20 + 35 = 155h) -->
   <rect x="400" y="390" width="310" height="155" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.5"/>
   <rect x="400" y="390" width="310" height="28" rx="6" fill="#a855f720"/>
   <text x="555" y="409" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PeerNomination</text>
@@ -1009,32 +1009,32 @@ stateDiagram-v2
   <text x="835" y="301" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- Review.CycleId → ReviewCycle.Id (N:1) -->
+  <!-- Review.CycleId -> ReviewCycle.Id (N:1) -->
   <path d="M30,324 Q15,324 15,74 Q15,74 30,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
   <text x="4" y="200" fill="#a855f7" font-size="9">N:1</text>
 
-  <!-- ReviewQuestion.CycleId → ReviewCycle.Id (N:1) -->
+  <!-- ReviewQuestion.CycleId -> ReviewCycle.Id (N:1) -->
   <line x1="400" y1="94" x2="340" y2="74" stroke="#a855f780" stroke-width="1.2"/>
   <text x="364" y="78" fill="#a855f7" font-size="9">N:1</text>
 
-  <!-- PeerNomination.CycleId → ReviewCycle.Id (N:1) -->
+  <!-- PeerNomination.CycleId -> ReviewCycle.Id (N:1) -->
   <path d="M400,454 Q370,454 370,74 Q370,74 340,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
   <text x="358" y="264" fill="#a855f7" font-size="9">N:1</text>
 
-  <!-- ReviewResponse.ReviewId → Review.Id (N:1) -->
+  <!-- ReviewResponse.ReviewId -> Review.Id (N:1) -->
   <line x1="400" y1="284" x2="340" y2="304" stroke="#a855f780" stroke-width="1.2"/>
   <text x="364" y="288" fill="#a855f7" font-size="9">N:1</text>
 
-  <!-- ReviewResponse.QuestionId → ReviewQuestion.Id (N:1) -->
+  <!-- ReviewResponse.QuestionId -> ReviewQuestion.Id (N:1) -->
   <path d="M680,304 Q695,304 695,74 Q695,74 680,74" fill="none" stroke="#a855f780" stroke-width="1.2"/>
   <text x="698" y="190" fill="#a855f7" font-size="9">N:1</text>
 
-  <!-- Review.EmployeeId + ReviewerId → Employee stub (N:1) -->
+  <!-- Review.EmployeeId + ReviewerId -> Employee stub (N:1) -->
   <line x1="340" y1="344" x2="770" y2="290" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="550" y="310" fill="#484f58" font-size="9">N:1</text>
   <line x1="340" y1="364" x2="770" y2="300" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- PeerNomination.EmployeeId + NominatedPeerId + NominatedById → Employee stub (N:1) -->
+  <!-- PeerNomination.EmployeeId + NominatedPeerId + NominatedById -> Employee stub (N:1) -->
   <line x1="710" y1="474" x2="770" y2="288" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="746" y="380" fill="#484f58" font-size="9">N:1</text>
   <line x1="710" y1="494" x2="770" y2="296" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
@@ -1056,23 +1056,23 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Setup | Open | InProgress | Calibration | Closed | Business Rules |
 |-----------|------|----------|---------|-------|------|------------|-------------|--------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| Name | string | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | e.g. "Q1 2026 Review" |
-| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | |
-| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | Configurable per cycle |
+| Name | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | e.g. "Q1 2026 Review" |
+| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
+| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Configurable per cycle |
 | DepartmentScope | JSON array of DepartmentIds | No | null | Editable | Read-only | Read-only | Read-only | Read-only | null = org-wide |
-| StartDate | DateTime | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | |
-| EndDate | DateTime | Yes | — | Editable | Editable | Read-only | Read-only | Read-only | Can extend deadline while Open |
+| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
+| EndDate | DateTime | Yes | -- | Editable | Editable | Read-only | Read-only | Read-only | Can extend deadline while Open |
 | Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Editable | Editable | Editable | Editable | Read-only | See status transitions below |
-| Questions | Collection of [ReviewQuestion](#review-question) | No | — | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
-| Nominations | Collection of [PeerNomination](#peer-nomination) | No | — | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
+| Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
+| Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
 
 **State Diagram**
 
 ```mermaid
 stateDiagram-v2
     [*] --> Setup : Create
-    Setup --> Open : Open — generates Review records
-    Open --> InProgress : Start — auto on first review started
+    Setup --> Open : Open -- generates Review records
+    Open --> InProgress : Start -- auto on first review started
     InProgress --> Calibration : Begin Calibration
     Calibration --> Closed : Approve Calibration
     Setup --> Cancelled : Cancel
@@ -1086,25 +1086,25 @@ stateDiagram-v2
 | InProgress | Calibration | All reviews should be Submitted (HR can force with overdue flagged) |
 | Calibration | Closed | HR Admin approves calibrated ratings |
 
-- **Setup → Open:** Open — HR Admin triggers after peer nominations are complete. Generates Review records.
-- **Open → InProgress:** Start — automatic when the first Review moves to InProgress.
-- **InProgress → Calibration:** Begin Calibration — HR Admin triggers (may force-advance with overdue reviews flagged).
-- **Calibration → Closed:** Approve Calibration — HR Admin approves calibrated ratings.
-- **Setup/Open → Cancelled:** Cancel — HR Admin can cancel a cycle that hasn't progressed past Open.
+- **Setup -> Open:** Open -- HR Admin triggers after peer nominations are complete. Generates Review records.
+- **Open -> InProgress:** Start -- automatic when the first Review moves to InProgress.
+- **InProgress -> Calibration:** Begin Calibration -- HR Admin triggers (may force-advance with overdue reviews flagged).
+- **Calibration -> Closed:** Approve Calibration -- HR Admin approves calibrated ratings.
+- **Setup/Open -> Cancelled:** Cancel -- HR Admin can cancel a cycle that hasn't progressed past Open.
 
 #### Review
 
 | Attribute | Type | Required | Default | NotStarted | InProgress | Submitted | Acknowledged | Business Rules |
 |-----------|------|----------|---------|------------|------------|-----------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| CycleId | FK → [ReviewCycle](#reviewcycle) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | The person being reviewed |
-| ReviewerId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | The person giving the review |
-| Type | [Self, Manager, Peer, DirectReport] | Yes | — | Read-only | Read-only | Read-only | Read-only | Set during generation |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | The person being reviewed |
+| ReviewerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | The person giving the review |
+| Type | [Self, Manager, Peer, DirectReport] | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set during generation |
 | Status | [NotStarted, InProgress, Submitted, Acknowledged] | Yes | NotStarted | Editable | Editable | Editable | Read-only | See status transitions below |
-| OverallRating | int (1–5) | No | null | Hidden | Editable | Read-only | Read-only | Editable by HR during Calibration phase |
+| OverallRating | int (1-5) | No | null | Hidden | Editable | Read-only | Read-only | Editable by HR during Calibration phase |
 | SubmittedAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set automatically on submission |
-| Responses | Collection of [ReviewResponse](#review-response) | No | — | Hidden | Editable | Read-only | Read-only | |
+| Responses | Collection of [ReviewResponse](#review-response) | No | -- | Hidden | Editable | Read-only | Read-only | |
 
 **State Diagram**
 
@@ -1127,10 +1127,10 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| CycleId | FK → [ReviewCycle](#reviewcycle) | Yes | — | |
-| Text | string | Yes | — | The question text |
-| Category | string | No | — | For grouping in the UI |
-| Type | [Rating, Text, Both] | Yes | — | Determines expected response format |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | |
+| Text | string | Yes | -- | The question text |
+| Category | string | No | -- | For grouping in the UI |
+| Type | [Rating, Text, Both] | Yes | -- | Determines expected response format |
 | SortOrder | int | Yes | 0 | Display order within the review form |
 
 > Review questions are defined during the Setup phase of a ReviewCycle and are immutable once the cycle moves to Open.
@@ -1140,9 +1140,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| ReviewId | FK → [Review](#review) | Yes | — | |
-| QuestionId | FK → [ReviewQuestion](#review-question) | Yes | — | |
-| Rating | int (1–5) | No | null | Required when question Type is Rating or Both |
+| ReviewId | FK -> [Review](#review) | Yes | -- | |
+| QuestionId | FK -> [ReviewQuestion](#review-question) | Yes | -- | |
+| Rating | int (1-5) | No | null | Required when question Type is Rating or Both |
 | Comment | string | No | null | Required when question Type is Text or Both |
 
 #### Peer Nomination
@@ -1150,13 +1150,13 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Pending | Approved | Rejected | Business Rules |
 |-----------|------|----------|---------|---------|----------|----------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | |
-| CycleId | FK → [ReviewCycle](#reviewcycle) | Yes | — | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | The person being reviewed |
-| NominatedPeerId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | The nominated peer reviewer |
-| NominatedById | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | The manager who nominated |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The person being reviewed |
+| NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The nominated peer reviewer |
+| NominatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The manager who nominated |
 | Status | [Pending, Approved, Rejected] | Yes | Pending | Editable | Read-only | Read-only | HR Admin approves/rejects |
 
-> During Setup, managers nominate 2–3 peers per direct report. HR Admin can approve, reject, or override nominations. When the cycle transitions to Open, approved nominations generate Peer-type [Review](#review) records.
+> During Setup, managers nominate 2-3 peers per direct report. HR Admin can approve, reject, or override nominations. When the cycle transitions to Open, approved nominations generate Peer-type [Review](#review) records.
 
 **Perspectives** are the viewpoints from which an employee is evaluated. There are four:
 
@@ -1171,11 +1171,11 @@ HR Admin selects which perspectives to include when creating a review cycle. A s
 
 #### Review Generation
 
-When a ReviewCycle transitions from **Setup → Open**, the system generates Review records:
+When a ReviewCycle transitions from **Setup -> Open**, the system generates Review records:
 
 ```mermaid
 flowchart LR
-    TRIGGER["ReviewCycle:<br/>Setup → Open"] --> SCOPE["Get active employees<br/><i>filtered by department</i>"]
+    TRIGGER["ReviewCycle:<br/>Setup -> Open"] --> SCOPE["Get active employees<br/><i>filtered by department</i>"]
 
     SCOPE --> SELF["Self Review<br/><i>1 per employee</i>"]
     SCOPE --> MGR["Manager Review<br/><i>1 per employee</i>"]
@@ -1198,15 +1198,15 @@ Peer reviewer nomination is the only step requiring manual input before a cycle 
 
 #### Calibration
 
-When a ReviewCycle transitions from **InProgress → Calibration**:
+When a ReviewCycle transitions from **InProgress -> Calibration**:
 
 1. All reviews must be in Submitted status (or HR Admin forces the transition with overdue reviews flagged)
-2. Calibration is a web-only workflow — HR Admin and Department Heads see rating distributions by department/manager
+2. Calibration is a web-only workflow -- HR Admin and Department Heads see rating distributions by department/manager
 3. Managers can adjust OverallRating with a required justification comment (captured in AuditLog)
 4. Employees see only the final post-calibration rating when the cycle moves to Closed
 5. HR Admin approves the calibrated ratings to advance the cycle to Closed
 
-### Continuous Feedback [↑](#table-of-contents)
+### Continuous Feedback
 
 > **Summary**
 >
@@ -1216,7 +1216,7 @@ When a ReviewCycle transitions from **InProgress → Calibration**:
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="300" rx="8" fill="#0d1117"/>
 
-  <!-- Feedback (7 fields → 7×20 + 35 = 175h) -->
+  <!-- Feedback (7 fields -> 7x20 + 35 = 175h) -->
   <rect x="30" y="30" width="330" height="175" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.5"/>
   <rect x="30" y="30" width="330" height="28" rx="6" fill="#14b8a620"/>
   <text x="195" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Feedback</text>
@@ -1228,7 +1228,7 @@ When a ReviewCycle transitions from **InProgress → Calibration**:
   <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">VisibilityEnum Visibility</text>
   <text x="40" y="194" fill="#f0883e" font-family="monospace" font-size="10.5">Guid RequestId FK "nullable"</text>
 
-  <!-- FeedbackRequest (5 fields → 5×20 + 35 = 135h) -->
+  <!-- FeedbackRequest (5 fields -> 5x20 + 35 = 135h) -->
   <rect x="430" y="30" width="320" height="135" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.5"/>
   <rect x="430" y="30" width="320" height="28" rx="6" fill="#14b8a620"/>
   <text x="590" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">FeedbackRequest</text>
@@ -1243,16 +1243,16 @@ When a ReviewCycle transitions from **InProgress → Calibration**:
   <text x="885" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- Feedback.RequestId → FeedbackRequest.Id (N:1) -->
+  <!-- Feedback.RequestId -> FeedbackRequest.Id (N:1) -->
   <line x1="360" y1="194" x2="430" y2="74" stroke="#14b8a680" stroke-width="1.2"/>
   <text x="388" y="128" fill="#14b8a6" font-size="9">N:1</text>
 
-  <!-- Feedback.FromId + ToId → Employee stub (N:1) -->
+  <!-- Feedback.FromId + ToId -> Employee stub (N:1) -->
   <line x1="360" y1="94" x2="820" y2="92" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="590" y="86" fill="#484f58" font-size="9">N:1</text>
   <line x1="360" y1="114" x2="820" y2="100" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- FeedbackRequest.RequesterId + ResponderId → Employee stub (N:1) -->
+  <!-- FeedbackRequest.RequesterId + ResponderId -> Employee stub (N:1) -->
   <line x1="750" y1="94" x2="820" y2="90" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="780" y="86" fill="#484f58" font-size="9">N:1</text>
   <line x1="750" y1="114" x2="820" y2="98" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
@@ -1273,23 +1273,23 @@ When a ReviewCycle transitions from **InProgress → Calibration**:
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| FromId | FK → [Employee](#employee) | Yes | — | The sender |
-| ToId | FK → [Employee](#employee) | Yes | — | The recipient |
-| Content | string | Yes | — | |
-| Type | [Praise, Constructive] | Yes | — | |
+| FromId | FK -> [Employee](#employee) | Yes | -- | The sender |
+| ToId | FK -> [Employee](#employee) | Yes | -- | The recipient |
+| Content | string | Yes | -- | |
+| Type | [Praise, Constructive] | Yes | -- | |
 | Visibility | [Public, Private, ManagerOnly] | Yes | Private | Controls who can see beyond sender and recipient |
-| RequestId | FK → [FeedbackRequest](#feedback-request) | No | null | Links to the request if this feedback was solicited |
+| RequestId | FK -> [FeedbackRequest](#feedback-request) | No | null | Links to the request if this feedback was solicited |
 | CreatedAt | DateTime | Yes | Now | |
 
-> Feedback is immutable once created — it cannot be edited or deleted by the sender. Feedback can be spontaneous or in response to a [FeedbackRequest](#feedback-request).
+> Feedback is immutable once created -- it cannot be edited or deleted by the sender. Feedback can be spontaneous or in response to a [FeedbackRequest](#feedback-request).
 
 #### Feedback Request
 
 | Attribute | Type | Required | Default | Pending | Completed | Declined | Expired | Business Rules |
 |-----------|------|----------|---------|---------|-----------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| RequesterId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| ResponderId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
+| RequesterId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
+| ResponderId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
 | Message | string | No | null | Read-only | Read-only | Read-only | Read-only | Optional context for the responder |
 | Status | [Pending, Completed, Declined, Expired] | Yes | Pending | Editable | Read-only | Read-only | Read-only | See status transitions below |
 
@@ -1302,7 +1302,7 @@ stateDiagram-v2
     [*] --> Pending : Request
     Pending --> Completed : Submit
     Pending --> Declined : Decline
-    Pending --> Expired : Expire — 14 day timeout
+    Pending --> Expired : Expire -- 14 day timeout
 ```
 
 | From | Allowed To | Notes |
@@ -1311,7 +1311,7 @@ stateDiagram-v2
 | Pending | Declined | Responder declines |
 | Pending | Expired | Auto-expired after 14 days by `FeedbackRequestExpiryJob` (see [Background Job Engine](#background-job-engine)) |
 
-### Competency Frameworks [↑](#table-of-contents)
+### Competency Frameworks
 
 > **Summary**
 >
@@ -1321,7 +1321,7 @@ stateDiagram-v2
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="380" rx="8" fill="#0d1117"/>
 
-  <!-- Competency (4 fields → 4×20 + 35 = 115h) -->
+  <!-- Competency (4 fields -> 4x20 + 35 = 115h) -->
   <rect x="30" y="30" width="250" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="30" y="30" width="250" height="28" rx="6" fill="#f59e0b20"/>
   <text x="155" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Competency</text>
@@ -1330,7 +1330,7 @@ stateDiagram-v2
   <text x="40" y="114" fill="#e6edf3" font-family="monospace" font-size="10.5">string Description</text>
   <text x="40" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">string Category</text>
 
-  <!-- JobTitle (4 fields → 4×20 + 35 = 115h) -->
+  <!-- JobTitle (4 fields -> 4x20 + 35 = 115h) -->
   <rect x="30" y="180" width="250" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="30" y="180" width="250" height="28" rx="6" fill="#f59e0b20"/>
   <text x="155" y="199" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">JobTitle</text>
@@ -1339,7 +1339,7 @@ stateDiagram-v2
   <text x="40" y="264" fill="#e6edf3" font-family="monospace" font-size="10.5">string SageTitle "raw from Sage"</text>
   <text x="40" y="284" fill="#e6edf3" font-family="monospace" font-size="10.5">string JobLevel "nullable"</text>
 
-  <!-- RoleCompetency (4 fields → 4×20 + 35 = 115h) -->
+  <!-- RoleCompetency (4 fields -> 4x20 + 35 = 115h) -->
   <rect x="360" y="30" width="260" height="115" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="360" y="30" width="260" height="28" rx="6" fill="#f59e0b20"/>
   <text x="490" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">RoleCompetency</text>
@@ -1348,7 +1348,7 @@ stateDiagram-v2
   <text x="370" y="114" fill="#f0883e" font-family="monospace" font-size="10.5">Guid CompetencyId FK</text>
   <text x="370" y="134" fill="#e6edf3" font-family="monospace" font-size="10.5">int ExpectedLevel "1-5"</text>
 
-  <!-- CompetencyAssessment (7 fields → 7×20 + 35 = 175h) -->
+  <!-- CompetencyAssessment (7 fields -> 7x20 + 35 = 175h) -->
   <rect x="360" y="180" width="310" height="175" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="360" y="180" width="310" height="28" rx="6" fill="#f59e0b20"/>
   <text x="515" y="199" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">CompetencyAssessment</text>
@@ -1369,24 +1369,24 @@ stateDiagram-v2
   <text x="815" y="281" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Review</text>
 
   <!-- Relationship lines -->
-  <!-- RoleCompetency.CompetencyId → Competency.Id (N:1) -->
+  <!-- RoleCompetency.CompetencyId -> Competency.Id (N:1) -->
   <line x1="360" y1="114" x2="280" y2="74" stroke="#f59e0b80" stroke-width="1.2"/>
   <text x="314" y="88" fill="#f59e0b" font-size="9">N:1</text>
 
-  <!-- RoleCompetency.JobTitleId → JobTitle.Id (N:1) -->
+  <!-- RoleCompetency.JobTitleId -> JobTitle.Id (N:1) -->
   <line x1="360" y1="94" x2="280" y2="224" stroke="#f59e0b80" stroke-width="1.2"/>
   <text x="314" y="164" fill="#f59e0b" font-size="9">N:1</text>
 
-  <!-- CompetencyAssessment.CompetencyId → Competency.Id (N:1) -->
+  <!-- CompetencyAssessment.CompetencyId -> Competency.Id (N:1) -->
   <path d="M360,264 Q320,264 320,74 Q320,74 280,74" fill="none" stroke="#f59e0b80" stroke-width="1.2"/>
   <text x="308" y="170" fill="#f59e0b" font-size="9">N:1</text>
 
-  <!-- CompetencyAssessment.EmployeeId + AssessedById → Employee stub (N:1) -->
+  <!-- CompetencyAssessment.EmployeeId + AssessedById -> Employee stub (N:1) -->
   <line x1="670" y1="244" x2="750" y2="212" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="704" y="222" fill="#484f58" font-size="9">N:1</text>
   <line x1="670" y1="304" x2="750" y2="220" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
 
-  <!-- CompetencyAssessment.ReviewId → Review stub (N:1) -->
+  <!-- CompetencyAssessment.ReviewId -> Review stub (N:1) -->
   <line x1="670" y1="324" x2="750" y2="276" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="704" y="294" fill="#484f58" font-size="9">N:1</text>
 
@@ -1406,9 +1406,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| Name | string | Yes | — | e.g. "Leadership", "Safety Compliance" |
-| Description | string | No | — | |
-| Category | string | No | — | For grouping in the UI |
+| Name | string | Yes | -- | e.g. "Leadership", "Safety Compliance" |
+| Description | string | No | -- | |
+| Category | string | No | -- | For grouping in the UI |
 
 > Competencies are defined by HR Admin and are shared across the organisation. They are linked to specific job titles via [RoleCompetency](#role-competency).
 
@@ -1417,8 +1417,8 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| Name | string | Yes | — | Normalised title, e.g. "Senior Engineer" |
-| SageTitle | string | Yes | — | Raw title from Sage, for mapping |
+| Name | string | Yes | -- | Normalised title, e.g. "Senior Engineer" |
+| SageTitle | string | Yes | -- | Raw title from Sage, for mapping |
 | JobLevel | string | No | null | |
 
 > [Employee](#employee).Title is mapped to a JobTitle record during Sage sync. New unique titles from Sage are auto-created as JobTitle records; HR Admin then maps them to competency profiles.
@@ -1428,9 +1428,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| JobTitleId | FK → [JobTitle](#job-title) | Yes | — | |
-| CompetencyId | FK → [Competency](#competency) | Yes | — | |
-| ExpectedLevel | int (1–5) | Yes | — | The proficiency level expected for this role |
+| JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | |
+| ExpectedLevel | int (1-5) | Yes | -- | The proficiency level expected for this role |
 
 > Links competencies to job titles with expected proficiency levels. Managed by HR Admin.
 
@@ -1439,16 +1439,16 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | |
-| CompetencyId | FK → [Competency](#competency) | Yes | — | |
-| Level | int (1–5) | Yes | — | Assessed proficiency level |
-| AssessedById | FK → [Employee](#employee) | Yes | — | |
-| ReviewId | FK → [Review](#review) | No | null | Can be linked to a formal review |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | |
+| Level | int (1-5) | Yes | -- | Assessed proficiency level |
+| AssessedById | FK -> [Employee](#employee) | Yes | -- | |
+| ReviewId | FK -> [Review](#review) | No | null | Can be linked to a formal review |
 | AssessedAt | DateTime | Yes | Now | |
 
-> Assessments can happen during reviews or independently. Immutable once created — a new assessment supersedes the old one. Tracked in [AuditLog](#audit-log).
+> Assessments can happen during reviews or independently. Immutable once created -- a new assessment supersedes the old one. Tracked in [AuditLog](#audit-log).
 
-### Performance Improvement Plans (PIPs) [↑](#table-of-contents)
+### Performance Improvement Plans (PIPs)
 
 > **Summary**
 >
@@ -1458,7 +1458,7 @@ stateDiagram-v2
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 340" width="1000" height="340" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="340" rx="8" fill="#0d1117"/>
 
-  <!-- PIP (7 fields → 7×20 + 35 = 175h) -->
+  <!-- PIP (7 fields -> 7x20 + 35 = 175h) -->
   <rect x="30" y="30" width="300" height="175" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="30" y="30" width="300" height="28" rx="6" fill="#f59e0b20"/>
   <text x="180" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIP</text>
@@ -1470,7 +1470,7 @@ stateDiagram-v2
   <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime EndDate</text>
   <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">PIPStatusEnum Status</text>
 
-  <!-- PIPGoal (6 fields → 6×20 + 35 = 155h) -->
+  <!-- PIPGoal (6 fields -> 6x20 + 35 = 155h) -->
   <rect x="400" y="30" width="280" height="155" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="400" y="30" width="280" height="28" rx="6" fill="#f59e0b20"/>
   <text x="540" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIPGoal</text>
@@ -1481,7 +1481,7 @@ stateDiagram-v2
   <text x="410" y="154" fill="#e6edf3" font-family="monospace" font-size="10.5">PIPGoalStatusEnum Status</text>
   <text x="410" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">int SortOrder</text>
 
-  <!-- PIPCheckIn (5 fields → 5×20 + 35 = 135h) -->
+  <!-- PIPCheckIn (5 fields -> 5x20 + 35 = 135h) -->
   <rect x="400" y="220" width="280" height="135" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.5"/>
   <rect x="400" y="220" width="280" height="28" rx="6" fill="#f59e0b20"/>
   <text x="540" y="239" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">PIPCheckIn</text>
@@ -1496,15 +1496,15 @@ stateDiagram-v2
   <text x="835" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- PIPGoal.PIPId → PIP.Id (N:1) -->
+  <!-- PIPGoal.PIPId -> PIP.Id (N:1) -->
   <line x1="400" y1="94" x2="330" y2="74" stroke="#f59e0b80" stroke-width="1.2"/>
   <text x="358" y="78" fill="#f59e0b" font-size="9">N:1</text>
 
-  <!-- PIPCheckIn.PIPId → PIP.Id (N:1) -->
+  <!-- PIPCheckIn.PIPId -> PIP.Id (N:1) -->
   <path d="M400,284 Q370,284 370,74 Q370,74 330,74" fill="none" stroke="#f59e0b80" stroke-width="1.2"/>
   <text x="358" y="180" fill="#f59e0b" font-size="9">N:1</text>
 
-  <!-- PIP.EmployeeId + InitiatedById → Employee stub (N:1) -->
+  <!-- PIP.EmployeeId + InitiatedById -> Employee stub (N:1) -->
   <line x1="330" y1="94" x2="770" y2="92" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="550" y="86" fill="#484f58" font-size="9">N:1</text>
   <line x1="330" y1="114" x2="770" y2="100" stroke="#484f5860" stroke-width="1" stroke-dasharray="4,3"/>
@@ -1525,14 +1525,14 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Draft | Active | Extended | Completed | Terminated | Business Rules |
 |-----------|------|----------|---------|-------|--------|----------|-----------|------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | Read-only | Set on creation |
-| InitiatedById | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | Read-only | Manager or HR who created it |
-| Reason | string | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | Justification for the PIP |
-| StartDate | DateTime | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | |
-| EndDate | DateTime | Yes | — | Editable | Editable | Editable | Read-only | Read-only | Can be extended |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | Set on creation |
+| InitiatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | Manager or HR who created it |
+| Reason | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Justification for the PIP |
+| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
+| EndDate | DateTime | Yes | -- | Editable | Editable | Editable | Read-only | Read-only | Can be extended |
 | Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Editable | Editable | Editable | Read-only | Read-only | See status transitions below |
-| Goals | Collection of [PIPGoal](#pip-goal) | Yes | — | Add/Edit/Remove | Editable | Editable | Read-only | Read-only | At least 1 required |
-| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | — | Hidden | Add | Add | Read-only | Read-only | |
+| Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Add/Edit/Remove | Editable | Editable | Read-only | Read-only | At least 1 required |
+| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Add | Add | Read-only | Read-only | |
 
 > PIP data may surface in labor disputes. Every change is tracked in [AuditLog](#audit-log). PIP records are never deleted.
 
@@ -1563,27 +1563,27 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Extended (parent) | Completed (parent) | Terminated (parent) | Business Rules |
 |-----------|------|----------|---------|----------------|-----------------|-------------------|--------------------|--------------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| PIPId | FK → [PIP](#pip) | Yes | — | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| Title | string | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | |
-| Target | string | Yes | — | Editable | Read-only | Read-only | Read-only | Read-only | Measurable success criteria |
+| PIPId | FK -> [PIP](#pip) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
+| Target | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Measurable success criteria |
 | Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Editable | Editable | Editable | Read-only | Read-only | Individual status changes tracked in AuditLog |
 | SortOrder | int | Yes | 0 | Editable | Editable | Editable | Read-only | Read-only | |
 
-> Each PIP has 1+ goals as separate records for proper audit trail — individual goal status changes are tracked in [AuditLog](#audit-log).
+> Each PIP has 1+ goals as separate records for proper audit trail -- individual goal status changes are tracked in [AuditLog](#audit-log).
 
 #### PIP Check-In
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| PIPId | FK → [PIP](#pip) | Yes | — | |
+| PIPId | FK -> [PIP](#pip) | Yes | -- | |
 | Date | DateTime | Yes | Now | |
-| Notes | string | Yes | — | |
-| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | — | |
+| Notes | string | Yes | -- | |
+| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | |
 
 > Check-ins are immutable once created. They serve as a timestamped record of progress during the PIP. Scheduled via `PIPCheckInReminderJob` (see [Background Job Engine](#background-job-engine)).
 
-### WhatsApp Channel Entities [↑](#table-of-contents)
+### WhatsApp Channel Entities
 
 > **Summary**
 >
@@ -1593,7 +1593,7 @@ stateDiagram-v2
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="300" rx="8" fill="#0d1117"/>
 
-  <!-- ConversationSession (7 fields → 7×20 + 35 = 175h) -->
+  <!-- ConversationSession (7 fields -> 7x20 + 35 = 175h) -->
   <rect x="30" y="30" width="310" height="175" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.5"/>
   <rect x="30" y="30" width="310" height="28" rx="6" fill="#f9731620"/>
   <text x="185" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">ConversationSession</text>
@@ -1605,7 +1605,7 @@ stateDiagram-v2
   <text x="40" y="174" fill="#e6edf3" font-family="monospace" font-size="10.5">string FlowState "JSON, nullable"</text>
   <text x="40" y="194" fill="#e6edf3" font-family="monospace" font-size="10.5">DateTime LastActivityAt</text>
 
-  <!-- MessageLog (6 fields → 6×20 + 35 = 155h) -->
+  <!-- MessageLog (6 fields -> 6x20 + 35 = 155h) -->
   <rect x="420" y="30" width="290" height="155" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.5"/>
   <rect x="420" y="30" width="290" height="28" rx="6" fill="#f9731620"/>
   <text x="565" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">MessageLog</text>
@@ -1621,11 +1621,11 @@ stateDiagram-v2
   <text x="865" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- MessageLog.SessionId → ConversationSession.Id (N:1) -->
+  <!-- MessageLog.SessionId -> ConversationSession.Id (N:1) -->
   <line x1="420" y1="174" x2="340" y2="74" stroke="#f9731680" stroke-width="1.2"/>
   <text x="374" y="118" fill="#f97316" font-size="9">N:1</text>
 
-  <!-- ConversationSession.EmployeeId → Employee stub (N:1) -->
+  <!-- ConversationSession.EmployeeId -> Employee stub (N:1) -->
   <line x1="340" y1="94" x2="800" y2="96" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="570" y="88" fill="#484f58" font-size="9">N:1</text>
 
@@ -1645,8 +1645,8 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Active | Completed | Expired | Business Rules |
 |-----------|------|----------|---------|--------|-----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | |
-| EmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | |
-| PhoneNumber | string | Yes | — | Read-only | Read-only | Read-only | WhatsApp phone number |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | |
+| PhoneNumber | string | Yes | -- | Read-only | Read-only | Read-only | WhatsApp phone number |
 | Status | [Active, Completed, Expired] | Yes | Active | Editable | Read-only | Read-only | |
 | CurrentFlowId | string | No | null | Editable | Read-only | Read-only | Identifies the active conversation flow |
 | FlowState | JSON string | No | null | Editable | Read-only | Read-only | Flow-specific state blob, cleared on complete/expire |
@@ -1660,7 +1660,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Active : Start
     Active --> Completed : Complete
-    Active --> Expired : Expire — 30 min inactivity timeout
+    Active --> Expired : Expire -- 30 min inactivity timeout
 ```
 
 Session timeout is configurable (default: 30 minutes). Expiry is triggered by the `SessionExpiryJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)) that checks `LastActivityAt` every 5 minutes. Expired sessions discard uncommitted flow data. The employee can restart the flow from the main menu.
@@ -1670,15 +1670,15 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
 | Id | Guid (PK) | Yes | Auto | |
-| Direction | [Inbound, Outbound] | Yes | — | |
-| PhoneNumber | string | Yes | — | WhatsApp phone number |
-| MessageText | string | Yes | — | Message content |
+| Direction | [Inbound, Outbound] | Yes | -- | |
+| PhoneNumber | string | Yes | -- | WhatsApp phone number |
+| MessageText | string | Yes | -- | Message content |
 | Timestamp | DateTime | Yes | Now | |
-| SessionId | FK → [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
+| SessionId | FK -> [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
 
-> Message logs are immutable — they serve as a complete record of all WhatsApp communication.
+> Message logs are immutable -- they serve as a complete record of all WhatsApp communication.
 
-## Notifications [↑](#table-of-contents)
+## Notifications
 
 > **Summary**
 >
@@ -1688,7 +1688,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 310" width="1000" height="310" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
   <rect width="1000" height="310" rx="8" fill="#0d1117"/>
 
-  <!-- Notification (10 fields → 10×20 + 35 = 235h) -->
+  <!-- Notification (10 fields -> 10x20 + 35 = 235h) -->
   <rect x="30" y="30" width="340" height="235" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="1.5"/>
   <rect x="30" y="30" width="340" height="28" rx="6" fill="#ef444420"/>
   <text x="200" y="49" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="700">Notification</text>
@@ -1708,7 +1708,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
   <text x="545" y="101" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee</text>
 
   <!-- Relationship lines -->
-  <!-- Notification.RecipientEmployeeId → Employee stub (N:1) -->
+  <!-- Notification.RecipientEmployeeId -> Employee stub (N:1) -->
   <line x1="370" y1="94" x2="480" y2="96" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
   <text x="420" y="88" fill="#484f58" font-size="9">N:1</text>
 
@@ -1728,11 +1728,11 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | Attribute | Type | Required | Default | Pending | Sent | Delivered | Failed | Business Rules |
 |-----------|------|----------|---------|---------|------|-----------|--------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| RecipientEmployeeId | FK → [Employee](#employee) | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| Channel | [WhatsApp, Email] | Yes | — | Read-only | Read-only | Read-only | Read-only | Based on employee's PreferredChannel |
+| RecipientEmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
+| Channel | [WhatsApp, Email] | Yes | -- | Read-only | Read-only | Read-only | Read-only | Based on employee's PreferredChannel |
 | Status | [Pending, Sent, Delivered, Failed] | Yes | Pending | Editable | Editable | Read-only | Editable | Failed can be retried |
-| Subject | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
-| MessageContent | string | Yes | — | Read-only | Read-only | Read-only | Read-only | |
+| Subject | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
+| MessageContent | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
 | RetryCount | int | Yes | 0 | Read-only | Read-only | Read-only | Editable | Max 3 retries |
 | SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | Set when sent |
 | DeliveredAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set when delivered |
@@ -1740,7 +1740,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 
 > Notifications are created by the system (never manually). Failed deliveries are automatically retried up to 3 times via the `NotificationRetryJob` (see [Background Job Engine](#background-job-engine)).
 
-### Notification Triggers [↑](#table-of-contents)
+### Notification Triggers
 
 | Event | Recipients | Channel |
 |-------|-----------|---------|
@@ -1753,7 +1753,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | Sage sync completed with errors | HR Admin | Email + web in-app |
 | Manager change during active cycle | HR Admin | Email + web in-app |
 
-### Delivery Strategy [↑](#table-of-contents)
+### Delivery Strategy
 
 ```mermaid
 flowchart TD
@@ -1787,7 +1787,7 @@ flowchart TD
 - WhatsApp Cloud API rate limits: batch outbound messages, respect per-phone and per-business throughput limits
 - Notification delivery is handled by the `NotificationDispatchJob` (see [Background Job Engine](#background-job-engine)), a Hangfire recurring job that polls the Notification table every 30 seconds for pending/scheduled items.
 
-## Web Frontend Design [↑](#table-of-contents)
+## Web Frontend Design
 
 > **Summary**
 >
@@ -1795,14 +1795,14 @@ flowchart TD
 
 The web frontend is a Blazor WebAssembly SPA using MudBlazor components, themed to match the Irvine's Africa brand identity. It serves the white collar workforce (20%) and all administrative roles (HR Admin, Department Heads, Executives).
 
-### Design Principles [↑](#table-of-contents)
+### Design Principles
 
-- **Modern/Warm** — professional but approachable. Soft rounded corners, subtle shadows, friendly typography. Not sterile corporate, not casual startup.
-- **Action-oriented** — the dashboard surfaces what needs attention right now. Users open the app and immediately see what to do.
-- **Role-adaptive** — the same app adapts to each role by showing only what that role can access. No locked/greyed-out features.
-- **Consistent** — MudBlazor components used throughout. Custom styling via MudTheme, not ad-hoc CSS overrides.
+- **Modern/Warm** -- professional but approachable. Soft rounded corners, subtle shadows, friendly typography. Not sterile corporate, not casual startup.
+- **Action-oriented** -- the dashboard surfaces what needs attention right now. Users open the app and immediately see what to do.
+- **Role-adaptive** -- the same app adapts to each role by showing only what that role can access. No locked/greyed-out features.
+- **Consistent** -- MudBlazor components used throughout. Custom styling via MudTheme, not ad-hoc CSS overrides.
 
-### Colour Palette [↑](#table-of-contents)
+### Colour Palette
 
 Derived from the Irvine's Africa brand (navy + gold) and extended for a modern UI:
 
@@ -1827,7 +1827,7 @@ Derived from the Irvine's Africa brand (navy + gold) and extended for a modern U
 
 These map directly to a MudBlazor `MudTheme` configuration with both light and dark palettes.
 
-### Dashboard (Home) [↑](#table-of-contents)
+### Dashboard (Home)
 
 The dashboard is the default landing page, designed as a command centre:
 
@@ -1840,7 +1840,7 @@ The dashboard is the default landing page, designed as a command centre:
 **2. Action Items inbox**
 - Gold left border for visual prominence
 - Prioritised list of items needing the user's attention
-- Each item: severity indicator (red/amber/blue dot), title, context line, clickable "View →" link
+- Each item: severity indicator (red/amber/blue dot), title, context line, clickable "View ->" link
 - Colour-coded backgrounds per severity: red tint (`#fef2f2`), amber tint (`#fffbeb`), blue tint (`#eff6ff`)
 - Items sourced from: overdue PIPs, approaching deadlines, pending reviews, feedback requests, sync errors
 
@@ -1857,29 +1857,29 @@ The dashboard is the default landing page, designed as a command centre:
 - Colour-coded dots per activity type
 - Shows: reviews submitted, feedback given, goal updates, PIP alerts
 
-**Visual mockup — Manager Dashboard:**
+**Visual mockup -- Manager Dashboard:**
 
 ![Manager Dashboard Mockup](../../mockups/images/manager-dashboard.png)
 
 *Interactive version: [manager-dashboard.html](../../mockups/manager-dashboard.html)*
 
-### Theming [↑](#table-of-contents)
+### Theming
 
 Built into the MudBlazor `MudTheme` from day one:
 
-- **Light mode** — white/light grey content area, navy sidebar (sidebar stays dark in both modes)
-- **Dark mode** — dark content area (`#0f1629`), slightly darker sidebar, cards become dark surfaces (`#1e293b`), text inverts to light
-- **Sidebar stays dark in both modes** — the navy sidebar is a brand anchor, it doesn't change between themes
-- **Toggle** — in sidebar footer, persisted to user preferences via `localStorage`
-- **MudBlazor approach** — single `MudThemeProvider` with `PaletteLight` and `PaletteDark` configurations, switched via `IsDarkMode` binding
+- **Light mode** -- white/light grey content area, navy sidebar (sidebar stays dark in both modes)
+- **Dark mode** -- dark content area (`#0f1629`), slightly darker sidebar, cards become dark surfaces (`#1e293b`), text inverts to light
+- **Sidebar stays dark in both modes** -- the navy sidebar is a brand anchor, it doesn't change between themes
+- **Toggle** -- in sidebar footer, persisted to user preferences via `localStorage`
+- **MudBlazor approach** -- single `MudThemeProvider` with `PaletteLight` and `PaletteDark` configurations, switched via `IsDarkMode` binding
 
-### Role-Based UI Adaptation [↑](#table-of-contents)
+### Role-Based UI Adaptation
 
 The sidebar navigation is structured into groups. Each item is visible only to the roles listed:
 
 | Group | Item | Route | Visible To | Notes |
 |-------|------|-------|-----------|-------|
-| — | Dashboard | `/` | All | Content scopes to user's access level |
+| -- | Dashboard | `/` | All | Content scopes to user's access level |
 | Organisation | Directory | `/employees` | Manager, Department Head, HR Admin, Executive | Employee lookup and PMS-owned field editing |
 | Organisation | Departments | `/departments` | Manager, Department Head, HR Admin, Executive | Department overview and head assignment |
 | Goals | Goals | `/goals` | All | Employees see own goals; Managers see team goals |
@@ -1899,7 +1899,7 @@ The Administration group only appears for HR Admin. The Organisation group only 
 
 Employees who need to reference colleagues (e.g. selecting a peer for feedback) will use contextual pickers within specific forms, not the directory.
 
-### Component Library [↑](#table-of-contents)
+### Component Library
 
 All UI is built with MudBlazor components, themed via `MudTheme`:
 
@@ -1919,7 +1919,7 @@ All UI is built with MudBlazor components, themed via `MudTheme`:
 
 Custom components are only created when MudBlazor doesn't provide the needed pattern. The theme handles all colour, spacing, and border-radius consistency.
 
-### Entity Page Pattern [↑](#table-of-contents)
+### Entity Page Pattern
 
 Every entity in the system follows a consistent three-component page pattern: **List**, **Detail** (unified View/Edit/New). This ensures users learn one interaction model and apply it everywhere.
 
@@ -1928,19 +1928,19 @@ Every entity in the system follows a consistent three-component page pattern: **
 | Page | Route | Purpose |
 |------|-------|---------|
 | List | `/goals` | Table of all records. Click a row to open Detail. New button opens Detail in New mode. |
-| Detail | `/goals/new` | New mode — all fields editable, status defaults shown |
-| Detail | `/goals/{id}` | View mode — all fields read-only, Edit and Delete buttons in header |
-| Detail | `/goals/{id}/edit` | Edit mode — fields editable per status-based rules (see data model tables) |
+| Detail | `/goals/new` | New mode -- all fields editable, status defaults shown |
+| Detail | `/goals/{id}` | View mode -- all fields read-only, Edit and Delete buttons in header |
+| Detail | `/goals/{id}/edit` | Edit mode -- fields editable per status-based rules (see data model tables) |
 
 This pattern applies to all entities: Goals, Reviews, Feedback, PIPs, Competencies, etc.
 
 #### Full CRUD Requirement
 
-Every entity must ship with complete CRUD capability as part of its implementation phase. No partial implementations — when a new entity is built, it must include Create, Read (list + detail), Update, and Delete from day one. This prevents accumulating UI debt where users can create records but not edit or remove them.
+Every entity must ship with complete CRUD capability as part of its implementation phase. No partial implementations -- when a new entity is built, it must include Create, Read (list + detail), Update, and Delete from day one. This prevents accumulating UI debt where users can create records but not edit or remove them.
 
 #### Detail Page: Three Modes
 
-The Detail page is a **single Blazor component** that handles all three modes (View, Edit, New) with a unified layout. The same fields are always shown in the same positions — only their editability changes.
+The Detail page is a **single Blazor component** that handles all three modes (View, Edit, New) with a unified layout. The same fields are always shown in the same positions -- only their editability changes.
 
 | Mode | Entry Point | Fields | Actions |
 |------|-------------|--------|---------|
@@ -1948,36 +1948,36 @@ The Detail page is a **single Blazor component** that handles all three modes (V
 | **Edit** | Click Edit button in View | Fields editable per entity status (see data model) | Save, Cancel (reverts to View) |
 | **New** | Click New button in List | All definition fields editable, status/progress shown as defaults | Create, Cancel (returns to List) |
 
-**Edit toggles in-place** — the user stays on the same page, fields become editable, and Save/Cancel buttons replace Edit/Delete. No navigation occurs.
+**Edit toggles in-place** -- the user stays on the same page, fields become editable, and Save/Cancel buttons replace Edit/Delete. No navigation occurs.
 
-**Cancel behaviour:** Cancel discards all unsaved changes by repopulating the form from the last-loaded server state — no API call is made. The page returns to View mode. This means the user can freely experiment with edits without risk; nothing is persisted until they explicitly click Save.
+**Cancel behaviour:** Cancel discards all unsaved changes by repopulating the form from the last-loaded server state -- no API call is made. The page returns to View mode. This means the user can freely experiment with edits without risk; nothing is persisted until they explicitly click Save.
 
 #### Sticky Header
 
 Every Detail page has a sticky header below the app bar that remains visible when scrolling:
 
 ```
-┌─────────────────────────────────────────────────┐
-│ Goals > Goal Title > Edit          [Save] [Cancel] │  ← sticky
-├─────────────────────────────────────────────────┤
-│                                                   │
-│  (scrollable content: status, fields, key results)│
-│                                                   │
-└─────────────────────────────────────────────────┘
++-------------------------------------------------+
+| Goals > Goal Title > Edit          [Save] [Cancel] |  <- sticky
+|---------------------------------------------------+
+|                                                   |
+|  (scrollable content: status, fields, key results)|
+|                                                   |
+`---------------------------------------------------+
 ```
 
 The header contains:
-- **Breadcrumbs** — `MudBreadcrumbs` showing page hierarchy. The root breadcrumb (e.g. "Goals") always navigates back to the List page.
-- **Page title** — entity name in View/Edit, "New [Entity]" in New mode
-- **Action buttons** — context-sensitive per mode (Edit/Delete, Save/Cancel, Create/Cancel)
+- **Breadcrumbs** -- `MudBreadcrumbs` showing page hierarchy. The root breadcrumb (e.g. "Goals") always navigates back to the List page.
+- **Page title** -- entity name in View/Edit, "New [Entity]" in New mode
+- **Action buttons** -- context-sensitive per mode (Edit/Delete, Save/Cancel, Create/Cancel)
 
 #### Status-Based Field Locking
 
 Each entity's data model table (see [Data Model](#data-model)) defines which fields are Editable, Read-only, or Hidden per status. The Detail component reads the entity's current status and applies these rules in Edit mode:
 
-- **Editable** — rendered as an input field (`MudTextField`, `MudSelect`, etc.)
-- **Read-only** — rendered as plain text with label styling, visually consistent with editable fields
-- **Hidden** — not shown (e.g. SubmittedAt before submission)
+- **Editable** -- rendered as an input field (`MudTextField`, `MudSelect`, etc.)
+- **Read-only** -- rendered as plain text with label styling, visually consistent with editable fields
+- **Hidden** -- not shown (e.g. SubmittedAt before submission)
 
 Example for [Goal](#goal):
 - **Draft status:** Title, Description, Type, Due Date, Weight, Key Result definitions are all editable
@@ -1990,7 +1990,7 @@ The [Key Result](#key-result) `Unit` field determines how CurrentValue and Targe
 
 | Unit | Input Type | Display | Notes |
 |------|-----------|---------|-------|
-| **Percentage** | `MudNumericField` with "%" suffix | `75%` | Range 0–100 |
+| **Percentage** | `MudNumericField` with "%" suffix | `75%` | Range 0-100 |
 | **Number** | `MudNumericField` | `42` | No prefix/suffix |
 | **Currency** | `MudNumericField` with "R" prefix | `R 150,000` | South African Rand |
 | **Boolean** | `MudCheckbox` | Done / Not Done | TargetValue is always 1. CurrentValue is 0 or 1. Progress is 0% or 100%. |
@@ -2002,19 +2002,19 @@ All sub-pages use `MudBreadcrumbs` for consistent navigation:
 | Page | Breadcrumbs |
 |------|------------|
 | Goal List | `Goals` (current, not clickable) |
-| Goal View | `Goals` → `Goal Title` |
-| Goal Edit | `Goals` → `Goal Title` → `Edit` |
-| New Goal | `Goals` → `New Goal` |
+| Goal View | `Goals` -> `Goal Title` |
+| Goal Edit | `Goals` -> `Goal Title` -> `Edit` |
+| New Goal | `Goals` -> `New Goal` |
 
 Clickable breadcrumbs navigate using Blazor's router (SPA navigation, no full page reload).
 
-## WhatsApp Channel Design [↑](#table-of-contents)
+## WhatsApp Channel Design
 
 > **Summary**
 >
 > This section describes how the 80% of the workforce who are blue collar employees interact with the system entirely through WhatsApp on their phones. Employees are identified by their phone number (linked to their Sage record), and sensitive actions require a 4-digit PIN. The system guides them through step-by-step conversations using menus, buttons, and text prompts -- no app download or web browser needed.
 
-### Authentication [↑](#table-of-contents)
+### Authentication
 
 Blue collar employees are identified by their phone number, which is linked to their Sage employee record. On first interaction:
 
@@ -2053,35 +2053,35 @@ sequenceDiagram
         W->>E: Main menu (list message)
     else Phone number not found
         DB-->>S: No match
-        S->>W: "Phone not registered — contact HR"
+        S->>W: "Phone not registered -- contact HR"
         W->>E: Error message
     end
 ```
 
 Summary:
 1. Employee sends any message to the PMS WhatsApp number
-2. System looks up phone number → if found, prompts employee to set a 4-digit PIN
-3. Employee sets PIN → confirmation message → main menu
+2. System looks up phone number -> if found, prompts employee to set a 4-digit PIN
+3. Employee sets PIN -> confirmation message -> main menu
 4. If not found, system replies asking them to contact HR
 
-**Security model:** Authentication relies on WhatsApp's sender identity guarantee — the Cloud API verifies the sender's phone number at the platform level. For sensitive actions (review submission, PIP acknowledgment, rating changes), the system requires the 4-digit PIN. The PIN can be reset by HR Admin. This mitigates SIM-swap and shared-device risks common in blue collar environments.
+**Security model:** Authentication relies on WhatsApp's sender identity guarantee -- the Cloud API verifies the sender's phone number at the platform level. For sensitive actions (review submission, PIP acknowledgment, rating changes), the system requires the 4-digit PIN. The PIN can be reset by HR Admin. This mitigates SIM-swap and shared-device risks common in blue collar environments.
 
-### Conversation Flows [↑](#table-of-contents)
+### Conversation Flows
 
 Every PMS action that an employee can take maps to a WhatsApp conversation flow. Flows are multi-step interactions using WhatsApp's interactive message types:
 
-- **Interactive Buttons** (up to 3 options) — for quick choices like ratings, approve/reject
-- **List Messages** (up to 10 items) — for menus, goal lists, review navigation
-- **Free Text** — for comments, descriptions, feedback content
-- **Template Messages** — for proactive notifications (review reminders, deadlines)
+- **Interactive Buttons** (up to 3 options) -- for quick choices like ratings, approve/reject
+- **List Messages** (up to 10 items) -- for menus, goal lists, review navigation
+- **Free Text** -- for comments, descriptions, feedback content
+- **Template Messages** -- for proactive notifications (review reminders, deadlines)
 
 Example flows:
 - **Main Menu:** List message with options: My Goals, My Reviews, Give Feedback, My PIP, Help
-- **Update Goal Progress:** Select goal (list) → Enter new progress % (text) → Confirm (buttons)
-- **Submit Self-Assessment:** Per-question flow: show question → capture rating (buttons) → capture comment (text) → next question → final confirm
-- **Give Feedback:** Select recipient (list/search) → Choose type: Praise/Constructive (buttons) → Write content (text) → Choose visibility (buttons) → Confirm
+- **Update Goal Progress:** Select goal (list) -> Enter new progress % (text) -> Confirm (buttons)
+- **Submit Self-Assessment:** Per-question flow: show question -> capture rating (buttons) -> capture comment (text) -> next question -> final confirm
+- **Give Feedback:** Select recipient (list/search) -> Choose type: Praise/Constructive (buttons) -> Write content (text) -> Choose visibility (buttons) -> Confirm
 
-### Conversation Engine [↑](#table-of-contents)
+### Conversation Engine
 
 The `PMS.WhatsApp` project contains:
 
@@ -2091,18 +2091,18 @@ The `PMS.WhatsApp` project contains:
 - **Webhook Handler:** Receives inbound messages, routes to the correct flow/session
 - **Message Builder:** Constructs WhatsApp interactive message payloads from flow step definitions
 
-## Sage Integration [↑](#table-of-contents)
+## Sage Integration
 
 > **Summary**
 >
 > The Data Sync page provides two distinct features: **PMS Bulk Edit** for day-to-day management of PMS-owned employee fields, and **Sage Import** for syncing employee/department data from the Sage HR system. PMS Bulk Edit is the primary workflow today (seed data has no Sage IDs); Sage Import is reserved for when a real Sage system is connected.
 
-### Sync Architecture [↑](#table-of-contents)
+### Sync Architecture
 
 The sync system uses two separate provider abstractions for two distinct use cases:
 
-1. **PMS Bulk Edit** — `IBulkEditDataProvider` / `ExcelBulkEditProvider`: matches employees by internal PMS `Id`, only updates PMS-owned fields (Role, PhoneNumber, PreferredChannel). No deactivation logic. This is the primary workflow.
-2. **Sage Import** — `ISyncDataProvider` / `ExcelSyncProvider` (MVP) / `SageSyncProvider` (future): matches by `SageEmployeeId` / `SageDepartmentId`, syncs all Sage-owned fields, includes deactivation logic for employees missing from source. Reserved for future Sage integration.
+1. **PMS Bulk Edit** -- `IBulkEditDataProvider` / `ExcelBulkEditProvider`: matches employees by internal PMS `Id`, only updates PMS-owned fields (Role, PhoneNumber, PreferredChannel). No deactivation logic. This is the primary workflow.
+2. **Sage Import** -- `ISyncDataProvider` / `ExcelSyncProvider` (MVP) / `SageSyncProvider` (future): matches by `SageEmployeeId` / `SageDepartmentId`, syncs all Sage-owned fields, includes deactivation logic for employees missing from source. Reserved for future Sage integration.
 
 The upload endpoint auto-detects which path to use: files with an `Id` column route to PMS Bulk Edit; files with a `SageEmployeeId` column route to Sage Import.
 
@@ -2117,47 +2117,47 @@ flowchart LR
     end
 
     subgraph SageImport["Sage Import (future)"]
-        EXCEL["ExcelSyncProvider<br/><i>MVP — .xlsx upload</i>"]
-        SAGE["SageSyncProvider<br/><i>Future — Sage API</i>"]
+        EXCEL["ExcelSyncProvider<br/><i>MVP -- .xlsx upload</i>"]
+        SAGE["SageSyncProvider<br/><i>Future -- Sage API</i>"]
         EXCEL --> DTO["SyncEmployee[]<br/>SyncDepartment[]"]
         SAGE --> DTO
         DTO --> ENGINE["Sync Engine<br/><i>match by SageId, create, update, deactivate</i>"]
     end
 ```
 
-### PMS Bulk Edit [↑](#table-of-contents)
+### PMS Bulk Edit
 
 The primary day-to-day workflow for HR Admin to manage PMS-owned employee fields in bulk:
 
-1. **Export** (`GET /api/v1/sync/export`) — downloads an Excel file with all employees. Columns:
-   - **Id** (key column, do not modify) — internal PMS identifier used to match on re-import
+1. **Export** (`GET /api/v1/sync/export`) -- downloads an Excel file with all employees. Columns:
+   - **Id** (key column, do not modify) -- internal PMS identifier used to match on re-import
    - **Read-only reference columns** (grey background, ignored on import): FirstName, LastName, Email, Title, JobLevel, Department, Manager, HireDate
    - **Editable columns**: Role, PhoneNumber, PreferredChannel
-2. **Edit** — HR Admin modifies the editable columns in Excel. Read-only columns are present for human context only.
-3. **Upload** — HR Admin uploads the modified file. The system detects the `Id` column and routes to the Bulk Edit path.
-4. **Preview** — shows which employees will be updated and what fields changed. No deactivation warnings (Bulk Edit never deactivates).
-5. **Confirm** — applies changes. Only Role, PhoneNumber, and PreferredChannel are written; all other columns are ignored.
+2. **Edit** -- HR Admin modifies the editable columns in Excel. Read-only columns are present for human context only.
+3. **Upload** -- HR Admin uploads the modified file. The system detects the `Id` column and routes to the Bulk Edit path.
+4. **Preview** -- shows which employees will be updated and what fields changed. No deactivation warnings (Bulk Edit never deactivates).
+5. **Confirm** -- applies changes. Only Role, PhoneNumber, and PreferredChannel are written; all other columns are ignored.
 
 Seed data employees are PMS-native (no Sage IDs), so PMS Bulk Edit is the correct workflow from day one.
 
-### Sage Import [↑](#table-of-contents)
+### Sage Import
 
 Reserved for future use when a real Sage HR system is connected. This is shown as a collapsed secondary section on the Data Sync page.
 
 - HR Admin uploads a Sage export Excel file (or future: automated via Sage API)
-- Expected sheets: **Employees**, **Departments** — column headers map to Sage-synced fields
+- Expected sheets: **Employees**, **Departments** -- column headers map to Sage-synced fields
 - Matches by `SageEmployeeId` / `SageDepartmentId`
 - Creates new employees/departments, updates changed records, **deactivates employees missing from the source** (correct for a full Sage extract)
-- Validation: required columns checked, data types verified, duplicate SageIds flagged — errors returned before sync proceeds
+- Validation: required columns checked, data types verified, duplicate SageIds flagged -- errors returned before sync proceeds
 
-### Sync Strategy [↑](#table-of-contents)
+### Sync Strategy
 
-- **Scheduled sync:** Runs on a configurable schedule (e.g. nightly) via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)) — applies to Sage Import only
+- **Scheduled sync:** Runs on a configurable schedule (e.g. nightly) via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)) -- applies to Sage Import only
 - **On-demand sync:** HR Admin can trigger from the web UI. PMS Bulk Edit: export-edit-upload cycle. Sage Import: upload triggers sync.
-- **PMS Bulk Edit direction:** Round-trip (PMS → Excel → PMS) for PMS-owned fields only
-- **Sage Import direction:** One-way, Sage → PMS (Sage is source of truth for Sage-owned fields)
+- **PMS Bulk Edit direction:** Round-trip (PMS -> Excel -> PMS) for PMS-owned fields only
+- **Sage Import direction:** One-way, Sage -> PMS (Sage is source of truth for Sage-owned fields)
 
-### Sync Process [↑](#table-of-contents)
+### Sync Process
 
 #### PMS Bulk Edit Flow
 
@@ -2167,9 +2167,9 @@ flowchart TD
     DETECT -->|Yes| MATCH["Match by<br/>internal Id"]
     MATCH --> FOUND{"Employee<br/>found?"}
     FOUND -->|Yes| CHANGED{"PMS fields<br/>changed?"}
-    FOUND -->|No| ERROR["Log error —<br/>Id not found"]
+    FOUND -->|No| ERROR["Log error --<br/>Id not found"]
     CHANGED -->|Yes| UPDATE["Update Role,<br/>Phone, Channel"]
-    CHANGED -->|No| SKIP["Skip — no changes"]
+    CHANGED -->|No| SKIP["Skip -- no changes"]
     UPDATE --> LOG["Log results"]
     SKIP --> LOG
     ERROR --> LOG
@@ -2187,7 +2187,7 @@ flowchart TD
     MATCH -->|Missing from source| INACTIVE["Mark Employee<br/>as Inactive"]
 
     CHANGED -->|Yes| UPDATE["Update record<br/>from source"]
-    CHANGED -->|No| SKIP["Skip — no changes"]
+    CHANGED -->|No| SKIP["Skip -- no changes"]
 
     CREATE --> LOG["Log results to SageSync"]
     UPDATE --> LOG
@@ -2210,7 +2210,7 @@ flowchart TD
 #### Conflict Resolution
 
 Manager reassignment during an active review cycle:
-- **In-progress reviews keep the original manager** as reviewer — the review was started under that relationship
+- **In-progress reviews keep the original manager** as reviewer -- the review was started under that relationship
 - A new Review record is NOT auto-created for the new manager mid-cycle
 - The next review cycle will use the updated manager from Sage
 - HR Admin is notified of manager changes that affect in-progress reviews via a sync change report
@@ -2220,26 +2220,26 @@ Department changes during an active cycle:
 - Analytics reflect the department at the time of the review, not the current department
 - `SageSync` logs all org structure changes for HR Admin review
 
-### Synced Fields (Sage-Owned, Read-Only in PMS) [↑](#table-of-contents)
+### Synced Fields (Sage-Owned, Read-Only in PMS)
 
 These fields come from Sage and are only modified via Sage Import (not PMS Bulk Edit):
 - Employee: Name, Email, Title, JobLevel, ManagerId, DepartmentId, HireDate
 - Department: Name, ParentDepartmentId, HeadId
 
-### PMS-Owned Fields (Editable via Bulk Edit) [↑](#table-of-contents)
+### PMS-Owned Fields (Editable via Bulk Edit)
 
 These fields are managed within PMS and can be edited via PMS Bulk Edit:
 - Employee: Role (PMS role flags), PhoneNumber, PreferredChannel, WhatsApp PIN
 - All performance data (goals, reviews, feedback, competencies, PIPs)
 
-### Data Retention [↑](#table-of-contents)
+### Data Retention
 
 - Employees marked Inactive retain all performance data (legal requirement)
 - Soft-delete: Entities use `IsDeleted` + `DeletedAt` fields rather than hard deletes
 - HR Admin can archive employees after a configurable retention period (default: 7 years)
 - Archived data is read-only but remains queryable for compliance
 
-## Analytics & Reporting (Phase 5) [↑](#table-of-contents)
+## Analytics & Reporting (Phase 5)
 
 > **Summary**
 >
@@ -2247,17 +2247,17 @@ These fields are managed within PMS and can be edited via PMS Bulk Edit:
 
 Reads across all modules. Key dashboards:
 
-- **Goal Completion Rates** — by department, team, individual
-- **Review Cycle Progress** — completion %, overdue reviews
-- **Rating Distribution** — across org, by department, by manager (for calibration)
-- **Feedback Activity** — volume, sentiment trends, participation rates
-- **Competency Gaps** — actual vs. expected levels, by role/department
-- **PIP Outcomes** — success rates, average duration
-- **Channel Usage** — web vs. WhatsApp adoption, engagement metrics
+- **Goal Completion Rates** -- by department, team, individual
+- **Review Cycle Progress** -- completion %, overdue reviews
+- **Rating Distribution** -- across org, by department, by manager (for calibration)
+- **Feedback Activity** -- volume, sentiment trends, participation rates
+- **Competency Gaps** -- actual vs. expected levels, by role/department
+- **PIP Outcomes** -- success rates, average duration
+- **Channel Usage** -- web vs. WhatsApp adoption, engagement metrics
 
 Available to HR Admin (full detail) and Executives (aggregate/department level).
 
-## Phased Delivery [↑](#table-of-contents)
+## Phased Delivery
 
 ```mermaid
 gantt
@@ -2292,7 +2292,7 @@ gantt
 
 Each phase delivers both the web UI and WhatsApp conversation flows for the module.
 
-## API Versioning & OpenAPI [↑](#table-of-contents)
+## API Versioning & OpenAPI
 
 > **Summary**
 >
@@ -2300,32 +2300,32 @@ Each phase delivers both the web UI and WhatsApp conversation flows for the modu
 
 The API uses URL-based versioning (`/api/v1/goals`, `/api/v1/reviews`, etc.). Both the Blazor web client and WhatsApp webhook handler target a specific API version. This allows non-breaking evolution as modules are added during phased delivery.
 
-### OpenAPI Documentation [↑](#table-of-contents)
+### OpenAPI Documentation
 
 All endpoints are documented via **Swashbuckle** (Swagger) with the following conventions:
 
-- **Swagger UI** available at `/swagger` in development — interactive API explorer for testing
-- **OpenAPI spec** (`swagger.json`) generated per API version — single source of truth for the API contract
+- **Swagger UI** available at `/swagger` in development -- interactive API explorer for testing
+- **OpenAPI spec** (`swagger.json`) generated per API version -- single source of truth for the API contract
 - **Client generation:** Blazor WASM client uses **NSwag** to auto-generate a typed HTTP client from the OpenAPI spec, eliminating manual DTO duplication and ensuring compile-time contract safety
 - **Endpoint documentation:** Each controller action includes summary, parameter descriptions, response codes, and example payloads via XML doc comments and Swashbuckle annotations
 - **Auth annotations:** Endpoints document their authorization requirements (anonymous, authenticated, role-specific) in the spec
 - **Grouped by module:** Endpoints are tagged by domain area (Goals, Reviews, Feedback, PIPs, Competencies, Admin, WhatsApp) for organized navigation
 - **Enum serialization:** All enums are serialized as strings across the API boundary using `JsonStringEnumConverter`. Clients receive human-readable values like `"Active"` and `"Percentage"` rather than integer ordinals. This prevents brittle coupling to enum ordering and makes API responses self-documenting.
 
-## MCP Server (AI Tool Access) [↑](#table-of-contents)
+## MCP Server (AI Tool Access)
 
 > **Summary**
 >
 > This lets AI assistants like Claude interact with the performance management system on behalf of users. For example, a manager could ask Claude "How is my team doing this quarter?" and get a real answer pulled directly from PMS data. The AI follows the same security rules as every other channel -- it can only see what the logged-in user is allowed to see.
 
-The PMS exposes an **MCP (Model Context Protocol) server** so AI tools like Claude, custom agents, and other MCP-compatible clients can interact with the system programmatically. The MCP server calls the same Application layer use cases as the web and WhatsApp channels — no separate business logic.
+The PMS exposes an **MCP (Model Context Protocol) server** so AI tools like Claude, custom agents, and other MCP-compatible clients can interact with the system programmatically. The MCP server calls the same Application layer use cases as the web and WhatsApp channels -- no separate business logic.
 
-### Transport [↑](#table-of-contents)
+### Transport
 
 - **SSE (Server-Sent Events)** for remote clients (Claude Desktop, web-based agents)
 - **stdio** for local development and CLI-based agents
 
-### Exposed Tools [↑](#table-of-contents)
+### Exposed Tools
 
 AI tools can perform actions on behalf of an authenticated user:
 
@@ -2340,7 +2340,7 @@ AI tools can perform actions on behalf of an authenticated user:
 | `get-review-cycle-status` | HR Admin view of cycle progress | "What % of reviews are submitted?" |
 | `get-pip-status` | Check PIP progress for a direct report | "How is John's PIP going?" |
 
-### Exposed Resources [↑](#table-of-contents)
+### Exposed Resources
 
 Read-only context that AI tools can pull into their context window:
 
@@ -2353,50 +2353,50 @@ Read-only context that AI tools can pull into their context window:
 | `pms://department/{id}/summary` | Department performance overview |
 | `pms://review-cycle/{id}/status` | Cycle progress and completion stats |
 
-### Authorization [↑](#table-of-contents)
+### Authorization
 
-- MCP tools enforce the **same role-based access control** as the web and WhatsApp channels — a manager can only see their direct reports, HR sees all, etc.
-- Authentication is handled via OAuth token passed in the MCP connection — the MCP server resolves the token to an Employee and applies their Role permissions
+- MCP tools enforce the **same role-based access control** as the web and WhatsApp channels -- a manager can only see their direct reports, HR sees all, etc.
+- Authentication is handled via OAuth token passed in the MCP connection -- the MCP server resolves the token to an Employee and applies their Role permissions
 - All MCP actions are logged to the AuditLog with `Channel = MCP`
 
-### Implementation [↑](#table-of-contents)
+### Implementation
 
 - Built as a standalone .NET project (`PMS.McpServer`) in the solution
-- Calls the Web API via HTTP through the OpenAPI layer — same entry point as all other clients, benefiting from the same validation, auth middleware, and rate limiting
+- Calls the Web API via HTTP through the OpenAPI layer -- same entry point as all other clients, benefiting from the same validation, auth middleware, and rate limiting
 - Uses the **C# MCP SDK** (`ModelContextProtocol` NuGet package)
-- Uses the **NSwag-generated HTTP client** (same one the Blazor app uses) to call the API — stays in sync with the OpenAPI contract automatically
+- Uses the **NSwag-generated HTTP client** (same one the Blazor app uses) to call the API -- stays in sync with the OpenAPI contract automatically
 - Tool definitions are auto-documented with descriptions and parameter schemas so AI tools can discover capabilities via `tools/list`
 
-## Roadmap Parking Lot [↑](#table-of-contents)
+## Roadmap Parking Lot
 
 > **Summary**
 >
-> These are features and capabilities that are designed or partially designed but deliberately excluded from the MVP phases. They exist here so they are not forgotten — the data model may already include fields to support them, but no UI, business logic, or API endpoints will be built until these are prioritised. Each item includes enough context to pick up later without re-designing from scratch.
+> These are features and capabilities that are designed or partially designed but deliberately excluded from the MVP phases. They exist here so they are not forgotten -- the data model may already include fields to support them, but no UI, business logic, or API endpoints will be built until these are prioritised. Each item includes enough context to pick up later without re-designing from scratch.
 
 ### Goal Cascading
 
-**What:** Allow goals to form a hierarchy — organisation-wide goals break down into department goals, which break down into team goals, which break down into individual goals. A manager creates a strategic goal and employees create sub-goals that "roll up" to it.
+**What:** Allow goals to form a hierarchy -- organisation-wide goals break down into department goals, which break down into team goals, which break down into individual goals. A manager creates a strategic goal and employees create sub-goals that "roll up" to it.
 
-**Data model support:** `Goal.ParentGoalId` (FK → Goal, nullable) and `Goal.Type` [Individual, Team, Organization] already exist in the schema. The relationship `Goal }o--o| Goal : "ParentGoalId"` is in the ER diagram.
+**Data model support:** `Goal.ParentGoalId` (FK -> Goal, nullable) and `Goal.Type` [Individual, Team, Organization] already exist in the schema. The relationship `Goal }o--o| Goal : "ParentGoalId"` is in the ER diagram.
 
 **What's NOT built:**
 - No UI for selecting a parent goal when creating/editing goals
 - No tree/hierarchy visualisation of cascaded goals
 - No progress rollup from child goals to parent goals
 - No validation rules around cascading (e.g. can an Individual goal be a child of another Individual goal?)
-- Goal.Type is always "Individual" in MVP — Team and Organization types have no distinct behaviour yet
+- Goal.Type is always "Individual" in MVP -- Team and Organization types have no distinct behaviour yet
 
 **Open design questions for later:**
-- Does progress roll up automatically (like Key Results → Goal), or is it alignment tracking only?
-- Who creates the link — employee picks parent, or manager assigns top-down?
-- How deep can the hierarchy go? (org → dept → team → individual = 4 levels?)
+- Does progress roll up automatically (like Key Results -> Goal), or is it alignment tracking only?
+- Who creates the link -- employee picks parent, or manager assigns top-down?
+- How deep can the hierarchy go? (org -> dept -> team -> individual = 4 levels?)
 - Should child goals inherit period/due date constraints from the parent?
 
 ### Department Hierarchy Navigation
 
 **What:** Render the department structure as a navigable tree, allowing HR Admins and Executives to drill down from the top of the org to individual departments and see nested sub-departments.
 
-**Data model support:** `Department.ParentDepartmentId` (FK → Department, nullable) already exists and is synced from Sage.
+**Data model support:** `Department.ParentDepartmentId` (FK -> Department, nullable) already exists and is synced from Sage.
 
 **What's NOT built:**
 - No tree/org-chart UI component for browsing department hierarchy
@@ -2423,13 +2423,13 @@ Read-only context that AI tools can pull into their context window:
 - Are periods set manually per goal, or derived from a system-wide period definition (like ReviewCycle dates)?
 - Should goals automatically inherit the period of their parent goal (if Goal Cascading is implemented)?
 - Is this just for reporting/filtering, or do periods enforce constraints (e.g. goals must fall within the active period)?
-- Should there be an admin UI for defining named periods (Q1 2026 = Jan 1 – Mar 31)?
+- Should there be an admin UI for defining named periods (Q1 2026 = Jan 1 - Mar 31)?
 
 ### Direct Sage API Integration
 
 **What:** Replace the manual Excel upload sync with a direct API connection to Sage, enabling fully automated, on-demand employee and department syncing.
 
-**Data model support:** The `ISyncDataProvider` interface is already abstracted — `ExcelSyncProvider` (MVP) and `SageSyncProvider` (future) are both documented in [Sync Architecture](#sync-architecture).
+**Data model support:** The `ISyncDataProvider` interface is already abstracted -- `ExcelSyncProvider` (MVP) and `SageSyncProvider` (future) are both documented in [Sync Architecture](#sync-architecture).
 
 **What's NOT built:**
 - No `SageSyncProvider` implementation
@@ -2443,9 +2443,9 @@ Read-only context that AI tools can pull into their context window:
 
 ### MCP Server (AI Tool Access)
 
-**What:** An AI-facing interface that lets tools like Claude interact with PMS data on behalf of authenticated users — querying goals, submitting feedback, checking review status via natural language.
+**What:** An AI-facing interface that lets tools like Claude interact with PMS data on behalf of authenticated users -- querying goals, submitting feedback, checking review status via natural language.
 
-**Data model support:** Fully designed in [MCP Server (AI Tool Access)](#mcp-server-ai-tool-access) — tools, resources, transport, and authorisation model are documented.
+**Data model support:** Fully designed in [MCP Server (AI Tool Access)](#mcp-server-ai-tool-access) -- tools, resources, transport, and authorisation model are documented.
 
 **What's NOT built:**
 - The entire `PMS.McpServer` project
@@ -2460,7 +2460,7 @@ Read-only context that AI tools can pull into their context window:
 
 **Status:** Listed in [Non-Goals](#non-goals) as "may be a future addition." No data model or design work done.
 
-## Testing Strategy [↑](#table-of-contents)
+## Testing Strategy
 
 > **Summary**
 >
