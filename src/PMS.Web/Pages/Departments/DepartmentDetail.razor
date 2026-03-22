@@ -2,6 +2,7 @@
 @page "/departments/{DepartmentId:guid}/edit"
 @using MudBlazor
 @using PMS.Web.Models
+@using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
@@ -51,84 +52,80 @@ else if (_department is null)
 else
 {
     <MudPaper Class="pa-4 mt-4" Style="max-width: 900px;">
+        <div class="pms-form">
 
-        @* ── Department Info ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">Department Information</MudText>
+            @* ── Department Information ── *@
+            <MudText Typo="Typo.h6" Class="mb-3">Department Information</MudText>
 
-        <MudGrid Class="mb-4">
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Name
-                    @if (IsEditMode) { <MudText Typo="Typo.caption" Color="Color.Tertiary" Style="display:inline; font-style:italic;"> — Synced from Sage</MudText> }
-                </MudText>
-                <MudText Typo="Typo.body1" Class="mt-1">@_department.Name</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Parent Department:</MudText>
-                @if (_department.ParentDepartmentId.HasValue)
-                {
-                    <MudLink Href="@($"/departments/{_department.ParentDepartmentId}")" Class="mt-1">
-                        @(_department.ParentDepartmentName ?? "—")
-                    </MudLink>
-                }
-                else
-                {
-                    <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
-                }
-            </MudItem>
-            <MudItem xs="12" sm="6">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Department Head:</MudText>
+            <div class="field-grid mb-4">
+
+                @* Department Name — Sage-owned, always read-only *@
+                <div>
+                    <div class="field-label">
+                        Name
+                        @if (IsEditMode)
+                        {
+                            <span style="font-style:italic; color: var(--mud-palette-tertiary); font-size:11px; margin-left:4px;">— Synced from Sage</span>
+                        }
+                    </div>
+                    <div class="field-value">@_department.Name</div>
+                </div>
+
+                @* Parent Department — read-only, Sage-owned *@
+                <EntitySelector TItem="DepartmentSummaryModel"
+                                Label="Parent Department"
+                                ReadOnly="true"
+                                SageLabel="true"
+                                Value="_department.ParentDepartmentId"
+                                InitialDisplayText="@_department.ParentDepartmentName"
+                                NavigateUrl="@(d => $"/departments/{d.Id}")" />
+
+                @* Department Head — edit via EntitySelector *@
                 @if (IsEditMode)
                 {
-                    <MudSelect T="Guid?" @bind-Value="_editHeadId" Margin="Margin.Dense"
-                               Variant="Variant.Outlined" Class="mt-1" Clearable="true"
-                               Placeholder="Select head...">
-                        @foreach (var emp in _department.Employees)
-                        {
-                            <MudSelectItem T="Guid?" Value="@emp.Id">@emp.FullName</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <EntitySelector TItem="EmployeeSummaryModel"
+                                    Label="Department Head"
+                                    Value="_editHeadId"
+                                    ValueChanged="@(id => _editHeadId = id)"
+                                    SearchFunc="SearchEmployees"
+                                    DisplayFunc="@(e => e.FullName)"
+                                    DetailFunc="@(e => e.Title ?? "")"
+                                    NavigateUrl="@(e => $"/employees/{e.Id}")"
+                                    IdFunc="@(e => e.Id)"
+                                    InitialDisplayText="@_department.HeadName" />
                 }
                 else
                 {
-                    @if (_department.HeadId.HasValue)
-                    {
-                        <MudLink Href="@($"/employees/{_department.HeadId}")" Class="mt-1">
-                            @(_department.HeadName ?? "—")
-                        </MudLink>
-                    }
-                    else
-                    {
-                        <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
-                    }
+                    <EntitySelector TItem="EmployeeSummaryModel"
+                                    Label="Department Head"
+                                    ReadOnly="true"
+                                    Value="_department.HeadId"
+                                    InitialDisplayText="@_department.HeadName"
+                                    NavigateUrl="@(e => $"/employees/{e.Id}")" />
                 }
-            </MudItem>
-        </MudGrid>
 
-        <MudDivider Class="mb-4" />
+            </div>
 
-        @* ── Employees in Department ── *@
-        <MudText Typo="Typo.h6" Class="mb-3">
-            Employees
-            <MudChip T="string" Size="Size.Small" Class="ml-2">@_department.Employees.Count</MudChip>
-        </MudText>
+            <div class="section-divider"></div>
 
-        @if (_department.Employees.Count == 0)
-        {
-            <MudText Typo="Typo.body2" Color="Color.Secondary">No employees in this department.</MudText>
-        }
-        else
-        {
-            <MudList T="EmployeeSummaryModel" Dense="true">
-                @foreach (var emp in _department.Employees)
-                {
-                    <MudListItem T="EmployeeSummaryModel" OnClick="@(() => Nav.NavigateTo($"/employees/{emp.Id}"))">
-                        <MudLink Href="@($"/employees/{emp.Id}")">@emp.FullName</MudLink>
-                    </MudListItem>
-                }
-            </MudList>
-        }
+            @* ── Related ── *@
+            <MudText Typo="Typo.h6" Class="mb-3 mt-3">Related</MudText>
 
+            <RelatedCollection TItem="EmployeeSummaryModel"
+                               Items="_department.Employees"
+                               Label="Employees"
+                               DisplayFunc="@(e => e.FullName)"
+                               DetailFunc="@(e => e.Title)"
+                               NavigateUrl="@(e => $"/employees/{e.Id}")" />
+
+            <RelatedCollection TItem="DepartmentSummaryModel"
+                               Items="_department.ChildDepartments"
+                               Label="Sub-Departments"
+                               DisplayFunc="@(d => d.Name)"
+                               DetailFunc="@(d => d.HeadName)"
+                               NavigateUrl="@(d => $"/departments/{d.Id}")" />
+
+        </div>
     </MudPaper>
 }
 
@@ -273,5 +270,24 @@ else
             Snackbar.Add($"Error: {ex.Message}", Severity.Error);
         }
         finally { _saving = false; }
+    }
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchEmployees(string query)
+    {
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(query)}");
+            return results?.Select(e => new EmployeeSummaryModel
+            {
+                Id = e.Id,
+                FullName = e.FullName,
+                Title = e.Title
+            }) ?? [];
+        }
+        catch
+        {
+            return [];
+        }
     }
 }
