@@ -204,3 +204,90 @@ code {
     font-style: italic;
     color: #9ca3af;
 }
+
+/* ── InlineChildEditor component ── */
+.pms-inline-child-editor {
+    width: 100%;
+}
+
+.pms-child-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.pms-child-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 8px;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+.pms-child-table td {
+    padding: 4px 8px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.pms-child-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.pms-child-table tbody tr:hover {
+    background-color: #f9fafb;
+}
+
+.pms-child-empty {
+    color: #9ca3af;
+    font-style: italic;
+    text-align: center;
+    padding: 12px 8px !important;
+}
+
+.pms-child-delete-cell {
+    text-align: center;
+    padding: 2px 4px !important;
+}
+
+.pms-child-bool-yes {
+    color: #10b981;
+    font-weight: 600;
+}
+
+.pms-child-bool-no {
+    color: #9ca3af;
+}
+
+.pms-child-add-btn {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #2563eb;
+    background: transparent;
+    border: 1px dashed #93c5fd;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.pms-child-add-btn:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
+}
+
+/* Suppress MudBlazor bottom margin inside table cells */
+.pms-child-table td .mud-input-control {
+    margin-bottom: 0;
+}
+
+.pms-child-table td .mud-form-control {
+    margin-bottom: 0;
+}
