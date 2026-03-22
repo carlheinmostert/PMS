@@ -115,3 +115,13 @@ code {
 .organogram-detail-panel [style*="position: sticky"] {
     top: 0 !important;
 }
+
+/* Organogram node selection — CSS classes to avoid direct DOM manipulation (Safari compat) */
+.org-node.org-selected {
+    border: 3px solid #f59e0b !important;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+}
+
+.org-node.org-dimmed {
+    filter: brightness(0.6);
+}

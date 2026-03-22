@@ -20,9 +20,11 @@
     {
         if (Data != null && !_chartInitialised)
         {
-            _chartInitialised = true;
             _dotNetRef = DotNetObjectReference.Create(this);
             var options = new { enableDragDrop = EnableDragDrop };
+            // Small delay to ensure container has dimensions (Safari needs this)
+            await Task.Delay(100);
+            _chartInitialised = true;
             await JS.InvokeVoidAsync("pmsOrganogram.init", _containerId, Data, options, _dotNetRef);
 
             if (HighlightNodeId.HasValue)

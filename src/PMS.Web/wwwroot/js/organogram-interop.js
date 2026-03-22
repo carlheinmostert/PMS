@@ -10,6 +10,10 @@ window.pmsOrganogram = {
         var container = document.getElementById(containerId);
         if (!container || !data || data.length === 0) return;
 
+        // Safari workaround: Blazor's IJSRuntime passes data as a special proxy object
+        // that d3-org-chart doesn't handle well in Safari. Deep-clone to plain JS objects.
+        data = JSON.parse(JSON.stringify(data));
+
         // Ensure all id/parentId fields are strings — d3-org-chart requires string IDs
         data.forEach(function (n) {
             if (n.id != null) n.id = String(n.id);
@@ -95,10 +99,13 @@ window.pmsOrganogram = {
             this._chart = new d3.OrgChart()
                 .container('#' + containerId)
                 .data(data)
+                .setActiveNodeCentered(false)
                 .initialExpandLevel(1)
-                .compact(true)
                 .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
                 .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
+                .compactMarginBetween(function (d) { return 25; })
+                .compactMarginPair(function (d) { return 50; })
+                .neighbourMargin(function (a, b) { return 25; })
                 .siblingsMargin(function (d) { return 25; })
                 .childrenMargin(function (d) { return 60; })
                 .linkUpdate(function (d, i, arr) {
@@ -106,13 +113,52 @@ window.pmsOrganogram = {
                         .attr('stroke', '#4b5563')
                         .attr('stroke-width', 2);
                 })
-                .nodeContent(function (d) { return window.pmsOrganogram._renderNode(d); })
+                .nodeContent(function (d) {
+                    var n = d.data;
+                    var initials = n.name ? n.name.split(' ').map(function(w){return w[0]}).join('').substring(0,2) : '?';
+                    var headBadge = n.isDepartmentHead ? ' *' : '';
+                    var reports = n.directReportsCount > 0 ? '<div style="color:#3b82f6;font-size:11px;margin-top:2px">' + n.directReportsCount + ' reports</div>' : '';
+
+                    // Action buttons inside the card (no position:absolute — Safari breaks with it in foreignObject)
+                    var actions = '<div style="display:flex;gap:3px;float:right;margin:-2px -4px 0 0">'
+                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + n.id + '\')" '
+                        + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);font-size:12px" '
+                        + 'title="Drill down">&#8853;</div>'
+                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + n.id + '\')" '
+                        + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);font-size:14px" '
+                        + 'title="Expand">+</div>'
+                        + '</div>';
+
+                    if (n.nodeType === 'department') {
+                        return '<div data-node-id="' + n.id + '" class="org-node" style="background:#000;border:2px solid #7a7a7a;border-radius:10px;padding:12px 16px;width:100%;height:100%;color:white;font-family:system-ui;overflow:hidden;cursor:pointer">'
+                            + actions
+                            + '<div style="font-size:14px;font-weight:700;color:#f0f3f6">' + n.name + '</div>'
+                            + '<div style="font-size:12px;color:#fff;margin-top:4px">Head: ' + (n.title || 'Unassigned') + '</div>'
+                            + '<div style="display:flex;gap:16px;margin-top:8px">'
+                            + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (n.employeeCount || 0) + '</span> people</div>'
+                            + '<div style="color:#6b7280;font-size:11px"><span style="font-weight:700;font-size:14px">' + (n.childDepartmentCount || 0) + '</span> sub-depts</div>'
+                            + '</div></div>';
+                    }
+
+                    return '<div data-node-id="' + n.id + '" class="org-node" style="background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui;overflow:hidden;cursor:pointer">'
+                        + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
+                        + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
+                        + '<div style="color:#fff;font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + n.name + headBadge + '</div>'
+                        + '<div style="display:flex;gap:3px;flex-shrink:0">'
+                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + n.id + '\')" style="width:18px;height:18px;border-radius:3px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.7);font-size:11px" title="Drill down">&#8853;</div>'
+                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + n.id + '\')" style="width:18px;height:18px;border-radius:3px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.7);font-size:13px" title="Expand">+</div>'
+                        + '</div>'
+                        + '</div>'
+                        + '<div style="padding:6px 12px">'
+                        + '<div style="color:#fff;font-size:11px">' + (n.title || '') + '</div>'
+                        + reports
+                        + '</div></div>';
+                })
                 .onNodeClick(function (d) {
                     var clickedId = String(d.data.id);
                     var wasSelected = window.pmsOrganogram._selectedNodeId === clickedId;
 
                     if (wasSelected) {
-                        // Deselect: same node clicked again
                         window.pmsOrganogram.clearSelection();
                     } else {
                         window.pmsOrganogram.selectNode(clickedId);
@@ -126,16 +172,32 @@ window.pmsOrganogram = {
                         );
                     }
                 })
-                .render()
-                .fit();
+                .render();
+
+            // Safari: wrap render() to force duration(0) on re-renders
+            // The initial render works, but subsequent renders break foreignObject positioning
+            // because d3 transitions animate the g elements and Safari doesn't follow
+            var isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+            if (isSafari) {
+                console.log('[Organogram] Safari detected - wrapping render to force duration(0)');
+                var chartRef = this._chart;
+                var origDuration = chartRef.duration();
+                var origRender = chartRef.render.bind(chartRef);
+                chartRef.render = function () {
+                    chartRef.duration(0);
+                    var result = origRender();
+                    chartRef.duration(origDuration);
+                    return result;
+                };
+            }
 
             // Watch for container resize (e.g., when detail panel opens/closes)
             // Only re-render to adjust SVG size — don't re-fit (preserves user zoom/pan)
+            // DO NOT call render() on resize — it breaks Safari's foreignObject positioning
+            // The chart SVG auto-adjusts to container size without re-rendering
             var self = this;
             this._resizeObserver = new ResizeObserver(function () {
-                if (self._chart) {
-                    self._chart.render();
-                }
+                // Intentionally empty — no render() call
             });
             this._resizeObserver.observe(container);
 
@@ -157,16 +219,93 @@ window.pmsOrganogram = {
     selectNode: function (nodeId) {
         var id = nodeId ? String(nodeId) : null;
         this._selectedNodeId = id;
-        if (this._chart) {
-            this._chart.render();
-        }
+        // Use CSS class on the SVG container to drive selection styling
+        // This avoids touching foreignObject DOM which breaks Safari
+        this._updateSelectionClass();
+    },
+
+    _updateSelectionStyles: function () {
+        if (!this._chart) return;
+        var sel = this._selectedNodeId;
+        var svg = this._chart.getChartState().svg;
+        if (!svg) return;
+        svg.selectAll('.node-foreign-object-div > div').each(function () {
+            var div = this;
+            var nodeId = null;
+            // Walk up to find the node data
+            try {
+                var fo = div.closest ? div.closest('foreignObject') : div.parentElement;
+                var g = fo ? fo.parentElement : null;
+                if (g && g.__data__) nodeId = String(g.__data__.data.id);
+            } catch (e) {}
+
+            if (!sel) {
+                // No selection — reset all
+                div.style.opacity = '';
+            } else if (nodeId === sel) {
+                // Selected node
+                div.style.opacity = '';
+                var inner = div.firstElementChild;
+                if (inner) {
+                    inner.style.border = '3px solid #f59e0b';
+                    inner.style.boxShadow = '0 0 12px rgba(245,158,11,0.3)';
+                }
+            } else {
+                // Dimmed node
+                div.style.opacity = '0.65';
+                var inner = div.firstElementChild;
+                if (inner) {
+                    // Reset any previous selection border
+                    inner.style.boxShadow = 'none';
+                }
+            }
+        });
     },
 
     clearSelection: function () {
         this._selectedNodeId = null;
-        if (this._chart) {
-            this._chart.render();
-        }
+        this._updateSelectionClass();
+    },
+
+    _updateSelectionClass: function () {
+        // Safari cannot handle ANY DOM changes inside foreignObject.
+        // Use SVG overlay rects instead — add/remove SVG elements only, never touch foreignObject.
+        if (!this._chart) return;
+        var state = this._chart.getChartState();
+        if (!state || !state.svg) return;
+        var svgNode = state.svg.node();
+
+        // Remove previous highlight overlay
+        var old = svgNode.querySelectorAll('.org-highlight-overlay');
+        old.forEach(function (el) { el.remove(); });
+
+        var sel = this._selectedNodeId;
+        if (!sel || !state.allNodes) return;
+
+        // Find the selected node's data to get dimensions
+        var node = state.allNodes.filter(function (n) { return String(n.data.id) === sel; })[0];
+        if (!node) return;
+
+        // Find the g element for this node and append an SVG rect overlay
+        var nodeGs = svgNode.querySelectorAll('g.node');
+        nodeGs.forEach(function (g) {
+            if (g.__data__ && String(g.__data__.data.id) === sel) {
+                var w = node.width || 200;
+                var h = node.height || 80;
+                var rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('class', 'org-highlight-overlay');
+                rect.setAttribute('x', '0');
+                rect.setAttribute('y', '0');
+                rect.setAttribute('width', w);
+                rect.setAttribute('height', h);
+                rect.setAttribute('rx', '8');
+                rect.setAttribute('fill', 'none');
+                rect.setAttribute('stroke', '#f59e0b');
+                rect.setAttribute('stroke-width', '3');
+                rect.setAttribute('pointer-events', 'none');
+                g.appendChild(rect);
+            }
+        });
     },
 
     fit: function () {
@@ -178,24 +317,24 @@ window.pmsOrganogram = {
     _renderNode: function (d) {
         var data = d.data;
         var isSelected = this._selectedNodeId && String(data.id) === String(this._selectedNodeId);
-        var dimStyle = (this._selectedNodeId && !isSelected) ? 'opacity:0.65;' : '';
+        var dimStyle = (this._selectedNodeId && !isSelected) ? '' : '';
         var selectedBorder = isSelected ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);' : '';
 
-        // Action icons floating outside the card on the right
-        var iconBar = '<div style="position:absolute;top:4px;right:-28px;display:flex;flex-direction:column;gap:4px;z-index:10">'
+        // Action icons inside the card, top-right corner
+        var iconBar = '<div style="position:absolute;top:4px;right:4px;display:flex;gap:3px;z-index:10">'
             + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
-            + 'style="width:22px;height:22px;border-radius:4px;background:#f3f4f6;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:#6b7280;transition:all 0.15s" '
-            + 'onmouseenter="this.style.background=\'#3b82f6\';this.style.color=\'#fff\';this.style.borderColor=\'#3b82f6\'" '
-            + 'onmouseleave="this.style.background=\'#f3f4f6\';this.style.color=\'#6b7280\';this.style.borderColor=\'#d1d5db\'" '
+            + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);transition:all 0.15s" '
+            + 'onmouseenter="this.style.background=\'rgba(59,130,246,0.5)\';this.style.color=\'#fff\'" '
+            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.15)\';this.style.color=\'rgba(255,255,255,0.6)\'" '
             + 'title="Drill down">'
-            + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/><path d="M11 8v6M8 11h6"/></svg>'
+            + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/><path d="M11 8v6M8 11h6"/></svg>'
             + '</div>'
             + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + data.id + '\')" '
-            + 'style="width:22px;height:22px;border-radius:4px;background:#f3f4f6;border:1px solid #d1d5db;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6b7280;transition:all 0.15s" '
-            + 'onmouseenter="this.style.background=\'#10b981\';this.style.color=\'#fff\';this.style.borderColor=\'#10b981\'" '
-            + 'onmouseleave="this.style.background=\'#f3f4f6\';this.style.color=\'#6b7280\';this.style.borderColor=\'#d1d5db\'" '
+            + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);transition:all 0.15s" '
+            + 'onmouseenter="this.style.background=\'rgba(16,185,129,0.5)\';this.style.color=\'#fff\'" '
+            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.15)\';this.style.color=\'rgba(255,255,255,0.6)\'" '
             + 'title="Expand hierarchy">'
-            + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
+            + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
             + '</div>'
             + '</div>';
 
@@ -213,7 +352,7 @@ window.pmsOrganogram = {
             var borderStyle = isSelected
                 ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
                 : 'border:2px solid #7a7a7a;';
-            return '<div style="position:relative;overflow:visible;background:#000000;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:calc(100% - 30px);height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
+            return '<div style="position:relative;background:#000000;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
                 + iconBar
                 + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + deptIcon + data.name + '</div>'
                 + '<div style="color:#ffffff;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
@@ -234,7 +373,7 @@ window.pmsOrganogram = {
             ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
             : 'border:2px solid #3b82f6;';
 
-        return '<div style="position:relative;overflow:visible;background:#1c2333;' + borderStyle + 'border-radius:8px;width:calc(100% - 30px);height:100%;font-family:system-ui,sans-serif;cursor:pointer;' + dimStyle + '">'
+        return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
             + iconBar
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
@@ -263,6 +402,22 @@ window.pmsOrganogram = {
     setCentered: function (nodeId) {
         if (this._chart) {
             var id = String(nodeId);
+            // Try to center without full re-render (which breaks Safari)
+            var state = this._chart.getChartState();
+            if (state && state.allNodes) {
+                var node = state.allNodes.filter(function(n) { return String(n.data.id) === id; })[0];
+                if (node && state.svg) {
+                    // Use d3 zoom to pan to the node position
+                    var x = node.x || 0;
+                    var y = node.y || 0;
+                    var svgWidth = state.svg.node().getBoundingClientRect().width;
+                    var svgHeight = state.svg.node().getBoundingClientRect().height;
+                    var transform = d3.zoomIdentity.translate(svgWidth / 2 - x, svgHeight / 2 - y);
+                    state.svg.transition().duration(300).call(state.zoom.transform, transform);
+                    return;
+                }
+            }
+            // Fallback
             this._chart.setCentered(id).render();
         }
     },

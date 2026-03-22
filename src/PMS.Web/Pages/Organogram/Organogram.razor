@@ -237,7 +237,6 @@
             _panelOpen = false;
             if (_chart != null)
                 await _chart.ClearSelection();
-            _needsFitAfterRender = true;
             StateHasChanged();
             return;
         }
@@ -245,10 +244,6 @@
         _selectedNode = _nodes?.FirstOrDefault(n => n.Id == args.Id);
         _panelOpen = _selectedNode != null;
         StateHasChanged();
-
-        // Center the chart on the selected node
-        if (_selectedNode != null && _chart != null)
-            await _chart.CenterOnNode(_selectedNode.Id);
     }
 
     private async Task ClosePanel()
