@@ -100,7 +100,7 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
   </div>
 
   <div class="canvas-area">
-    <svg id="canvas" viewBox="0 0 1600 900"></svg>
+    <svg id="canvas" viewBox="0 0 6000 4000"></svg>
     <div class="zoom-controls">
       <button class="zoom-btn" onclick="zoom(1.2)">+</button>
       <button class="zoom-btn" onclick="zoom(.8)">&#x2212;</button>
@@ -284,7 +284,7 @@ const PRESETS = {
 // ---- State: entity-level visibility ----
 const state = {
   entities:{}, // entityId -> boolean
-  selected:null, highlight:null, zoomLevel:.75, panX:0, panY:0,
+  selected:null, highlight:null, zoomLevel:.4, panX:0, panY:0,
   expandedMods:{core:true, goals:true, whatsapp:true, notifications:true, audit:true}
 };
 
@@ -368,8 +368,8 @@ function setPreset(name){
   render();
 }
 
-function zoom(f){state.zoomLevel=Math.max(.3,Math.min(3,state.zoomLevel*f));applyTransform();}
-function resetZoom(){state.zoomLevel=.75;state.panX=0;state.panY=0;applyTransform();}
+function zoom(f){state.zoomLevel=Math.max(.1,Math.min(3,state.zoomLevel*f));applyTransform();}
+function resetZoom(){state.zoomLevel=.4;state.panX=0;state.panY=0;applyTransform();}
 function applyTransform(){const g=document.getElementById('main-g');if(g)g.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoomLevel})`);}
 
 function eById(id){return ENTITIES.find(e=>e.id===id);}
@@ -494,55 +494,12 @@ function insertJumps(pathD, crossings){
   return result;
 }
 
-// ---- Track all used line segments globally for overlap prevention ----
-const globalSegments = [];
-const LINE_SEP = 12;
-
-function adjustForOverlap(pathD){
-  const segs = pathToSegments(pathD);
-  const adjusted = [];
-  segs.forEach(seg=>{
-    let offset = 0;
-    for(const gs of globalSegments){
-      if(seg.dir==='v' && gs.dir==='v'){
-        if(Math.abs(seg.x1 - gs.x1) < LINE_SEP){
-          const sMinY=Math.min(seg.y1,seg.y2), sMaxY=Math.max(seg.y1,seg.y2);
-          const gMinY=Math.min(gs.y1,gs.y2), gMaxY=Math.max(gs.y1,gs.y2);
-          if(sMinY < gMaxY && sMaxY > gMinY){
-            offset += LINE_SEP;
-          }
-        }
-      } else if(seg.dir==='h' && gs.dir==='h'){
-        if(Math.abs(seg.y1 - gs.y1) < LINE_SEP){
-          const sMinX=Math.min(seg.x1,seg.x2), sMaxX=Math.max(seg.x1,seg.x2);
-          const gMinX=Math.min(gs.x1,gs.x2), gMaxX=Math.max(gs.x1,gs.x2);
-          if(sMinX < gMaxX && sMaxX > gMinX){
-            offset += LINE_SEP;
-          }
-        }
-      }
-    }
-    if(seg.dir==='v' && offset > 0){
-      seg.x1 += offset; seg.x2 += offset;
-    } else if(seg.dir==='h' && offset > 0){
-      seg.y1 += offset; seg.y2 += offset;
-    }
-    adjusted.push(seg);
-  });
-  adjusted.forEach(s=>globalSegments.push({...s}));
-  if(adjusted.length===0) return pathD;
-  let d = `M${adjusted[0].x1},${adjusted[0].y1}`;
-  adjusted.forEach(s=>{
-    if(s.dir==='h') d += ` H${s.x2}`;
-    else d += ` V${s.y2}`;
-  });
-  return d;
-}
+// (overlap prevention is now handled inside render() via routedSegments + adjustAndRegister)
 
 // ---- Dynamic layout: reposition visible entities into compact module columns ----
 const MODULE_ORDER = ['core','goals','whatsapp','notifications','audit'];
-const LAYOUT_GAP_X = 120; // horizontal gap between module columns (edge-to-edge)
-const LAYOUT_GAP_Y = 40;  // vertical gap between entities in same column (edge-to-edge)
+const LAYOUT_GAP_X = 600; // horizontal gap between module columns (edge-to-edge)
+const LAYOUT_GAP_Y = 200;  // vertical gap between entities in same column (edge-to-edge)
 const LAYOUT_START_X = 60;
 const LAYOUT_START_Y = 40;
 
@@ -581,7 +538,7 @@ function computeLayout(visibleEntities){
     const maxRight = Math.max(...visibleEntities.map(e=>e.x+e.w));
     const maxBottom = Math.max(...visibleEntities.map(e=>e.y+e.h));
     const svg = document.getElementById('canvas');
-    svg.setAttribute('viewBox', `0 0 ${maxRight+80} ${maxBottom+80}`);
+    svg.setAttribute('viewBox', `0 0 ${maxRight+300} ${maxBottom+300}`);
   }
 }
 
@@ -595,8 +552,6 @@ function render(){
   // Dynamic layout: reposition entities into compact columns
   computeLayout(vis);
 
-  globalSegments.length = 0;
-
   let html='<defs>';
   ['#3b82f6','#10b981','#f59e0b','#ef4444','#6b7280'].forEach(c=>{
     const id='arr'+c.replace('#','');
@@ -604,321 +559,207 @@ function render(){
   });
   html+='</defs><g id="main-g">';
 
-  const PAD = 6;
-  const entityRects = vis.map(e=>({id:e.id, left:e.x-PAD, right:e.x+e.w+PAD, top:e.y-PAD, bottom:e.y+e.h+PAD,
-    rawLeft:e.x, rawRight:e.x+e.w, rawTop:e.y, rawBottom:e.y+e.h}));
-
-  function hSegCrossesEntity(xa, xb, y, excludeIds){
-    const minX=Math.min(xa,xb), maxX=Math.max(xa,xb);
-    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
-      y > r.top && y < r.bottom && maxX > r.left && minX < r.right);
+  // ---- Gutter channel allocation: prevents any two lines sharing the same channel ----
+  const gutterChannels = {}; // key -> next offset index
+  function allocateChannel(key){
+    if(!gutterChannels[key]) gutterChannels[key]=0;
+    return gutterChannels[key]++;
   }
 
-  function vSegCrossesEntity(x, ya, yb, excludeIds){
-    const minY=Math.min(ya,yb), maxY=Math.max(ya,yb);
-    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
-      x > r.left && x < r.right && maxY > r.top && minY < r.bottom);
+  // Global segment registry for overlap prevention — tracks EVERY routed segment
+  const routedSegments = [];
+  const ROUTE_SEP = 18; // minimum px between parallel lines
+
+  function registerSegments(pathD){
+    const segs = pathToSegments(pathD);
+    segs.forEach(s => routedSegments.push({...s}));
   }
 
-  function entityBlocksVerticalPath(fe, te, excludeIds){
-    const minX = Math.max(fe.x, te.x);
-    const maxX = Math.min(fe.x+fe.w, te.x+te.w);
-    const midX = (minX+maxX)/2;
-    const minY = Math.min(fe.y+fe.h, te.y+te.h);
-    const maxY = Math.max(fe.y, te.y);
-    return entityRects.some(r=> (!excludeIds || !excludeIds.has(r.id)) &&
-      midX > r.left && midX < r.right && r.rawTop >= minY && r.rawBottom <= maxY);
-  }
-
-  const colClusters = [];
-  const sorted = [...entityRects].sort((a,b)=>a.rawLeft-b.rawLeft);
-  sorted.forEach(r=>{
-    const existing = colClusters.find(c=> Math.abs(c.left - r.rawLeft) < 80);
-    if(existing){
-      existing.rects.push(r);
-      existing.left = Math.min(existing.left, r.rawLeft);
-      existing.right = Math.max(existing.right, r.rawRight);
-    } else {
-      colClusters.push({left:r.rawLeft, right:r.rawRight, rects:[r]});
-    }
-  });
-  colClusters.sort((a,b)=>a.left-b.left);
-
-  const gutterXPositions = [];
-  if(colClusters.length>0){
-    gutterXPositions.push(colClusters[0].left - 40);
-    for(let i=0;i<colClusters.length-1;i++){
-      const gap = (colClusters[i].right + colClusters[i+1].left)/2;
-      gutterXPositions.push(Math.round(gap));
-    }
-    gutterXPositions.push(colClusters[colClusters.length-1].right + 40);
-  }
-
-  const allTops = entityRects.map(r=>r.rawTop).sort((a,b)=>a-b);
-  const allBottoms = entityRects.map(r=>r.rawBottom).sort((a,b)=>a-b);
-  const gutterYPositions = [];
-  if(allTops.length){
-    gutterYPositions.push(Math.min(...allTops) - 30);
-    const uniqueBottoms = [...new Set(allBottoms)].sort((a,b)=>a-b);
-    const uniqueTops = [...new Set(allTops)].sort((a,b)=>a-b);
-    uniqueBottoms.forEach(bot=>{
-      const nextTop = uniqueTops.find(t=>t > bot + 5);
-      if(nextTop) gutterYPositions.push(Math.round((bot+nextTop)/2));
-    });
-    gutterYPositions.push(Math.max(...allBottoms) + 30);
-  }
-
-  const gutterUsage = {};
-  function allocateGutter(key){
-    if(!gutterUsage[key]) gutterUsage[key]=0;
-    return gutterUsage[key]++;
-  }
-
-  function findSafeGutterX(fromY, toY, excludeIds, preferredRange, anchorX){
-    const minY=Math.min(fromY,toY), maxY=Math.max(fromY,toY);
-    let best=null, bestScore=-Infinity;
-    gutterXPositions.forEach(gx=>{
-      let score=0;
-      if(preferredRange){
-        if(gx >= preferredRange[0] && gx <= preferredRange[1]) score += 200;
-        else score -= Math.min(Math.abs(gx-preferredRange[0]), Math.abs(gx-preferredRange[1]));
-      }
-      if(anchorX !== undefined) score -= Math.abs(gx - anchorX) * 2;
-      if(vSegCrossesEntity(gx, minY, maxY, excludeIds)) score -= 10000;
-      if(!best || score>bestScore){ best=gx; bestScore=score; }
-    });
-    return best;
-  }
-
-  function findSafeGutterY(fromX, toX, preferredY, excludeIds){
-    const minX=Math.min(fromX,toX), maxX=Math.max(fromX,toX);
-    if(!hSegCrossesEntity(minX, maxX, preferredY, excludeIds)) return preferredY;
-    let best=null, bestDist=Infinity;
-    gutterYPositions.forEach(gy=>{
-      if(!hSegCrossesEntity(minX, maxX, gy, excludeIds)){
-        const dist=Math.abs(gy-preferredY);
-        if(dist<bestDist){ best=gy; bestDist=dist; }
-      }
-    });
-    if(best===null){
-      for(let offset=10; offset<400; offset+=10){
-        for(const gy of [preferredY-offset, preferredY+offset]){
-          if(gy > 10 && gy < 1560 && !hSegCrossesEntity(minX, maxX, gy, excludeIds)){
-            return gy;
-          }
+  function getOverlapOffset(seg){
+    let offset = 0;
+    for(const gs of routedSegments){
+      if(seg.dir === 'v' && gs.dir === 'v'){
+        if(Math.abs(seg.x1 - gs.x1) < ROUTE_SEP){
+          const sMinY=Math.min(seg.y1,seg.y2), sMaxY=Math.max(seg.y1,seg.y2);
+          const gMinY=Math.min(gs.y1,gs.y2), gMaxY=Math.max(gs.y1,gs.y2);
+          if(sMinY < gMaxY && sMaxY > gMinY) offset += ROUTE_SEP;
+        }
+      } else if(seg.dir === 'h' && gs.dir === 'h'){
+        if(Math.abs(seg.y1 - gs.y1) < ROUTE_SEP){
+          const sMinX=Math.min(seg.x1,seg.x2), sMaxX=Math.max(seg.x1,seg.x2);
+          const gMinX=Math.min(gs.x1,gs.x2), gMaxX=Math.max(gs.x1,gs.x2);
+          if(sMinX < gMaxX && sMaxX > gMinX) offset += ROUTE_SEP;
         }
       }
-      return preferredY;
     }
-    return best;
+    return offset;
   }
 
-  const targetArrivalCount={};
-  const selfRefCount={};
+  function adjustAndRegister(pathD){
+    const segs = pathToSegments(pathD);
+    const adjusted = [];
+    segs.forEach(seg => {
+      const off = getOverlapOffset(seg);
+      if(seg.dir === 'v' && off > 0){ seg.x1 += off; seg.x2 += off; }
+      else if(seg.dir === 'h' && off > 0){ seg.y1 += off; seg.y2 += off; }
+      adjusted.push(seg);
+    });
+    adjusted.forEach(s => routedSegments.push({...s}));
+    if(adjusted.length === 0) return pathD;
+    let d = `M${adjusted[0].x1},${adjusted[0].y1}`;
+    adjusted.forEach(s => {
+      if(s.dir === 'h') d += ` H${s.x2}`;
+      else d += ` V${s.y2}`;
+    });
+    return d;
+  }
+
+  const targetArrivalCount = {};
+  const selfRefCount = {};
 
   // Build all relationships including self-refs
   const allRels = [];
-
-  // Normal rels
-  visRels.forEach(r=>{
-    allRels.push({...r, _type:'normal'});
-  });
-
-  // Self-refs
-  visSelfRels.forEach(sr=>{
+  visRels.forEach(r => { allRels.push({...r, _type:'normal'}); });
+  visSelfRels.forEach(sr => {
     allRels.push({
       from:sr.entity, to:sr.entity,
       fromMult:sr.childMult, toMult:sr.parentMult,
       fromRole:sr.childRole, toRole:sr.parentRole,
-      fkField:sr.fkField,
-      _type:'self'
+      fkField:sr.fkField, _type:'self'
     });
   });
 
-  // First pass: compute all raw paths
+  // Compute the minimum perpendicular stub length: 1/3 of the gap between columns
+  const MIN_STUB = Math.round(LAYOUT_GAP_X / 3); // 200px for 600px gap
+
+  // First pass: compute all raw paths with 90-degree routing
   const relPaths = [];
 
-  allRels.forEach(r=>{
-    const fe=eById(r.from),te=eById(r.to);
-    if(!fe||!te) return;
-    if(!visIds.has(r.from)||!visIds.has(r.to)) return;
-    const dim=state.highlight&&(!state.highlight.includes(r.from)||!state.highlight.includes(r.to));
-    const hi=state.selected&&(r.from===state.selected||r.to===state.selected);
-    const op=hi?.9:dim?.12:.4;
-    const sw=hi?2.5:1.5;
+  allRels.forEach(r => {
+    const fe = eById(r.from), te = eById(r.to);
+    if(!fe || !te) return;
+    if(!visIds.has(r.from) || !visIds.has(r.to)) return;
+    const dim = state.highlight && (!state.highlight.includes(r.from) || !state.highlight.includes(r.to));
+    const hi = state.selected && (r.from === state.selected || r.to === state.selected);
+    const op = hi ? .9 : dim ? .12 : .4;
+    const sw = hi ? 2.5 : 1.5;
 
-    const fks=getFks(fe);
-    let fkIdx=-1;
-    if(r.fkField){
-      fkIdx=fks.findIndex(f=>f.n===r.fkField);
+    const fks = getFks(fe);
+    let fkIdx = -1;
+    if(r.fkField) fkIdx = fks.findIndex(f => f.n === r.fkField);
+    if(fkIdx < 0){
+      fkIdx = fks.findIndex(f => f.ref && f.ref.toLowerCase() === te.label.toLowerCase()
+        || f.ref && f.ref.toLowerCase() === te.id.toLowerCase());
+      if(fkIdx < 0) fkIdx = fks.findIndex(f => f.ref === te.label);
     }
-    if(fkIdx<0){
-      fkIdx=fks.findIndex(f=>f.ref&&f.ref.toLowerCase()===te.label.toLowerCase()
-        || f.ref&&f.ref.toLowerCase()===te.id.toLowerCase());
-      if(fkIdx<0) fkIdx=fks.findIndex(f=>f.ref===te.label);
-    }
-    if(fkIdx<0) fkIdx=0;
+    if(fkIdx < 0) fkIdx = 0;
 
-    const srcY = fks.length>0 ? fkRowY(fe,fkIdx) : fe.y+fe.h/2;
-    const fcx=fe.x+fe.w/2, tcx=te.x+te.w/2;
+    const srcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
+    const fcx = fe.x + fe.w / 2, tcx = te.x + te.w / 2;
 
-    if(!targetArrivalCount[r.to]) targetArrivalCount[r.to]=0;
-    const arrivalIdx=targetArrivalCount[r.to]++;
-    const arrivalOffset=arrivalIdx*12;
-
-    const horizontalOverlap = !(fe.x+fe.w < te.x || te.x+te.w < fe.x);
-    const excludeIds = new Set([fe.id, te.id]);
+    if(!targetArrivalCount[r.to]) targetArrivalCount[r.to] = 0;
+    const arrivalIdx = targetArrivalCount[r.to]++;
+    const arrivalOffset = arrivalIdx * ROUTE_SEP;
 
     let x1, y1, x2, y2, pathD, labelX, labelY;
-    let fromLabelPos, toLabelPos; // {x,y} for multiplicity/role labels
+    let fromLabelPos, toLabelPos;
 
     // === CASE 0: Self-reference ===
     if(r._type === 'self'){
-      if(!selfRefCount[fe.id]) selfRefCount[fe.id]=0;
+      if(!selfRefCount[fe.id]) selfRefCount[fe.id] = 0;
       const si = selfRefCount[fe.id]++;
-      const loopW = 35 + si*16;
+      const loopW = 50 + si * ROUTE_SEP;
 
       x1 = fe.x + fe.w;
       y1 = srcY;
       x2 = fe.x + fe.w;
-      y2 = fe.y + 10 + si*16;
-      y2 = Math.max(fe.y+5, Math.min(fe.y+fe.h-5, y2));
+      y2 = fe.y + 10 + si * ROUTE_SEP;
+      y2 = Math.max(fe.y + 5, Math.min(fe.y + fe.h - 5, y2));
       const loopX = x1 + loopW;
       pathD = `M${x1},${y1} H${loopX} V${y2} H${x2}`;
-      // UML labels: from (child side) at exit, to (parent side) at arrival
-      fromLabelPos = {x:x1+4, y:y1-4};
-      toLabelPos = {x:x2+4, y:y2-4};
+      pathD = adjustAndRegister(pathD);
+      fromLabelPos = {x: x1 + 4, y: y1 - 4};
+      toLabelPos = {x: x2 + 4, y: y2 - 4};
       labelX = loopX + 3;
-      labelY = (y1+y2)/2;
+      labelY = (y1 + y2) / 2;
       relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
         fromMult:r.fromMult, toMult:r.toMult, fromRole:r.fromRole, toRole:r.toRole,
         fromLabelPos, toLabelPos, isSelfRef:true});
       return;
     }
 
-    // === CASE 1: Same column ===
+    const horizontalOverlap = !(fe.x + fe.w < te.x || te.x + te.w < fe.x);
+
+    // === CASE 1: Same column (vertical relationship) ===
     if(horizontalOverlap){
       const targetAbove = fe.y > te.y;
-      const directPathBlocked = entityBlocksVerticalPath(fe, te, excludeIds);
+      const ci = allocateChannel('sc_' + Math.min(fe.x, te.x));
 
-      if(!directPathBlocked){
-        const jogDist = 22 + allocateGutter('sc_'+fe.id+'_'+te.id)*10;
-        const goLeft = fe.x < 400;
-        const exitX = goLeft ? fe.x : fe.x + fe.w;
-        const jogX = goLeft ? exitX - jogDist : exitX + jogDist;
+      // Exit left or right side, route with perpendicular stubs
+      const goLeft = fe.x < 400;
+      const exitX = goLeft ? fe.x : fe.x + fe.w;
+      const stub = MIN_STUB + ci * ROUTE_SEP;
+      const gutterX = goLeft ? exitX - stub : exitX + stub;
 
-        x1 = exitX;
-        y1 = srcY;
-        x2 = te.x + te.w/2 + arrivalOffset*2 - 8;
-        x2 = Math.max(te.x+10, Math.min(te.x+te.w-10, x2));
-        y2 = targetAbove ? te.y + te.h : te.y;
-        const intY = targetAbove ? y2 + 8 : y2 - 8;
+      x1 = exitX;
+      y1 = srcY;
+      x2 = te.x + te.w / 2 + arrivalOffset - 8;
+      x2 = Math.max(te.x + 10, Math.min(te.x + te.w - 10, x2));
+      y2 = targetAbove ? te.y + te.h : te.y;
 
-        pathD = `M${x1},${y1} H${jogX} V${intY} H${x2} V${y2}`;
-        fromLabelPos = {x:x1+(goLeft?-4:4), y:y1-4};
-        toLabelPos = {x:x2+4, y:y2+(targetAbove?12:-8)};
-        labelX = jogX + (goLeft ? -5 : 5);
-        labelY = (y1+intY)/2;
-      } else {
-        const goRight = fe.x + fe.w/2 > 500;
-        const exitRight = goRight;
+      // Perpendicular approach to target: come in vertically, then enter horizontally via stub
+      const approachY = targetAbove ? y2 + stub : y2 - stub;
+      pathD = `M${x1},${y1} H${gutterX} V${approachY} H${x2} V${y2}`;
 
-        x1 = exitRight ? fe.x+fe.w : fe.x;
-        y1 = srcY;
-        x2 = te.x + te.w/2 + arrivalOffset*2 - 8;
-        x2 = Math.max(te.x+10, Math.min(te.x+te.w-10, x2));
-        if(fe.y < te.y){ y2 = te.y; } else { y2 = te.y+te.h; }
+      pathD = adjustAndRegister(pathD);
+      fromLabelPos = {x: x1 + (goLeft ? -4 : 4), y: y1 - 4};
+      toLabelPos = {x: x2 + 4, y: y2 + (targetAbove ? 12 : -8)};
+      labelX = gutterX + (goLeft ? -5 : 5);
+      labelY = (y1 + approachY) / 2;
 
-        const sideGutterBase = exitRight
-          ? Math.max(fe.x+fe.w, te.x+te.w) + 25
-          : Math.min(fe.x, te.x) - 25;
-        const gi = allocateGutter('sc_blk_'+fe.id+'_'+te.id);
-        const sideGutterX = exitRight ? sideGutterBase + gi*10 : sideGutterBase - gi*10;
-        const intY = fe.y < te.y ? y2 - 20 : y2 + 20;
-
-        let safeGX = sideGutterX;
-        if(vSegCrossesEntity(safeGX, Math.min(y1,intY), Math.max(y1,intY), excludeIds)){
-          for(let off=10; off<200; off+=10){
-            const tryX = exitRight ? sideGutterBase+off : sideGutterBase-off;
-            if(!vSegCrossesEntity(tryX, Math.min(y1,intY), Math.max(y1,intY), excludeIds)){
-              safeGX=tryX; break;
-            }
-          }
-        }
-        let safeIntY = intY;
-        if(hSegCrossesEntity(Math.min(safeGX,x2), Math.max(safeGX,x2), safeIntY, excludeIds)){
-          safeIntY = findSafeGutterY(safeGX, x2, intY, excludeIds);
-        }
-        pathD=`M${x1},${y1} H${safeGX} V${safeIntY} H${x2} V${y2}`;
-        fromLabelPos = {x:x1+(exitRight?4:-4), y:y1-4};
-        toLabelPos = {x:x2+4, y:y2+(fe.y<te.y?-8:12)};
-        labelX = safeGX; labelY = (y1+safeIntY)/2;
-      }
     } else {
-      // === CASE 2: Different columns ===
+      // === CASE 2: Different columns (horizontal relationship) ===
       const exitRight = tcx >= fcx;
-      x1 = exitRight ? fe.x+fe.w : fe.x;
+      x1 = exitRight ? fe.x + fe.w : fe.x;
       y1 = srcY;
 
       const enterFromRight = fcx > tcx;
-      if(enterFromRight){ x2=te.x+te.w; } else { x2=te.x; }
-      y2 = te.y+15+arrivalOffset;
-      y2 = Math.max(te.y+8, Math.min(te.y+te.h-8, y2));
+      x2 = enterFromRight ? te.x + te.w : te.x;
+      y2 = te.y + 15 + arrivalOffset;
+      y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
 
-      const prefRange = exitRight ? [fe.x+fe.w+5, te.x-5] : [te.x+te.w+5, fe.x-5];
-      const anchorX = (x1 + x2) / 2;
+      // Compute gap between the two entities (edge to edge)
+      const gapLeft = exitRight ? fe.x + fe.w : te.x + te.w;
+      const gapRight = exitRight ? te.x : fe.x;
+      const gapSize = Math.abs(gapRight - gapLeft);
+      const minStub = Math.max(MIN_STUB, Math.round(gapSize / 3));
 
-      let gutterX = findSafeGutterX(y1, y2, excludeIds, prefRange, anchorX);
-      const gi = allocateGutter('g_'+Math.round(gutterX));
-      gutterX += gi*10;
+      if(Math.abs(y1 - y2) < 2){
+        // Nearly same Y: straight horizontal line with perpendicular exit/entry (already perpendicular)
+        pathD = `M${x1},${y1} H${x2}`;
+      } else {
+        // Route: exit horizontal stub -> vertical jog -> entry horizontal stub
+        // The vertical segment sits in the middle of the gap
+        const ci = allocateChannel('dc_' + Math.round(Math.min(x1, x2)) + '_' + Math.round(Math.max(x1, x2)));
+        const midX = (x1 + x2) / 2 + ci * ROUTE_SEP;
 
-      const shortGutter = exitRight ? x1 + 22 + gi*10 : x1 - 22 - gi*10;
-      if(!vSegCrossesEntity(shortGutter, Math.min(y1,y2), Math.max(y1,y2), excludeIds) &&
-         !hSegCrossesEntity(shortGutter, x2, y2, excludeIds)){
-        gutterX = shortGutter;
-      }
-
-      if(vSegCrossesEntity(gutterX, Math.min(y1,y2), Math.max(y1,y2), excludeIds)){
-        let found=false;
-        for(const gx of gutterXPositions){
-          for(let off=0; off<=30; off+=10){
-            const tryX = gx+off;
-            if(!vSegCrossesEntity(tryX, Math.min(y1,y2), Math.max(y1,y2), excludeIds)){
-              gutterX=tryX; found=true; break;
-            }
-          }
-          if(found) break;
+        // Ensure the perpendicular exit stub is at least minStub
+        let stubX;
+        if(exitRight){
+          stubX = Math.max(x1 + minStub, Math.min(midX, x2 - minStub));
+        } else {
+          stubX = Math.min(x1 - minStub, Math.max(midX, x2 + minStub));
         }
-        if(!found){
-          const safeY = findSafeGutterY(x1, x2, (y1+y2)/2, excludeIds);
-          const gutterX2 = findSafeGutterX(safeY, y2, excludeIds, prefRange, anchorX) || gutterX;
-          pathD=`M${x1},${y1} H${gutterX} V${safeY} H${gutterX2} V${y2} H${x2}`;
-        }
+
+        pathD = `M${x1},${y1} H${stubX} V${y2} H${x2}`;
       }
 
-      if(!pathD && hSegCrossesEntity(x1, gutterX, y1, excludeIds)){
-        const safeY1 = findSafeGutterY(x1, gutterX, y1, excludeIds);
-        const shortX = exitRight ? x1+15 : x1-15;
-        pathD=`M${x1},${y1} H${shortX} V${safeY1} H${gutterX} V${y2} H${x2}`;
-      }
-
-      if(!pathD && hSegCrossesEntity(gutterX, x2, y2, excludeIds)){
-        const safeY2 = findSafeGutterY(gutterX, x2, y2, excludeIds);
-        const gx2 = enterFromRight ? x2+20 : x2-20;
-        pathD=`M${x1},${y1} H${gutterX} V${safeY2} H${gx2} V${y2} H${x2}`;
-      }
-
-      if(!pathD){
-        pathD=`M${x1},${y1} H${gutterX} V${y2} H${x2}`;
-      }
-
-      fromLabelPos = {x:x1+(exitRight?4:-40), y:y1-4};
-      toLabelPos = {x:x2+(enterFromRight?4:-40), y:y2-4};
-      labelX = gutterX; labelY = (y1+y2)/2;
+      pathD = adjustAndRegister(pathD);
+      fromLabelPos = {x: x1 + (exitRight ? 4 : -40), y: y1 - 4};
+      toLabelPos = {x: x2 + (enterFromRight ? 4 : -40), y: y2 - 4};
+      labelX = (x1 + x2) / 2;
+      labelY = (y1 + y2) / 2;
     }
-
-    // Apply overlap prevention
-    pathD = adjustForOverlap(pathD);
 
     relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
       fromMult:r.fromMult, toMult:r.toMult, fromRole:r.fromRole, toRole:r.toRole,
