@@ -1,10 +1,11 @@
-# Relationship Editing & Form Standards -- Design Spec
+# CRUD Entity Form Standard -- Design Spec
 
 ## Version History
 
 | Version | Date | Summary |
 |---------|------|---------|
 | 1.0 | 2026-03-22 | Initial spec: three relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, form styling standard, per-entity application matrix |
+| 1.1 | 2026-03-22 | Renamed from "Relationship Editing & Form Standards" to "CRUD Entity Form Standard" to reflect broader scope as the central reference for all entity form conventions |
 
 ## Table of Contents
 
@@ -31,7 +32,7 @@
 
 ## Overview
 
-Standardised patterns for editing entity relationships and consistent form styling across all PMS entity detail/edit pages. Three reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
+Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Three reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
 
 Currently, each entity page implements its own ad-hoc approach to relationship editing -- some use MudSelect dropdowns, some use bespoke inline forms, and some hide relationships entirely. Form layouts vary in spacing, label style, and density. This spec establishes a single set of patterns that all entity pages must follow, starting with the three Phase 1 entities (Employee, Department, Goal) and extending to all future phases.
 
