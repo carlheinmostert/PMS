@@ -2,10 +2,10 @@
 
 ## Version History
 
-| Date | Summary |
-|------|---------|
-| 2026-03-21 | Initial spec: combined view, semantic zoom, d3-org-chart integration, access control, context menu, search, drag-and-drop management |
-| 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
+| Version | Date | Summary |
+|---------|------|---------|
+| 1.0 | 2026-03-21 | Initial spec: combined view, semantic zoom, d3-org-chart integration, access control, context menu, search, drag-and-drop management |
+| 2.0 | 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
 
 ## Table of Contents
 
