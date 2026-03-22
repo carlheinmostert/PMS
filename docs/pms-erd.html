@@ -34,6 +34,21 @@ h2 { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.
 .entity-toggle:hover { color:#c9d1d9; }
 .entity-toggle input[type="checkbox"] { accent-color:var(--mod-color, #3b82f6); width:12px; height:12px; cursor:pointer; }
 
+/* Entity expand arrow for relationship list */
+.entity-row { display:flex; align-items:center; gap:2px; }
+.entity-expand { width:14px; height:14px; display:flex; align-items:center; justify-content:center; font-size:8px; color:#6e7681; cursor:pointer; transition:transform .15s; flex-shrink:0; }
+.entity-expand.open { transform:rotate(90deg); }
+.entity-expand.hidden { visibility:hidden; }
+
+/* Relationship toggle styles */
+.rel-list { padding-left:20px; overflow:hidden; transition:max-height .2s ease; }
+.rel-list.collapsed { max-height:0 !important; }
+.rel-toggle { display:flex; align-items:center; gap:4px; padding:1px 0; cursor:pointer; font-size:10px; color:#6e7681; line-height:1.3; }
+.rel-toggle:hover { color:#8b949e; }
+.rel-toggle input[type="checkbox"] { accent-color:var(--mod-color, #3b82f6); width:10px; height:10px; cursor:pointer; flex-shrink:0; }
+.rel-toggle .rel-arrow { color:#484f58; font-size:9px; }
+.rel-toggle .rel-name { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
 .detail-panel { margin-top:12px; background:#21262d; border:1px solid #30363d; border-radius:6px; padding:10px; font-size:11px; display:none; }
 .detail-panel.visible { display:block; }
 .detail-panel h3 { font-size:13px; color:#58a6ff; margin-bottom:6px; }
@@ -150,7 +165,6 @@ const ENUMS = {
 };
 
 function getEnumForField(field){
-  // Strip suffixes like " [Flags]" and "?" to match enum name
   const rawType = field.t.replace(/\s*\[Flags\]/, '').replace(/\?$/, '').trim();
   return ENUMS[rawType] || null;
 }
@@ -281,15 +295,105 @@ const PRESETS = {
   audit:          {entities:['auditlog','sagesync','employee']},
 };
 
-// ---- State: entity-level visibility ----
+// ---- Build unique relationship IDs and logical names ----
+function buildRelId(r, idx) {
+  if(r._type === 'self') return `self:${r.entity}:${r.fkField}`;
+  return `rel:${r.from}:${r.to}:${r.fkField||idx}`;
+}
+
+function buildRelLabel(r) {
+  if(r._type === 'self') {
+    const e = eById(r.entity);
+    return `${e ? e.label : r.entity} -> ${e ? e.label : r.entity} (${r.parentRole}/${r.childRole})`;
+  }
+  const fe = eById(r.from), te = eById(r.to);
+  const fromLabel = fe ? fe.label : r.from;
+  const toLabel = te ? te.label : r.to;
+  return `${fromLabel} -> ${toLabel} (${r.toRole})`;
+}
+
+// Build a flat list of all relationships with IDs
+function getAllRelsWithIds() {
+  const all = [];
+  RELS.forEach((r, i) => {
+    const entry = {...r, _type:'normal'};
+    entry._relId = buildRelId(entry, i);
+    entry._label = buildRelLabel(entry);
+    all.push(entry);
+  });
+  SELF_RELS.forEach(sr => {
+    const entry = {
+      from:sr.entity, to:sr.entity,
+      fromMult:sr.childMult, toMult:sr.parentMult,
+      fromRole:sr.childRole, toRole:sr.parentRole,
+      fkField:sr.fkField, _type:'self',
+      entity:sr.entity, parentRole:sr.parentRole, childRole:sr.childRole
+    };
+    entry._relId = buildRelId(entry);
+    entry._label = buildRelLabel(entry);
+    all.push(entry);
+  });
+  return all;
+}
+
+const ALL_RELS_FLAT = getAllRelsWithIds();
+
+// Get all relationships involving a specific entity
+function getRelsForEntity(entityId) {
+  return ALL_RELS_FLAT.filter(r => r.from === entityId || r.to === entityId);
+}
+
+// ---- State: entity-level visibility + relationship visibility ----
 const state = {
   entities:{}, // entityId -> boolean
+  relationships:{}, // relId -> boolean (default true = visible)
+  expandedEntities:{}, // entityId -> boolean (sidebar expand for rels)
   selected:null, highlight:null, zoomLevel:.4, panX:0, panY:0,
   expandedMods:{core:true, goals:true, whatsapp:true, notifications:true, audit:true}
 };
 
 // Initialize: only Employee visible at startup
 ENTITIES.forEach(e=>{ state.entities[e.id] = (e.id === 'employee'); });
+// Initialize all relationships as visible
+ALL_RELS_FLAT.forEach(r=>{ state.relationships[r._relId] = true; });
+
+// ---- 10-point connection grid per entity edge ----
+function getConnectionPoints(entity) {
+  var x = entity.x, y = entity.y, w = entity.w, h = entity.h;
+  var points = { top: [], right: [], bottom: [], left: [] };
+  for (var i = 0; i < 10; i++) {
+    var t = (i + 1) / 11; // evenly spaced, not at corners
+    points.top.push({ idx: i, x: x + w * t, y: y, used: false });
+    points.bottom.push({ idx: i, x: x + w * t, y: y + h, used: false });
+    points.left.push({ idx: i, x: x, y: y + h * t, used: false });
+    points.right.push({ idx: i, x: x + w, y: y + h * t, used: false });
+  }
+  return points;
+}
+
+// Allocate the best available connection point on an edge closest to idealPos
+// idealPos is Y for left/right edges, X for top/bottom edges
+function allocatePoint(connPoints, side, idealPos) {
+  var pts = connPoints[side];
+  var bestIdx = -1, bestDist = Infinity;
+  for (var i = 0; i < pts.length; i++) {
+    if (pts[i].used) continue;
+    var pos = (side === 'left' || side === 'right') ? pts[i].y : pts[i].x;
+    var dist = Math.abs(pos - idealPos);
+    if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+  }
+  if (bestIdx < 0) {
+    // All used — find the one closest anyway (fallback, shouldn't happen)
+    bestDist = Infinity;
+    for (var i = 0; i < pts.length; i++) {
+      var pos = (side === 'left' || side === 'right') ? pts[i].y : pts[i].x;
+      var dist = Math.abs(pos - idealPos);
+      if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+    }
+  }
+  pts[bestIdx].used = true;
+  return { x: pts[bestIdx].x, y: pts[bestIdx].y };
+}
 
 // ---- Module tree rendering ----
 function buildModuleTree(){
@@ -305,15 +409,45 @@ function buildModuleTree(){
     html += `<span class="mod-swatch" style="background:${mod.color}"></span>`;
     html += `<span class="mod-label">${mod.label}</span>`;
     html += `</div>`;
-    html += `<div class="entity-list ${expanded?'':'collapsed'}" id="el-${mod.id}" style="--mod-color:${mod.color}; max-height:${entities.length*24+4}px">`;
+
+    // Calculate max-height: entities + their potential relationship lists
+    const maxH = entities.length * 24 + entities.reduce((sum, e) => sum + getRelsForEntity(e.id).length * 20 + 4, 0) + 4;
+    html += `<div class="entity-list ${expanded?'':'collapsed'}" id="el-${mod.id}" style="--mod-color:${mod.color}; max-height:${maxH}px">`;
     entities.forEach(e=>{
       const checked = state.entities[e.id] ? 'checked' : '';
+      const rels = getRelsForEntity(e.id);
+      const hasRels = rels.length > 0;
+      const entExpanded = state.expandedEntities[e.id];
+
+      html += `<div class="entity-row">`;
+      html += `<span class="entity-expand ${hasRels ? (entExpanded ? 'open' : '') : 'hidden'}" onclick="event.stopPropagation(); toggleEntityExpand('${e.id}')">&#x25B6;</span>`;
       html += `<label class="entity-toggle"><input type="checkbox" ${checked} onchange="toggleEntity('${e.id}', this.checked)">${e.label}</label>`;
+      html += `</div>`;
+
+      // Relationship sub-list
+      if(hasRels) {
+        const relMaxH = rels.length * 20 + 4;
+        html += `<div class="rel-list ${entExpanded ? '' : 'collapsed'}" id="rl-${e.id}" style="max-height:${relMaxH}px">`;
+        rels.forEach(r => {
+          const relChecked = state.relationships[r._relId] !== false ? 'checked' : '';
+          const safeRelId = r._relId.replace(/'/g, "\\'");
+          html += `<label class="rel-toggle">`;
+          html += `<input type="checkbox" ${relChecked} onchange="event.stopPropagation(); toggleRelationship('${safeRelId}', this.checked)">`;
+          html += `<span class="rel-arrow">&dash;</span>`;
+          html += `<span class="rel-name" title="${escapeHtml(r._label)}">${escapeHtml(r._label)}</span>`;
+          html += `</label>`;
+        });
+        html += `</div>`;
+      }
     });
     html += `</div></div>`;
   });
   container.innerHTML = html;
   syncModuleCheckboxes();
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 function syncModuleCheckboxes(){
@@ -352,12 +486,30 @@ function toggleEntity(entityId, checked){
   render();
 }
 
+function toggleEntityExpand(entityId) {
+  state.expandedEntities[entityId] = !state.expandedEntities[entityId];
+  const el = document.getElementById('rl-'+entityId);
+  const arrow = el ? el.previousElementSibling.querySelector('.entity-expand') : null;
+  if(!el) return;
+  if(state.expandedEntities[entityId]) {
+    el.classList.remove('collapsed');
+    if(arrow) arrow.classList.add('open');
+  } else {
+    el.classList.add('collapsed');
+    if(arrow) arrow.classList.remove('open');
+  }
+}
+
+function toggleRelationship(relId, checked) {
+  state.relationships[relId] = checked;
+  render();
+}
+
 function setPreset(name){
   const p = PRESETS[name];
   state.selected = null;
   state.highlight = null;
   if(p.entities === null){
-    // All
     ENTITIES.forEach(e=>{ state.entities[e.id] = true; });
   } else {
     ENTITIES.forEach(e=>{ state.entities[e.id] = p.entities.includes(e.id); });
@@ -392,7 +544,6 @@ function computeEntityHeight(e){
   return 28 + 2 + totalRows*16 + 8;
 }
 function fieldVisualRow(ordered, targetIdx){
-  // Count total visual rows up to targetIdx (each enum field adds an extra row)
   let row=0;
   for(let i=0;i<targetIdx;i++){
     row++;
@@ -496,27 +647,23 @@ function insertJumps(pathD, crossings){
 
 // ---- Obstacle & channel-based routing engine ----
 
-// Check if a horizontal segment (y=segY, from xA to xB) intersects a padded box
 function hSegIntersectsBox(segY, xA, xB, box, pad){
   const minX = Math.min(xA, xB), maxX = Math.max(xA, xB);
   return segY >= box.top - pad && segY <= box.bottom + pad &&
          maxX >= box.left - pad && minX <= box.right + pad;
 }
-// Check if a vertical segment (x=segX, from yA to yB) intersects a padded box
 function vSegIntersectsBox(segX, yA, yB, box, pad){
   const minY = Math.min(yA, yB), maxY = Math.max(yA, yB);
   return segX >= box.left - pad && segX <= box.right + pad &&
          maxY >= box.top - pad && minY <= box.bottom + pad;
 }
 
-// Check if a candidate X for a vertical channel collides with any obstacle box
 function vChannelClear(candidateX, yA, yB, obstacles, pad){
   for(const ob of obstacles){
     if(vSegIntersectsBox(candidateX, yA, yB, ob, pad)) return false;
   }
   return true;
 }
-// Check if a candidate Y for a horizontal channel collides with any obstacle box
 function hChannelClear(candidateY, xA, xB, obstacles, pad){
   for(const ob of obstacles){
     if(hSegIntersectsBox(candidateY, xA, xB, ob, pad)) return false;
@@ -524,7 +671,6 @@ function hChannelClear(candidateY, xA, xB, obstacles, pad){
   return true;
 }
 
-// Build path string from waypoints array [{x,y}, ...]
 function waypointsToPath(pts){
   if(pts.length < 2) return '';
   let d = `M${pts[0].x},${pts[0].y}`;
@@ -535,18 +681,16 @@ function waypointsToPath(pts){
   return d;
 }
 
-// ---- Dynamic layout: reposition visible entities into compact module columns ----
+// ---- Dynamic layout ----
 const MODULE_ORDER = ['core','goals','whatsapp','notifications','audit'];
-const LAYOUT_GAP_X = 600; // horizontal gap between module columns (edge-to-edge)
-const LAYOUT_GAP_Y = 200;  // vertical gap between entities in same column (edge-to-edge)
+const LAYOUT_GAP_X = 600;
+const LAYOUT_GAP_Y = 200;
 const LAYOUT_START_X = 60;
 const LAYOUT_START_Y = 40;
 
 function computeLayout(visibleEntities){
-  // Compute heights first
   visibleEntities.forEach(e=>{ e.h = computeEntityHeight(e); });
 
-  // Group by module in defined order
   const groups = {};
   MODULE_ORDER.forEach(modId=>{ groups[modId] = []; });
   visibleEntities.forEach(e=>{
@@ -556,23 +700,17 @@ function computeLayout(visibleEntities){
   let curX = LAYOUT_START_X;
   MODULE_ORDER.forEach(modId=>{
     const entities = groups[modId];
-    if(entities.length === 0) return; // skip empty modules
-
-    // Find widest entity in this column
+    if(entities.length === 0) return;
     const maxW = Math.max(...entities.map(e=>e.w));
-
-    // Stack entities vertically
     let curY = LAYOUT_START_Y;
     entities.forEach(e=>{
       e.x = curX;
       e.y = curY;
       curY += e.h + LAYOUT_GAP_Y;
     });
-
     curX += maxW + LAYOUT_GAP_X;
   });
 
-  // Update SVG viewBox to fit all visible entities with padding
   if(visibleEntities.length > 0){
     const maxRight = Math.max(...visibleEntities.map(e=>e.x+e.w));
     const maxBottom = Math.max(...visibleEntities.map(e=>e.y+e.h));
@@ -585,7 +723,6 @@ function render(){
   const svg=document.getElementById('canvas');
   const vis=ENTITIES.filter(e=>state.entities[e.id]);
   const visIds=new Set(vis.map(e=>e.id));
-  // Dynamic layout: reposition entities into compact columns
   computeLayout(vis);
 
   let html='<defs>';
@@ -595,188 +732,39 @@ function render(){
   });
   html+='</defs><g id="main-g">';
 
-  // ---- Step 1: Build obstacle map of all visible entity bounding boxes ----
-  const OB_PAD = 15; // padding around entity boxes for line routing
-  const CHAN_SEP = 20; // spacing between parallel channels
-  const MIN_STUB = 200; // minimum perpendicular stub before turning
-  const ROUTE_SEP = 18; // minimum clearance between parallel line segments
+  const OB_PAD = 15;
+  const CHAN_SEP = 20;
+  const MIN_STUB = 200;
+  const ROUTE_SEP = 18;
 
   const obstacles = vis.map(e => ({
     id: e.id, left: e.x, top: e.y, right: e.x + e.w, bottom: e.y + e.h
   }));
 
-  // ---- Step 1b: Pre-compute and spread connection endpoints per entity edge ----
-  // Collect all connection points that will land on each entity edge,
-  // then ensure minimum vertical/horizontal spacing between them.
-  const MIN_ENDPOINT_SPACING = 35;
+  // ---- Build connection point grids for all visible entities ----
+  const connPointGrids = {};
+  vis.forEach(e => { connPointGrids[e.id] = getConnectionPoints(e); });
 
-  // First pass: collect raw endpoints for each entity edge
-  // edgeEndpoints[entityId][side] = [{relIdx, rawPos, adjustedPos}]
-  // side: 'left','right','top','bottom'
-  // rawPos: Y for left/right edges, X for top/bottom edges
-  const edgeEndpoints = {};
-  vis.forEach(e => { edgeEndpoints[e.id] = { left:[], right:[], top:[], bottom:[] }; });
-
-  // Pre-scan all relationships to collect their raw connection points
-  const allRelsPre = [];
-  const visRelsPre = RELS.filter(r=>visIds.has(r.from)&&visIds.has(r.to));
-  const visSelfRelsPre = SELF_RELS.filter(r=>visIds.has(r.entity));
-  visRelsPre.forEach(r => { allRelsPre.push({...r, _type:'normal'}); });
-  visSelfRelsPre.forEach(sr => {
-    allRelsPre.push({
-      from:sr.entity, to:sr.entity,
-      fromMult:sr.childMult, toMult:sr.parentMult,
-      fromRole:sr.childRole, toRole:sr.parentRole,
-      fkField:sr.fkField, _type:'self'
-    });
-  });
-
-  // Track per-entity arrival count for pre-scan (mirrors logic in main loop)
-  const preTargetArrivalCount = {};
-  allRelsPre.forEach((r, ri) => {
-    const fe = eById(r.from), te = eById(r.to);
-    if(!fe || !te) return;
-    if(r._type === 'self') return; // self-refs use bezier, skip endpoint spreading
-
-    const fks = getFks(fe);
-    let fkIdx = -1;
-    if(r.fkField) fkIdx = fks.findIndex(f => f.n === r.fkField);
-    if(fkIdx < 0){
-      fkIdx = fks.findIndex(f => f.ref && f.ref.toLowerCase() === te.label.toLowerCase()
-        || f.ref && f.ref.toLowerCase() === te.id.toLowerCase());
-      if(fkIdx < 0) fkIdx = fks.findIndex(f => f.ref === te.label);
-    }
-    if(fkIdx < 0) fkIdx = 0;
-
-    const srcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
-    const fcx = fe.x + fe.w / 2, tcx = te.x + te.w / 2;
-
-    if(!preTargetArrivalCount[r.to]) preTargetArrivalCount[r.to] = 0;
-    const arrivalIdx = preTargetArrivalCount[r.to]++;
-    const arrivalOffset = arrivalIdx * ROUTE_SEP;
-
-    const horizontalOverlap = !(fe.x + fe.w < te.x || te.x + te.w < fe.x);
-
-    if(horizontalOverlap){
-      // Same column: source exits left or right, target enters top or bottom
-      const targetAbove = fe.y > te.y;
-      const goRight = fe.x > 200;
-      const exitSide = goRight ? 'right' : 'left';
-      edgeEndpoints[fe.id][exitSide].push({ relIdx: ri, rawPos: srcY });
-
-      // Target entry on top or bottom edge
-      const entrySide = targetAbove ? 'bottom' : 'top';
-      let entryX = te.x + te.w / 2 + arrivalOffset - 8;
-      entryX = Math.max(te.x + 10, Math.min(te.x + te.w - 10, entryX));
-      edgeEndpoints[te.id][entrySide].push({ relIdx: ri, rawPos: entryX });
-    } else {
-      // Different columns: source exits left or right, target entered left or right
-      const exitRight = tcx >= fcx;
-      const exitSide = exitRight ? 'right' : 'left';
-      edgeEndpoints[fe.id][exitSide].push({ relIdx: ri, rawPos: srcY });
-
-      const enterFromRight = fcx > tcx;
-      const enterSide = enterFromRight ? 'right' : 'left';
-      let y2 = te.y + 15 + arrivalOffset;
-      y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
-      edgeEndpoints[te.id][enterSide].push({ relIdx: ri, rawPos: y2 });
-    }
-  });
-
-  // Now spread endpoints on each edge to enforce minimum spacing
-  // adjustedEndpoints[entityId][side] is a Map: relIdx -> adjustedPos
-  const adjustedEndpoints = {};
-  vis.forEach(e => {
-    adjustedEndpoints[e.id] = { left: new Map(), right: new Map(), top: new Map(), bottom: new Map() };
-    ['left','right','top','bottom'].forEach(side => {
-      const pts = edgeEndpoints[e.id][side];
-      if(pts.length <= 1){
-        pts.forEach(p => { adjustedEndpoints[e.id][side].set(p.relIdx, p.rawPos); });
-        return;
-      }
-
-      // Sort by raw position
-      pts.sort((a,b) => a.rawPos - b.rawPos);
-
-      // Determine the range we can spread within
-      let rangeMin, rangeMax;
-      if(side === 'left' || side === 'right'){
-        // Y range: entity top+8 to entity bottom-8
-        rangeMin = e.y + 8;
-        rangeMax = e.y + e.h - 8;
-      } else {
-        // X range: entity left+10 to entity right-10
-        rangeMin = e.x + 10;
-        rangeMax = e.x + e.w - 10;
-      }
-
-      // Check if spreading is needed
-      let needsSpread = false;
-      for(let i = 1; i < pts.length; i++){
-        if(pts[i].rawPos - pts[i-1].rawPos < MIN_ENDPOINT_SPACING){
-          needsSpread = true;
-          break;
-        }
-      }
-
-      if(!needsSpread){
-        pts.forEach(p => { adjustedEndpoints[e.id][side].set(p.relIdx, p.rawPos); });
-        return;
-      }
-
-      // Spread evenly: compute the total span needed
-      const totalSpan = (pts.length - 1) * MIN_ENDPOINT_SPACING;
-      const center = pts.reduce((s,p) => s + p.rawPos, 0) / pts.length;
-      let startPos = center - totalSpan / 2;
-
-      // Clamp to range
-      if(startPos < rangeMin) startPos = rangeMin;
-      if(startPos + totalSpan > rangeMax) startPos = rangeMax - totalSpan;
-      if(startPos < rangeMin) startPos = rangeMin; // if range is too small, just start at min
-
-      pts.forEach((p, i) => {
-        const adjusted = startPos + i * MIN_ENDPOINT_SPACING;
-        adjustedEndpoints[e.id][side].set(p.relIdx, Math.min(Math.max(adjusted, rangeMin), rangeMax));
-      });
-    });
-  });
-
-  // Helper: look up the adjusted endpoint for a given entity, side, and relIdx
-  function getAdjustedEndpoint(entityId, side, relIdx, fallback){
-    const map = adjustedEndpoints[entityId] && adjustedEndpoints[entityId][side];
-    if(map && map.has(relIdx)) return map.get(relIdx);
-    return fallback;
-  }
-
-  // ---- Step 2 & 4: Channel allocation registries ----
-  // Track all used vertical channel X coords and horizontal channel Y coords
-  // Each entry records the coordinate and the Y/X range it spans
-  const usedVChannels = []; // {x, minY, maxY}
-  const usedHChannels = []; // {y, minX, maxX}
+  // ---- Channel allocation registries ----
+  const usedVChannels = [];
+  const usedHChannels = [];
 
   function allocateVChannel(idealX, minY, maxY, direction){
-    // Find a free X near idealX that doesn't overlap with any used vertical channel
-    // and doesn't intersect any obstacle box
     let candidate = idealX;
-    const step = direction || 1; // +1 = try rightward first, -1 = try leftward
+    const step = direction || 1;
     for(let attempt = 0; attempt < 60; attempt++){
       const testX = candidate + (attempt === 0 ? 0 : (Math.ceil(attempt/2) * CHAN_SEP * (attempt % 2 === 1 ? step : -step)));
       let free = true;
-      // Check against used vertical channels
       for(const uc of usedVChannels){
         if(Math.abs(testX - uc.x) < CHAN_SEP){
-          // Check Y overlap
           if(minY < uc.maxY && maxY > uc.minY){ free = false; break; }
         }
       }
       if(!free) continue;
-      // Check against obstacle boxes
       if(!vChannelClear(testX, minY, maxY, obstacles, OB_PAD)) continue;
-      // Found a free channel
       usedVChannels.push({x: testX, minY, maxY});
       return testX;
     }
-    // Fallback: just use ideal (shouldn't happen with 600px gaps)
     usedVChannels.push({x: idealX, minY, maxY});
     return idealX;
   }
@@ -801,19 +789,39 @@ function render(){
     return idealY;
   }
 
-  // ---- Step 2: Route lines one at a time ----
+  // ---- Route lines using the 10-point connection grid ----
   const selfRefCount = {};
   const targetArrivalCount = {};
 
-  // Build all relationships including self-refs (reuse pre-scanned list)
-  const allRels = allRelsPre;
+  // Build visible relationships
+  const allRels = [];
+  RELS.forEach((r, i) => {
+    if(!visIds.has(r.from) || !visIds.has(r.to)) return;
+    const entry = {...r, _type:'normal'};
+    entry._relId = `rel:${r.from}:${r.to}:${r.fkField||i}`;
+    allRels.push(entry);
+  });
+  SELF_RELS.forEach(sr => {
+    if(!visIds.has(sr.entity)) return;
+    const entry = {
+      from:sr.entity, to:sr.entity,
+      fromMult:sr.childMult, toMult:sr.parentMult,
+      fromRole:sr.childRole, toRole:sr.parentRole,
+      fkField:sr.fkField, _type:'self',
+      entity:sr.entity, parentRole:sr.parentRole, childRole:sr.childRole
+    };
+    entry._relId = `self:${sr.entity}:${sr.fkField}`;
+    allRels.push(entry);
+  });
 
   const relPaths = [];
 
   allRels.forEach((r, ri) => {
+    // Skip hidden relationships
+    if(state.relationships[r._relId] === false) return;
+
     const fe = eById(r.from), te = eById(r.to);
     if(!fe || !te) return;
-    if(!visIds.has(r.from) || !visIds.has(r.to)) return;
     const dim = state.highlight && (!state.highlight.includes(r.from) || !state.highlight.includes(r.to));
     const hi = state.selected && (r.from === state.selected || r.to === state.selected);
     const op = hi ? .9 : dim ? .12 : .4;
@@ -829,12 +837,12 @@ function render(){
     }
     if(fkIdx < 0) fkIdx = 0;
 
-    const rawSrcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
+    // Compute ideal Y for the source (FK field row)
+    const idealSrcY = fks.length > 0 ? fkRowY(fe, fkIdx) : fe.y + fe.h / 2;
     const fcx = fe.x + fe.w / 2, tcx = te.x + te.w / 2;
 
     if(!targetArrivalCount[r.to]) targetArrivalCount[r.to] = 0;
     const arrivalIdx = targetArrivalCount[r.to]++;
-    const arrivalOffset = arrivalIdx * ROUTE_SEP;
 
     let pathD, fromLabelPos, toLabelPos, labelX, labelY;
 
@@ -844,11 +852,13 @@ function render(){
       const si = selfRefCount[fe.id]++;
       const loopW = 70 + si * 30;
 
-      const x1 = fe.x + fe.w;
-      const y1 = rawSrcY;
-      const x2 = fe.x + fe.w;
-      const y2 = fieldRowY(fe, 'Id');
+      // Use right edge connection points for self-refs
+      const srcPt = allocatePoint(connPointGrids[fe.id], 'right', idealSrcY);
+      const tgtIdealY = fieldRowY(fe, 'Id');
+      const tgtPt = allocatePoint(connPointGrids[fe.id], 'right', tgtIdealY);
 
+      const x1 = srcPt.x, y1 = srcPt.y;
+      const x2 = tgtPt.x, y2 = tgtPt.y;
       const cpX = x1 + loopW;
       pathD = `M${x1},${y1} C${cpX},${y1} ${cpX},${y2} ${x2},${y2}`;
 
@@ -867,15 +877,20 @@ function render(){
     // === CASE 1: Same column (vertical relationship) ===
     if(horizontalOverlap){
       const targetAbove = fe.y > te.y;
-      // Exit from the side that has more space (prefer right for non-leftmost entities)
       const goRight = fe.x > 200;
-      const exitX = goRight ? fe.x + fe.w : fe.x;
       const exitSide = goRight ? 'right' : 'left';
-      const y1 = getAdjustedEndpoint(fe.id, exitSide, ri, rawSrcY);
+
+      // Allocate source exit point on left/right edge
+      const srcPt = allocatePoint(connPointGrids[fe.id], exitSide, idealSrcY);
+      const exitX = srcPt.x;
+      const y1 = srcPt.y;
 
       // Target: enter from top or bottom edge
-      const tgtPkY = fieldRowY(te, 'Id');
-      const y2 = targetAbove ? te.y + te.h : te.y;
+      const entrySide = targetAbove ? 'bottom' : 'top';
+      const idealEntryX = te.x + te.w / 2;
+      const tgtPt = allocatePoint(connPointGrids[te.id], entrySide, idealEntryX);
+      const entryX = tgtPt.x;
+      const y2 = tgtPt.y;
 
       // Allocate a unique vertical channel outside the column
       const idealGutterX = goRight ? fe.x + fe.w + MIN_STUB : fe.x - MIN_STUB;
@@ -883,18 +898,12 @@ function render(){
       const maxRouteY = Math.max(y1, y2) + 20;
       const gutterX = allocateVChannel(idealGutterX, minRouteY, maxRouteY, goRight ? 1 : -1);
 
-      // Target entry X: use adjusted endpoint for top/bottom edge
-      const entrySide = targetAbove ? 'bottom' : 'top';
-      let entryX = getAdjustedEndpoint(te.id, entrySide, ri, te.x + te.w / 2 + arrivalOffset - 8);
-      entryX = Math.max(te.x + 10, Math.min(te.x + te.w - 10, entryX));
-
-      // Allocate a unique horizontal channel for the approach segment
+      // Allocate horizontal channel for approach
       const approachIdealY = targetAbove ? y2 + 30 : y2 - 30;
       const hMinX = Math.min(gutterX, entryX) - 5;
       const hMaxX = Math.max(gutterX, entryX) + 5;
       const approachY = allocateHChannel(approachIdealY, hMinX, hMaxX, targetAbove ? 1 : -1);
 
-      // Path: exit perpendicular -> vertical channel -> horizontal approach -> enter perpendicular
       pathD = waypointsToPath([
         {x: exitX, y: y1},
         {x: gutterX, y: y1},
@@ -903,7 +912,6 @@ function render(){
         {x: entryX, y: y2}
       ]);
 
-      // Register segments as used channels
       const exitHMinX = Math.min(exitX, gutterX), exitHMaxX = Math.max(exitX, gutterX);
       usedHChannels.push({y: y1, minX: exitHMinX, maxX: exitHMaxX});
 
@@ -915,36 +923,30 @@ function render(){
     } else {
       // === CASE 2: Different columns (horizontal relationship) ===
       const exitRight = tcx >= fcx;
-      const x1 = exitRight ? fe.x + fe.w : fe.x;
       const exitSide2 = exitRight ? 'right' : 'left';
-      const y1 = getAdjustedEndpoint(fe.id, exitSide2, ri, rawSrcY);
+      const srcPt = allocatePoint(connPointGrids[fe.id], exitSide2, idealSrcY);
+      const x1 = srcPt.x;
+      const y1 = srcPt.y;
 
       const enterFromRight = fcx > tcx;
-      const x2 = enterFromRight ? te.x + te.w : te.x;
       const enterSide2 = enterFromRight ? 'right' : 'left';
-      const rawY2 = te.y + 15 + arrivalOffset;
-      let y2 = getAdjustedEndpoint(te.id, enterSide2, ri, rawY2);
-      y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
+      const idealTgtY = te.y + te.h * 0.3 + arrivalIdx * ROUTE_SEP;
+      const tgtPt = allocatePoint(connPointGrids[te.id], enterSide2, Math.max(te.y + 8, Math.min(te.y + te.h - 8, idealTgtY)));
+      const x2 = tgtPt.x;
+      const y2 = tgtPt.y;
 
       if(Math.abs(y1 - y2) < 2){
-        // Nearly same Y: straight horizontal line
         pathD = `M${x1},${y1} H${x2}`;
-        // Register this horizontal segment
         const hMin = Math.min(x1, x2), hMax = Math.max(x1, x2);
         usedHChannels.push({y: y1, minX: hMin, maxX: hMax});
       } else {
-        // Route: exit stub -> vertical channel in gap -> entry stub
-        // Find the gap midpoint between the two entities
         const gapLeft = exitRight ? fe.x + fe.w : te.x + te.w;
         const gapRight = exitRight ? te.x : fe.x;
         const gapMidX = (gapLeft + gapRight) / 2;
-
-        // Allocate a unique vertical channel in the gap
         const minRouteY = Math.min(y1, y2) - 5;
         const maxRouteY = Math.max(y1, y2) + 5;
         const channelX = allocateVChannel(gapMidX, minRouteY, maxRouteY, 1);
 
-        // Build path with perpendicular stubs
         pathD = waypointsToPath([
           {x: x1, y: y1},
           {x: channelX, y: y1},
@@ -952,7 +954,6 @@ function render(){
           {x: x2, y: y2}
         ]);
 
-        // Register horizontal segments as used
         const h1MinX = Math.min(x1, channelX), h1MaxX = Math.max(x1, channelX);
         usedHChannels.push({y: y1, minX: h1MinX, maxX: h1MaxX});
         const h2MinX = Math.min(channelX, x2), h2MaxX = Math.max(channelX, x2);
@@ -970,7 +971,7 @@ function render(){
       fromLabelPos, toLabelPos, isSelfRef:false});
   });
 
-  // ---- Step 5 & 6: Validate no segment intersects any entity box and no overlaps ----
+  // ---- Validate no segment intersects any entity box ----
   relPaths.forEach((rp, idx) => {
     if(rp.isSelfRef) return;
     const segs = pathToSegments(rp.pathD);
@@ -985,6 +986,7 @@ function render(){
       }
     });
   });
+
   // Check pairwise segment overlaps
   const allFinalSegs = relPaths.filter(rp => !rp.isSelfRef).map(rp => pathToSegments(rp.pathD));
   for(let i = 0; i < allFinalSegs.length; i++){
@@ -1033,7 +1035,6 @@ function render(){
     const mid='arr'+rp.color.replace('#','');
     html+=`<path class="rel-path ${rp.hi?'highlight':''}" d="${finalPath}" stroke="${rp.color}" stroke-width="${rp.sw}" opacity="${rp.op}" marker-end="url(#${mid})"/>`;
 
-    // UML multiplicity and role labels
     if(rp.fromLabelPos && rp.fromMult){
       html+=`<text class="rel-label" x="${rp.fromLabelPos.x}" y="${rp.fromLabelPos.y}" opacity="${rp.op}" style="font-size:8px;fill:#c9d1d9">${rp.fromRole||''} ${rp.fromMult}</text>`;
     }
