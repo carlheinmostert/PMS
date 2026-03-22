@@ -21,14 +21,25 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
+    public async Task<IActionResult> List([FromQuery] string? search, CancellationToken ct)
     {
         var depts = await _deptRepo.FindAsync(
             d => true, ct,
             d => d.Head!,
             d => d.Employees);
 
-        return Ok(depts.Select(d => new DepartmentDto(
+        IEnumerable<Department> filtered = depts;
+
+        var term = search?.Trim();
+        if (!string.IsNullOrEmpty(term) && term.Length >= 2)
+        {
+            var lower = term.ToLower();
+            filtered = filtered
+                .Where(d => d.Name.ToLower().Contains(lower))
+                .Take(20);
+        }
+
+        return Ok(filtered.Select(d => new DepartmentDto(
             d.Id, d.Name, d.HeadId, d.ParentDepartmentId,
             d.Employees.Count, d.Head?.FullName
         )).ToList());
@@ -40,14 +51,16 @@ public class DepartmentsController : ControllerBase
         var dept = await _deptRepo.GetByIdAsync(id, ct,
             d => d.Head!,
             d => d.Employees,
-            d => d.ParentDepartment!);
+            d => d.ParentDepartment!,
+            d => d.ChildDepartments);
 
         if (dept is null) return NotFound();
 
         return Ok(new DepartmentDetailDto(
             dept.Id, dept.Name, dept.HeadId, dept.ParentDepartmentId,
             dept.Head?.FullName, dept.ParentDepartment?.Name,
-            dept.Employees.Select(e => new EmployeeSummaryDto(e.Id, e.FullName)).ToList()
+            dept.Employees.Select(e => new EmployeeSummaryDto(e.Id, e.FullName)).ToList(),
+            dept.ChildDepartments.Select(c => new DepartmentSummaryDto(c.Id, c.Name)).ToList()
         ));
     }
 

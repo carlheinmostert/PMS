@@ -21,14 +21,25 @@ public class EmployeesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
+    public async Task<IActionResult> List([FromQuery] string? search, CancellationToken ct)
     {
         var employees = await _empRepo.FindAsync(
             e => true, ct,
             e => e.Department!,
             e => e.Manager!);
 
-        var dtos = employees.Select(e => new EmployeeDto(
+        IEnumerable<Employee> filtered = employees;
+
+        var term = search?.Trim();
+        if (!string.IsNullOrEmpty(term) && term.Length >= 2)
+        {
+            var lower = term.ToLower();
+            filtered = filtered
+                .Where(e => e.FullName.ToLower().Contains(lower) || (e.Email?.ToLower().Contains(lower) ?? false))
+                .Take(20);
+        }
+
+        var dtos = filtered.Select(e => new EmployeeDto(
             e.Id, e.FirstName, e.LastName, e.FullName, e.Email,
             e.Title, e.Role, e.DepartmentId, e.ManagerId,
             e.PhoneNumber, e.PreferredChannel, e.HireDate,

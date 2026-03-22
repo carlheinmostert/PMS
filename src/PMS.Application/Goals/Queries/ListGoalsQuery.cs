@@ -10,6 +10,7 @@ public class ListGoalsQuery
     public Guid? EmployeeId { get; init; }
     public GoalStatus? Status { get; init; }
     public GoalType? Type { get; init; }
+    public string? Search { get; init; }
 }
 
 public class ListGoalsQueryHandler
@@ -28,7 +29,18 @@ public class ListGoalsQueryHandler
             (!query.Status.HasValue || g.Status == query.Status) &&
             (!query.Type.HasValue || g.Type == query.Type), ct, g => g.Employee!, g => g.KeyResults);
 
-        return goals.Select(g => new GoalDto(
+        IEnumerable<Goal> filtered = goals;
+
+        var search = query.Search?.Trim();
+        if (!string.IsNullOrEmpty(search) && search.Length >= 2)
+        {
+            var lower = search.ToLower();
+            filtered = filtered
+                .Where(g => g.Title.ToLower().Contains(lower))
+                .Take(20);
+        }
+
+        return filtered.Select(g => new GoalDto(
             g.Id, g.Title, g.Status, g.Type,
             g.CalculatedProgress, g.DueDate,
             g.EmployeeId, g.Employee?.FullName ?? "",
