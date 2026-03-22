@@ -417,7 +417,7 @@ function fieldRowY(e,fieldName){
 }
 function getFks(e){ return e.fields.filter(f=>f.k==='fk'); }
 
-// ---- Line segment utilities for overlap prevention and crossing detection ----
+// ---- Line segment utilities ----
 
 function pathToSegments(d){
   const segs=[];
@@ -494,7 +494,46 @@ function insertJumps(pathD, crossings){
   return result;
 }
 
-// (overlap prevention is now handled inside render() via routedSegments + adjustAndRegister)
+// ---- Obstacle & channel-based routing engine ----
+
+// Check if a horizontal segment (y=segY, from xA to xB) intersects a padded box
+function hSegIntersectsBox(segY, xA, xB, box, pad){
+  const minX = Math.min(xA, xB), maxX = Math.max(xA, xB);
+  return segY >= box.top - pad && segY <= box.bottom + pad &&
+         maxX >= box.left - pad && minX <= box.right + pad;
+}
+// Check if a vertical segment (x=segX, from yA to yB) intersects a padded box
+function vSegIntersectsBox(segX, yA, yB, box, pad){
+  const minY = Math.min(yA, yB), maxY = Math.max(yA, yB);
+  return segX >= box.left - pad && segX <= box.right + pad &&
+         maxY >= box.top - pad && minY <= box.bottom + pad;
+}
+
+// Check if a candidate X for a vertical channel collides with any obstacle box
+function vChannelClear(candidateX, yA, yB, obstacles, pad){
+  for(const ob of obstacles){
+    if(vSegIntersectsBox(candidateX, yA, yB, ob, pad)) return false;
+  }
+  return true;
+}
+// Check if a candidate Y for a horizontal channel collides with any obstacle box
+function hChannelClear(candidateY, xA, xB, obstacles, pad){
+  for(const ob of obstacles){
+    if(hSegIntersectsBox(candidateY, xA, xB, ob, pad)) return false;
+  }
+  return true;
+}
+
+// Build path string from waypoints array [{x,y}, ...]
+function waypointsToPath(pts){
+  if(pts.length < 2) return '';
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for(let i = 1; i < pts.length; i++){
+    if(pts[i].y === pts[i-1].y) d += ` H${pts[i].x}`;
+    else d += ` V${pts[i].y}`;
+  }
+  return d;
+}
 
 // ---- Dynamic layout: reposition visible entities into compact module columns ----
 const MODULE_ORDER = ['core','goals','whatsapp','notifications','audit'];
@@ -559,63 +598,72 @@ function render(){
   });
   html+='</defs><g id="main-g">';
 
-  // ---- Gutter channel allocation: prevents any two lines sharing the same channel ----
-  const gutterChannels = {}; // key -> next offset index
-  function allocateChannel(key){
-    if(!gutterChannels[key]) gutterChannels[key]=0;
-    return gutterChannels[key]++;
-  }
+  // ---- Step 1: Build obstacle map of all visible entity bounding boxes ----
+  const OB_PAD = 15; // padding around entity boxes for line routing
+  const CHAN_SEP = 20; // spacing between parallel channels
+  const MIN_STUB = 200; // minimum perpendicular stub before turning
+  const ROUTE_SEP = 18; // minimum clearance between parallel line segments
 
-  // Global segment registry for overlap prevention — tracks EVERY routed segment
-  const routedSegments = [];
-  const ROUTE_SEP = 18; // minimum px between parallel lines
+  const obstacles = vis.map(e => ({
+    id: e.id, left: e.x, top: e.y, right: e.x + e.w, bottom: e.y + e.h
+  }));
 
-  function registerSegments(pathD){
-    const segs = pathToSegments(pathD);
-    segs.forEach(s => routedSegments.push({...s}));
-  }
+  // ---- Step 2 & 4: Channel allocation registries ----
+  // Track all used vertical channel X coords and horizontal channel Y coords
+  // Each entry records the coordinate and the Y/X range it spans
+  const usedVChannels = []; // {x, minY, maxY}
+  const usedHChannels = []; // {y, minX, maxX}
 
-  function getOverlapOffset(seg){
-    let offset = 0;
-    for(const gs of routedSegments){
-      if(seg.dir === 'v' && gs.dir === 'v'){
-        if(Math.abs(seg.x1 - gs.x1) < ROUTE_SEP){
-          const sMinY=Math.min(seg.y1,seg.y2), sMaxY=Math.max(seg.y1,seg.y2);
-          const gMinY=Math.min(gs.y1,gs.y2), gMaxY=Math.max(gs.y1,gs.y2);
-          if(sMinY < gMaxY && sMaxY > gMinY) offset += ROUTE_SEP;
-        }
-      } else if(seg.dir === 'h' && gs.dir === 'h'){
-        if(Math.abs(seg.y1 - gs.y1) < ROUTE_SEP){
-          const sMinX=Math.min(seg.x1,seg.x2), sMaxX=Math.max(seg.x1,seg.x2);
-          const gMinX=Math.min(gs.x1,gs.x2), gMaxX=Math.max(gs.x1,gs.x2);
-          if(sMinX < gMaxX && sMaxX > gMinX) offset += ROUTE_SEP;
+  function allocateVChannel(idealX, minY, maxY, direction){
+    // Find a free X near idealX that doesn't overlap with any used vertical channel
+    // and doesn't intersect any obstacle box
+    let candidate = idealX;
+    const step = direction || 1; // +1 = try rightward first, -1 = try leftward
+    for(let attempt = 0; attempt < 60; attempt++){
+      const testX = candidate + (attempt === 0 ? 0 : (Math.ceil(attempt/2) * CHAN_SEP * (attempt % 2 === 1 ? step : -step)));
+      let free = true;
+      // Check against used vertical channels
+      for(const uc of usedVChannels){
+        if(Math.abs(testX - uc.x) < CHAN_SEP){
+          // Check Y overlap
+          if(minY < uc.maxY && maxY > uc.minY){ free = false; break; }
         }
       }
+      if(!free) continue;
+      // Check against obstacle boxes
+      if(!vChannelClear(testX, minY, maxY, obstacles, OB_PAD)) continue;
+      // Found a free channel
+      usedVChannels.push({x: testX, minY, maxY});
+      return testX;
     }
-    return offset;
+    // Fallback: just use ideal (shouldn't happen with 600px gaps)
+    usedVChannels.push({x: idealX, minY, maxY});
+    return idealX;
   }
 
-  function adjustAndRegister(pathD){
-    const segs = pathToSegments(pathD);
-    const adjusted = [];
-    segs.forEach(seg => {
-      const off = getOverlapOffset(seg);
-      if(seg.dir === 'v' && off > 0){ seg.x1 += off; seg.x2 += off; }
-      else if(seg.dir === 'h' && off > 0){ seg.y1 += off; seg.y2 += off; }
-      adjusted.push(seg);
-    });
-    adjusted.forEach(s => routedSegments.push({...s}));
-    if(adjusted.length === 0) return pathD;
-    let d = `M${adjusted[0].x1},${adjusted[0].y1}`;
-    adjusted.forEach(s => {
-      if(s.dir === 'h') d += ` H${s.x2}`;
-      else d += ` V${s.y2}`;
-    });
-    return d;
+  function allocateHChannel(idealY, minX, maxX, direction){
+    let candidate = idealY;
+    const step = direction || 1;
+    for(let attempt = 0; attempt < 60; attempt++){
+      const testY = candidate + (attempt === 0 ? 0 : (Math.ceil(attempt/2) * CHAN_SEP * (attempt % 2 === 1 ? step : -step)));
+      let free = true;
+      for(const uc of usedHChannels){
+        if(Math.abs(testY - uc.y) < CHAN_SEP){
+          if(minX < uc.maxX && maxX > uc.minX){ free = false; break; }
+        }
+      }
+      if(!free) continue;
+      if(!hChannelClear(testY, minX, maxX, obstacles, OB_PAD)) continue;
+      usedHChannels.push({y: testY, minX, maxX});
+      return testY;
+    }
+    usedHChannels.push({y: idealY, minX, maxX});
+    return idealY;
   }
 
-  const targetArrivalCount = {};
+  // ---- Step 2: Route lines one at a time ----
   const selfRefCount = {};
+  const targetArrivalCount = {};
 
   // Build all relationships including self-refs
   const allRels = [];
@@ -629,10 +677,6 @@ function render(){
     });
   });
 
-  // Compute the minimum perpendicular stub length: 1/3 of the gap between columns
-  const MIN_STUB = Math.round(LAYOUT_GAP_X / 3); // 200px for 600px gap
-
-  // First pass: compute all raw paths with 90-degree routing
   const relPaths = [];
 
   allRels.forEach(r => {
@@ -661,8 +705,7 @@ function render(){
     const arrivalIdx = targetArrivalCount[r.to]++;
     const arrivalOffset = arrivalIdx * ROUTE_SEP;
 
-    let x1, y1, x2, y2, pathD, labelX, labelY;
-    let fromLabelPos, toLabelPos;
+    let pathD, fromLabelPos, toLabelPos, labelX, labelY;
 
     // === CASE 0: Self-reference (curved bezier loop) ===
     if(r._type === 'self'){
@@ -670,19 +713,16 @@ function render(){
       const si = selfRefCount[fe.id]++;
       const loopW = 70 + si * 30;
 
-      x1 = fe.x + fe.w;  // FK exit point (right side)
-      y1 = srcY;
-      x2 = fe.x + fe.w;  // PK entry point (right side)
-      // Target the PK (Id) row at top of entity
-      y2 = fieldRowY(fe, 'Id');
+      const x1 = fe.x + fe.w;
+      const y1 = srcY;
+      const x2 = fe.x + fe.w;
+      const y2 = fieldRowY(fe, 'Id');
 
-      // Cubic bezier: exit right, curve outward, loop back to PK row
-      const cpX = x1 + loopW; // control point X (how far right the loop extends)
+      const cpX = x1 + loopW;
       pathD = `M${x1},${y1} C${cpX},${y1} ${cpX},${y2} ${x2},${y2}`;
 
-      // Labels positioned outside the entity along the curve
-      fromLabelPos = {x: x1 + 10, y: y1 + 14};  // child role near FK exit
-      toLabelPos = {x: x2 + 10, y: y2 - 6};      // parent role near PK entry
+      fromLabelPos = {x: x1 + 10, y: y1 + 14};
+      toLabelPos = {x: x2 + 10, y: y2 - 6};
       labelX = cpX + 3;
       labelY = (y1 + y2) / 2;
       relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
@@ -696,72 +736,95 @@ function render(){
     // === CASE 1: Same column (vertical relationship) ===
     if(horizontalOverlap){
       const targetAbove = fe.y > te.y;
-      const ci = allocateChannel('sc_' + Math.min(fe.x, te.x));
+      // Exit from the side that has more space (prefer right for non-leftmost entities)
+      const goRight = fe.x > 200;
+      const exitX = goRight ? fe.x + fe.w : fe.x;
+      const y1 = srcY;
 
-      // Exit left or right side, route with perpendicular stubs
-      const goLeft = fe.x < 400;
-      const exitX = goLeft ? fe.x : fe.x + fe.w;
-      const stub = MIN_STUB + ci * ROUTE_SEP;
-      const gutterX = goLeft ? exitX - stub : exitX + stub;
+      // Target: enter from top or bottom edge
+      const tgtPkY = fieldRowY(te, 'Id');
+      const y2 = targetAbove ? te.y + te.h : te.y;
 
-      x1 = exitX;
-      y1 = srcY;
-      x2 = te.x + te.w / 2 + arrivalOffset - 8;
-      x2 = Math.max(te.x + 10, Math.min(te.x + te.w - 10, x2));
-      y2 = targetAbove ? te.y + te.h : te.y;
+      // Allocate a unique vertical channel outside the column
+      const idealGutterX = goRight ? fe.x + fe.w + MIN_STUB : fe.x - MIN_STUB;
+      const minRouteY = Math.min(y1, y2) - 20;
+      const maxRouteY = Math.max(y1, y2) + 20;
+      const gutterX = allocateVChannel(idealGutterX, minRouteY, maxRouteY, goRight ? 1 : -1);
 
-      // Perpendicular approach to target: come in vertically, then enter horizontally via stub
-      const approachY = targetAbove ? y2 + stub : y2 - stub;
-      pathD = `M${x1},${y1} H${gutterX} V${approachY} H${x2} V${y2}`;
+      // Target entry X: slightly offset for each arrival to avoid overlaps
+      let entryX = te.x + te.w / 2 + arrivalOffset - 8;
+      entryX = Math.max(te.x + 10, Math.min(te.x + te.w - 10, entryX));
 
-      pathD = adjustAndRegister(pathD);
-      // Place labels along the perpendicular stub, 35px from entity edge, outside the box
-      fromLabelPos = {x: x1 + (goLeft ? -35 : 35), y: y1 - 6};
-      toLabelPos = {x: x2, y: y2 + (targetAbove ? 35 : -35)};
-      labelX = gutterX + (goLeft ? -5 : 5);
+      // Allocate a unique horizontal channel for the approach segment
+      const approachIdealY = targetAbove ? y2 + 30 : y2 - 30;
+      const hMinX = Math.min(gutterX, entryX) - 5;
+      const hMaxX = Math.max(gutterX, entryX) + 5;
+      const approachY = allocateHChannel(approachIdealY, hMinX, hMaxX, targetAbove ? 1 : -1);
+
+      // Path: exit perpendicular -> vertical channel -> horizontal approach -> enter perpendicular
+      pathD = waypointsToPath([
+        {x: exitX, y: y1},
+        {x: gutterX, y: y1},
+        {x: gutterX, y: approachY},
+        {x: entryX, y: approachY},
+        {x: entryX, y: y2}
+      ]);
+
+      // Register segments as used channels
+      const exitHMinX = Math.min(exitX, gutterX), exitHMaxX = Math.max(exitX, gutterX);
+      usedHChannels.push({y: y1, minX: exitHMinX, maxX: exitHMaxX});
+
+      fromLabelPos = {x: exitX + (goRight ? 35 : -55), y: y1 - 6};
+      toLabelPos = {x: entryX + 5, y: y2 + (targetAbove ? 18 : -10)};
+      labelX = gutterX + (goRight ? 5 : -5);
       labelY = (y1 + approachY) / 2;
 
     } else {
       // === CASE 2: Different columns (horizontal relationship) ===
       const exitRight = tcx >= fcx;
-      x1 = exitRight ? fe.x + fe.w : fe.x;
-      y1 = srcY;
+      const x1 = exitRight ? fe.x + fe.w : fe.x;
+      const y1 = srcY;
 
       const enterFromRight = fcx > tcx;
-      x2 = enterFromRight ? te.x + te.w : te.x;
-      y2 = te.y + 15 + arrivalOffset;
+      const x2 = enterFromRight ? te.x + te.w : te.x;
+      let y2 = te.y + 15 + arrivalOffset;
       y2 = Math.max(te.y + 8, Math.min(te.y + te.h - 8, y2));
 
-      // Compute gap between the two entities (edge to edge)
-      const gapLeft = exitRight ? fe.x + fe.w : te.x + te.w;
-      const gapRight = exitRight ? te.x : fe.x;
-      const gapSize = Math.abs(gapRight - gapLeft);
-      const minStub = Math.max(MIN_STUB, Math.round(gapSize / 3));
-
       if(Math.abs(y1 - y2) < 2){
-        // Nearly same Y: straight horizontal line with perpendicular exit/entry (already perpendicular)
+        // Nearly same Y: straight horizontal line
         pathD = `M${x1},${y1} H${x2}`;
+        // Register this horizontal segment
+        const hMin = Math.min(x1, x2), hMax = Math.max(x1, x2);
+        usedHChannels.push({y: y1, minX: hMin, maxX: hMax});
       } else {
-        // Route: exit horizontal stub -> vertical jog -> entry horizontal stub
-        // The vertical segment sits in the middle of the gap
-        const ci = allocateChannel('dc_' + Math.round(Math.min(x1, x2)) + '_' + Math.round(Math.max(x1, x2)));
-        const midX = (x1 + x2) / 2 + ci * ROUTE_SEP;
+        // Route: exit stub -> vertical channel in gap -> entry stub
+        // Find the gap midpoint between the two entities
+        const gapLeft = exitRight ? fe.x + fe.w : te.x + te.w;
+        const gapRight = exitRight ? te.x : fe.x;
+        const gapMidX = (gapLeft + gapRight) / 2;
 
-        // Ensure the perpendicular exit stub is at least minStub
-        let stubX;
-        if(exitRight){
-          stubX = Math.max(x1 + minStub, Math.min(midX, x2 - minStub));
-        } else {
-          stubX = Math.min(x1 - minStub, Math.max(midX, x2 + minStub));
-        }
+        // Allocate a unique vertical channel in the gap
+        const minRouteY = Math.min(y1, y2) - 5;
+        const maxRouteY = Math.max(y1, y2) + 5;
+        const channelX = allocateVChannel(gapMidX, minRouteY, maxRouteY, 1);
 
-        pathD = `M${x1},${y1} H${stubX} V${y2} H${x2}`;
+        // Build path with perpendicular stubs
+        pathD = waypointsToPath([
+          {x: x1, y: y1},
+          {x: channelX, y: y1},
+          {x: channelX, y: y2},
+          {x: x2, y: y2}
+        ]);
+
+        // Register horizontal segments as used
+        const h1MinX = Math.min(x1, channelX), h1MaxX = Math.max(x1, channelX);
+        usedHChannels.push({y: y1, minX: h1MinX, maxX: h1MaxX});
+        const h2MinX = Math.min(channelX, x2), h2MaxX = Math.max(channelX, x2);
+        usedHChannels.push({y: y2, minX: h2MinX, maxX: h2MaxX});
       }
 
-      pathD = adjustAndRegister(pathD);
-      // Place labels 35px along the horizontal stub from entity edge, clear of entity boxes
-      fromLabelPos = {x: x1 + (exitRight ? 35 : -35), y: y1 - 6};
-      toLabelPos = {x: x2 + (enterFromRight ? 35 : -35), y: y2 - 6};
+      fromLabelPos = {x: x1 + (exitRight ? 35 : -55), y: y1 - 6};
+      toLabelPos = {x: x2 + (enterFromRight ? 35 : -55), y: y2 - 6};
       labelX = (x1 + x2) / 2;
       labelY = (y1 + y2) / 2;
     }
@@ -771,7 +834,43 @@ function render(){
       fromLabelPos, toLabelPos, isSelfRef:false});
   });
 
-  // Second pass: detect crossings and insert jump arcs
+  // ---- Step 5 & 6: Validate no segment intersects any entity box and no overlaps ----
+  relPaths.forEach((rp, idx) => {
+    if(rp.isSelfRef) return;
+    const segs = pathToSegments(rp.pathD);
+    segs.forEach(seg => {
+      for(const ob of obstacles){
+        if(seg.dir === 'h' && hSegIntersectsBox(seg.y1, seg.x1, seg.x2, ob, 2)){
+          console.warn(`[ERD] Line ${idx} horizontal segment y=${seg.y1} crosses entity ${ob.id}`);
+        }
+        if(seg.dir === 'v' && vSegIntersectsBox(seg.x1, seg.y1, seg.y2, ob, 2)){
+          console.warn(`[ERD] Line ${idx} vertical segment x=${seg.x1} crosses entity ${ob.id}`);
+        }
+      }
+    });
+  });
+  // Check pairwise segment overlaps
+  const allFinalSegs = relPaths.filter(rp => !rp.isSelfRef).map(rp => pathToSegments(rp.pathD));
+  for(let i = 0; i < allFinalSegs.length; i++){
+    for(let j = i + 1; j < allFinalSegs.length; j++){
+      for(const s1 of allFinalSegs[i]){
+        for(const s2 of allFinalSegs[j]){
+          if(s1.dir === 'v' && s2.dir === 'v' && Math.abs(s1.x1 - s2.x1) < 5){
+            const o1 = Math.min(s1.y1,s1.y2), o2 = Math.max(s1.y1,s1.y2);
+            const p1 = Math.min(s2.y1,s2.y2), p2 = Math.max(s2.y1,s2.y2);
+            if(o1 < p2 && o2 > p1) console.warn(`[ERD] Overlap: lines ${i} & ${j} share vertical channel x~${s1.x1}`);
+          }
+          if(s1.dir === 'h' && s2.dir === 'h' && Math.abs(s1.y1 - s2.y1) < 5){
+            const o1 = Math.min(s1.x1,s1.x2), o2 = Math.max(s1.x1,s1.x2);
+            const p1 = Math.min(s2.x1,s2.x2), p2 = Math.max(s2.x1,s2.x2);
+            if(o1 < p2 && o2 > p1) console.warn(`[ERD] Overlap: lines ${i} & ${j} share horizontal channel y~${s1.y1}`);
+          }
+        }
+      }
+    }
+  }
+
+  // Detect crossings and insert jump arcs
   const allPathSegs = relPaths.map((rp,i)=>({idx:i, segs:pathToSegments(rp.pathD)}));
   const crossingsPerPath = relPaths.map(()=>[]);
   for(let i=0; i<allPathSegs.length; i++){
