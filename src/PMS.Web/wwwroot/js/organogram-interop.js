@@ -119,20 +119,17 @@ window.pmsOrganogram = {
                     var headBadge = n.isDepartmentHead ? ' *' : '';
                     var reports = n.directReportsCount > 0 ? '<div style="color:#3b82f6;font-size:11px;margin-top:2px">' + n.directReportsCount + ' reports</div>' : '';
 
-                    // Action buttons inside the card (no position:absolute — Safari breaks with it in foreignObject)
-                    var actions = '<div style="display:flex;gap:3px;float:right;margin:-2px -4px 0 0">'
-                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + n.id + '\')" '
-                        + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);font-size:12px" '
-                        + 'title="Drill down">&#8853;</div>'
-                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + n.id + '\')" '
-                        + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);font-size:14px" '
-                        + 'title="Expand">+</div>'
-                        + '</div>';
+                    // SVG icons for card content (not action buttons — those are added as SVG elements outside foreignObject)
+                    var deptIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#8b949e" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
+                        + '<path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg>';
+                    var crownIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" style="flex-shrink:0">'
+                        + '<path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2v2h14v-2H5z"/></svg>';
+                    var peopleIcon = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" style="flex-shrink:0">'
+                        + '<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>';
 
                     if (n.nodeType === 'department') {
                         return '<div data-node-id="' + n.id + '" class="org-node" style="background:#000;border:2px solid #7a7a7a;border-radius:10px;padding:12px 16px;width:100%;height:100%;color:white;font-family:system-ui;overflow:hidden;cursor:pointer">'
-                            + actions
-                            + '<div style="font-size:14px;font-weight:700;color:#f0f3f6">' + n.name + '</div>'
+                            + '<div style="font-size:14px;font-weight:700;color:#f0f3f6;display:flex;align-items:center">' + deptIcon + n.name + '</div>'
                             + '<div style="font-size:12px;color:#fff;margin-top:4px">Head: ' + (n.title || 'Unassigned') + '</div>'
                             + '<div style="display:flex;gap:16px;margin-top:8px">'
                             + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (n.employeeCount || 0) + '</span> people</div>'
@@ -140,13 +137,14 @@ window.pmsOrganogram = {
                             + '</div></div>';
                     }
 
+                    var headerIcon = n.isDepartmentHead ? crownIcon : peopleIcon;
+
                     return '<div data-node-id="' + n.id + '" class="org-node" style="background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui;overflow:hidden;cursor:pointer">'
                         + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
                         + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
-                        + '<div style="color:#fff;font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + n.name + headBadge + '</div>'
-                        + '<div style="display:flex;gap:3px;flex-shrink:0">'
-                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + n.id + '\')" style="width:18px;height:18px;border-radius:3px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.7);font-size:11px" title="Drill down">&#8853;</div>'
-                        + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + n.id + '\')" style="width:18px;height:18px;border-radius:3px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.7);font-size:13px" title="Expand">+</div>'
+                        + '<div style="color:#fff;font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
+                        + n.name + headBadge
+                        + '<span style="display:inline-flex;align-items:center">' + headerIcon + '</span>'
                         + '</div>'
                         + '</div>'
                         + '<div style="padding:6px 12px">'
@@ -192,14 +190,15 @@ window.pmsOrganogram = {
             }
 
             // Watch for container resize (e.g., when detail panel opens/closes)
-            // Only re-render to adjust SVG size — don't re-fit (preserves user zoom/pan)
             // DO NOT call render() on resize — it breaks Safari's foreignObject positioning
-            // The chart SVG auto-adjusts to container size without re-rendering
             var self = this;
             this._resizeObserver = new ResizeObserver(function () {
                 // Intentionally empty — no render() call
             });
             this._resizeObserver.observe(container);
+
+            // Add floating SVG action icons outside foreignObject (Safari-safe)
+            this._addNodeActionIcons();
 
             console.log('[Organogram] Chart rendered and fit successfully');
         } catch (e) {
@@ -214,6 +213,222 @@ window.pmsOrganogram = {
                     }
                 });
         }
+    },
+
+    _addNodeActionIcons: function () {
+        if (!this._chart) return;
+        var state = this._chart.getChartState();
+        if (!state || !state.svg) return;
+        var svgNode = state.svg.node();
+
+        // Remove any previously added action icons
+        var old = svgNode.querySelectorAll('.org-action-icon');
+        old.forEach(function (el) { el.remove(); });
+
+        var nodeGs = svgNode.querySelectorAll('g.node');
+        var svgNS = 'http://www.w3.org/2000/svg';
+
+        nodeGs.forEach(function (g) {
+            if (!g.__data__ || !g.__data__.data) return;
+            var nodeData = g.__data__.data;
+            var nodeId = String(nodeData.id);
+            var nodeW = g.__data__.width || (nodeData.nodeType === 'department' ? 240 : 200);
+            var nodeH = g.__data__.height || (nodeData.nodeType === 'department' ? 100 : 80);
+
+            // --- Drill-down icon (magnifying glass with +) ---
+            var drillGroup = document.createElementNS(svgNS, 'g');
+            drillGroup.setAttribute('class', 'org-action-icon');
+            drillGroup.setAttribute('transform', 'translate(' + (nodeW + 5) + ', 5)');
+            drillGroup.style.cursor = 'pointer';
+
+            var drillBg = document.createElementNS(svgNS, 'rect');
+            drillBg.setAttribute('width', '22');
+            drillBg.setAttribute('height', '22');
+            drillBg.setAttribute('rx', '4');
+            drillBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
+            drillBg.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+            drillBg.setAttribute('stroke-width', '1');
+            drillGroup.appendChild(drillBg);
+
+            // Magnifying glass + plus icon
+            var drillIcon = document.createElementNS(svgNS, 'g');
+            drillIcon.setAttribute('transform', 'translate(3, 3)');
+            var drillPath1 = document.createElementNS(svgNS, 'circle');
+            drillPath1.setAttribute('cx', '7');
+            drillPath1.setAttribute('cy', '7');
+            drillPath1.setAttribute('r', '5');
+            drillPath1.setAttribute('fill', 'none');
+            drillPath1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPath1.setAttribute('stroke-width', '1.8');
+            drillIcon.appendChild(drillPath1);
+            var drillPath2 = document.createElementNS(svgNS, 'line');
+            drillPath2.setAttribute('x1', '11');
+            drillPath2.setAttribute('y1', '11');
+            drillPath2.setAttribute('x2', '15');
+            drillPath2.setAttribute('y2', '15');
+            drillPath2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPath2.setAttribute('stroke-width', '1.8');
+            drillPath2.setAttribute('stroke-linecap', 'round');
+            drillIcon.appendChild(drillPath2);
+            // Plus inside magnifying glass
+            var drillPlus1 = document.createElementNS(svgNS, 'line');
+            drillPlus1.setAttribute('x1', '7');
+            drillPlus1.setAttribute('y1', '4.5');
+            drillPlus1.setAttribute('x2', '7');
+            drillPlus1.setAttribute('y2', '9.5');
+            drillPlus1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPlus1.setAttribute('stroke-width', '1.5');
+            drillPlus1.setAttribute('stroke-linecap', 'round');
+            drillIcon.appendChild(drillPlus1);
+            var drillPlus2 = document.createElementNS(svgNS, 'line');
+            drillPlus2.setAttribute('x1', '4.5');
+            drillPlus2.setAttribute('y1', '7');
+            drillPlus2.setAttribute('x2', '9.5');
+            drillPlus2.setAttribute('y2', '7');
+            drillPlus2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPlus2.setAttribute('stroke-width', '1.5');
+            drillPlus2.setAttribute('stroke-linecap', 'round');
+            drillIcon.appendChild(drillPlus2);
+            drillGroup.appendChild(drillIcon);
+
+            // Hover effects
+            drillGroup.addEventListener('mouseenter', function () {
+                drillBg.setAttribute('fill', 'rgba(59,130,246,0.5)');
+                drillPath1.setAttribute('stroke', '#fff');
+                drillPath2.setAttribute('stroke', '#fff');
+                drillPlus1.setAttribute('stroke', '#fff');
+                drillPlus2.setAttribute('stroke', '#fff');
+            });
+            drillGroup.addEventListener('mouseleave', function () {
+                drillBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
+                drillPath1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+                drillPath2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+                drillPlus1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+                drillPlus2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            });
+
+            // Tooltip
+            var drillTitle = document.createElementNS(svgNS, 'title');
+            drillTitle.textContent = 'Drill down';
+            drillGroup.appendChild(drillTitle);
+
+            drillGroup.addEventListener('click', function (e) {
+                e.stopPropagation();
+                window.pmsOrganogram.focusNode(nodeId);
+            });
+
+            g.appendChild(drillGroup);
+
+            // --- Expand icon (tree/hierarchy with downward branches) ---
+            var expandGroup = document.createElementNS(svgNS, 'g');
+            expandGroup.setAttribute('class', 'org-action-icon');
+            expandGroup.setAttribute('transform', 'translate(' + (nodeW + 5) + ', 32)');
+            expandGroup.style.cursor = 'pointer';
+
+            var expandBg = document.createElementNS(svgNS, 'rect');
+            expandBg.setAttribute('width', '22');
+            expandBg.setAttribute('height', '22');
+            expandBg.setAttribute('rx', '4');
+            expandBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
+            expandBg.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+            expandBg.setAttribute('stroke-width', '1');
+            expandGroup.appendChild(expandBg);
+
+            // Tree/hierarchy icon: a node at top branching to two below
+            var expandIcon = document.createElementNS(svgNS, 'g');
+            expandIcon.setAttribute('transform', 'translate(3, 3)');
+            // Top node (small rect)
+            var topRect = document.createElementNS(svgNS, 'rect');
+            topRect.setAttribute('x', '5.5');
+            topRect.setAttribute('y', '1');
+            topRect.setAttribute('width', '5');
+            topRect.setAttribute('height', '4');
+            topRect.setAttribute('rx', '1');
+            topRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            expandIcon.appendChild(topRect);
+            // Vertical line from top node
+            var vLine = document.createElementNS(svgNS, 'line');
+            vLine.setAttribute('x1', '8');
+            vLine.setAttribute('y1', '5');
+            vLine.setAttribute('x2', '8');
+            vLine.setAttribute('y2', '9');
+            vLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            vLine.setAttribute('stroke-width', '1.5');
+            expandIcon.appendChild(vLine);
+            // Horizontal line connecting children
+            var hLine = document.createElementNS(svgNS, 'line');
+            hLine.setAttribute('x1', '3');
+            hLine.setAttribute('y1', '9');
+            hLine.setAttribute('x2', '13');
+            hLine.setAttribute('y2', '9');
+            hLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            hLine.setAttribute('stroke-width', '1.5');
+            expandIcon.appendChild(hLine);
+            // Left child vertical
+            var lLine = document.createElementNS(svgNS, 'line');
+            lLine.setAttribute('x1', '3');
+            lLine.setAttribute('y1', '9');
+            lLine.setAttribute('x2', '3');
+            lLine.setAttribute('y2', '11');
+            lLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            lLine.setAttribute('stroke-width', '1.5');
+            expandIcon.appendChild(lLine);
+            // Left child node
+            var leftRect = document.createElementNS(svgNS, 'rect');
+            leftRect.setAttribute('x', '0.5');
+            leftRect.setAttribute('y', '11');
+            leftRect.setAttribute('width', '5');
+            leftRect.setAttribute('height', '4');
+            leftRect.setAttribute('rx', '1');
+            leftRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            expandIcon.appendChild(leftRect);
+            // Right child vertical
+            var rLine = document.createElementNS(svgNS, 'line');
+            rLine.setAttribute('x1', '13');
+            rLine.setAttribute('y1', '9');
+            rLine.setAttribute('x2', '13');
+            rLine.setAttribute('y2', '11');
+            rLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            rLine.setAttribute('stroke-width', '1.5');
+            expandIcon.appendChild(rLine);
+            // Right child node
+            var rightRect = document.createElementNS(svgNS, 'rect');
+            rightRect.setAttribute('x', '10.5');
+            rightRect.setAttribute('y', '11');
+            rightRect.setAttribute('width', '5');
+            rightRect.setAttribute('height', '4');
+            rightRect.setAttribute('rx', '1');
+            rightRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            expandIcon.appendChild(rightRect);
+            expandGroup.appendChild(expandIcon);
+
+            // Collect all expand icon elements for hover
+            var expandFills = [topRect, leftRect, rightRect];
+            var expandStrokes = [vLine, hLine, lLine, rLine];
+
+            expandGroup.addEventListener('mouseenter', function () {
+                expandBg.setAttribute('fill', 'rgba(16,185,129,0.5)');
+                expandFills.forEach(function (el) { el.setAttribute('fill', '#fff'); });
+                expandStrokes.forEach(function (el) { el.setAttribute('stroke', '#fff'); });
+            });
+            expandGroup.addEventListener('mouseleave', function () {
+                expandBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
+                expandFills.forEach(function (el) { el.setAttribute('fill', 'rgba(255,255,255,0.6)'); });
+                expandStrokes.forEach(function (el) { el.setAttribute('stroke', 'rgba(255,255,255,0.6)'); });
+            });
+
+            // Tooltip
+            var expandTitle = document.createElementNS(svgNS, 'title');
+            expandTitle.textContent = 'Expand hierarchy';
+            expandGroup.appendChild(expandTitle);
+
+            expandGroup.addEventListener('click', function (e) {
+                e.stopPropagation();
+                window.pmsOrganogram.expandNode(nodeId);
+            });
+
+            g.appendChild(expandGroup);
+        });
     },
 
     selectNode: function (nodeId) {
@@ -320,24 +535,6 @@ window.pmsOrganogram = {
         var dimStyle = (this._selectedNodeId && !isSelected) ? '' : '';
         var selectedBorder = isSelected ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);' : '';
 
-        // Action icons inside the card, top-right corner
-        var iconBar = '<div style="position:absolute;top:4px;right:4px;display:flex;gap:3px;z-index:10">'
-            + '<div onclick="event.stopPropagation();window.pmsOrganogram.focusNode(\'' + data.id + '\')" '
-            + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);transition:all 0.15s" '
-            + 'onmouseenter="this.style.background=\'rgba(59,130,246,0.5)\';this.style.color=\'#fff\'" '
-            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.15)\';this.style.color=\'rgba(255,255,255,0.6)\'" '
-            + 'title="Drill down">'
-            + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/><path d="M11 8v6M8 11h6"/></svg>'
-            + '</div>'
-            + '<div onclick="event.stopPropagation();window.pmsOrganogram.expandNode(\'' + data.id + '\')" '
-            + 'style="width:20px;height:20px;border-radius:3px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,0.6);transition:all 0.15s" '
-            + 'onmouseenter="this.style.background=\'rgba(16,185,129,0.5)\';this.style.color=\'#fff\'" '
-            + 'onmouseleave="this.style.background=\'rgba(255,255,255,0.15)\';this.style.color=\'rgba(255,255,255,0.6)\'" '
-            + 'title="Expand hierarchy">'
-            + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
-            + '</div>'
-            + '</div>';
-
         // SVG icons — matching Material icons used in nav: AccountTree for depts, People for employees
         var deptIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#8b949e" style="flex-shrink:0;margin-right:6px;vertical-align:middle">'
             + '<path d="M22 11V3h-7v3H9V3H2v8h7V8h2v10h4v3h7v-8h-7v3h-2V8h2v3h7zM7 9H4V5h3v4zm10 6h3v4h-3v-4zm0-10h3v4h-3V5z"/></svg>';
@@ -353,7 +550,6 @@ window.pmsOrganogram = {
                 ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
                 : 'border:2px solid #7a7a7a;';
             return '<div style="position:relative;background:#000000;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
-                + iconBar
                 + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + deptIcon + data.name + '</div>'
                 + '<div style="color:#ffffff;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
@@ -374,7 +570,6 @@ window.pmsOrganogram = {
             : 'border:2px solid #3b82f6;';
 
         return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
-            + iconBar
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
             + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
@@ -402,23 +597,31 @@ window.pmsOrganogram = {
     setCentered: function (nodeId) {
         if (this._chart) {
             var id = String(nodeId);
-            // Try to center without full re-render (which breaks Safari)
             var state = this._chart.getChartState();
             if (state && state.allNodes) {
+                // Find the node
                 var node = state.allNodes.filter(function(n) { return String(n.data.id) === id; })[0];
-                if (node && state.svg) {
-                    // Use d3 zoom to pan to the node position
-                    var x = node.x || 0;
-                    var y = node.y || 0;
-                    var svgWidth = state.svg.node().getBoundingClientRect().width;
-                    var svgHeight = state.svg.node().getBoundingClientRect().height;
-                    var transform = d3.zoomIdentity.translate(svgWidth / 2 - x, svgHeight / 2 - y);
-                    state.svg.transition().duration(300).call(state.zoom.transform, transform);
+                if (node) {
+                    // Get the current zoom transform
+                    var svgNode = state.svg.node();
+                    // Compute target position to center the node
+                    var containerWidth = svgNode.parentElement.clientWidth;
+                    var containerHeight = svgNode.parentElement.clientHeight;
+                    // node x,y are in the chart coordinate space
+                    var targetX = node.x;
+                    var targetY = node.y;
+
+                    // Use d3 zoom to pan (preserves current scale)
+                    var currentTransform = d3.zoomTransform(svgNode);
+                    var scale = currentTransform.k;
+                    var newX = containerWidth / 2 - targetX * scale;
+                    var newY = containerHeight / 2 - targetY * scale;
+                    var newTransform = d3.zoomIdentity.translate(newX, newY).scale(scale);
+
+                    d3.select(svgNode).transition().duration(300).call(state.zoom.transform, newTransform);
                     return;
                 }
             }
-            // Fallback
-            this._chart.setCentered(id).render();
         }
     },
 
@@ -458,7 +661,9 @@ window.pmsOrganogram = {
 
             // Re-render and center
             chart.render();
-            chart.setCentered(id).render();
+            // Re-add action icons after render (render replaces g elements)
+            this._addNodeActionIcons();
+            this.setCentered(id);
         }
     },
 
@@ -466,6 +671,8 @@ window.pmsOrganogram = {
         if (this._chart) {
             var id = String(nodeId);
             this._chart.setExpanded(id, false).render();
+            // Re-add action icons after render
+            this._addNodeActionIcons();
         }
     },
 
@@ -514,6 +721,9 @@ window.pmsOrganogram = {
 
         this._chart.data(filtered).render().fit();
 
+        // Re-add action icons after render (render replaces g elements)
+        this._addNodeActionIcons();
+
         // Notify Blazor
         if (this._dotNetRef) {
             this._dotNetRef.invokeMethodAsync('OnNodeFocusedJs', id, nodeName);
@@ -524,6 +734,8 @@ window.pmsOrganogram = {
         if (!this._chart || !this._originalData) return;
         var fullData = JSON.parse(JSON.stringify(this._originalData));
         this._chart.data(fullData).initialExpandLevel(1).render().fit();
+        // Re-add action icons after render
+        this._addNodeActionIcons();
     },
 
     destroy: function () {
