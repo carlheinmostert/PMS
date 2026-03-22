@@ -9,6 +9,7 @@ window.pmsOrganogram = {
         this._selectedNodeId = null;
         var container = document.getElementById(containerId);
         if (!container || !data || data.length === 0) return;
+        this._container = container;
 
         // Safari workaround: Blazor's IJSRuntime passes data as a special proxy object
         // that d3-org-chart doesn't handle well in Safari. Deep-clone to plain JS objects.
@@ -193,12 +194,23 @@ window.pmsOrganogram = {
             // DO NOT call render() on resize — it breaks Safari's foreignObject positioning
             var self = this;
             this._resizeObserver = new ResizeObserver(function () {
-                // Intentionally empty — no render() call
+                // Update SVG dimensions to match container without calling render()
+                // render() breaks Safari foreignObject positioning
+                if (self._chart && self._container) {
+                    var state = self._chart.getChartState();
+                    if (state && state.svg) {
+                        var w = self._container.clientWidth;
+                        var h = self._container.clientHeight;
+                        state.svg.attr('width', w).attr('height', h);
+                    }
+                }
             });
             this._resizeObserver.observe(container);
 
             // Add floating SVG action icons outside foreignObject (Safari-safe)
-            this._addNodeActionIcons();
+            // Delay to ensure d3 has finished creating g.node elements
+            var self2 = this;
+            setTimeout(function () { self2._addNodeActionIcons(); }, 500);
 
             console.log('[Organogram] Chart rendered and fit successfully');
         } catch (e) {
@@ -221,12 +233,24 @@ window.pmsOrganogram = {
         if (!state || !state.svg) return;
         var svgNode = state.svg.node();
 
-        // Remove any previously added action icons
-        var old = svgNode.querySelectorAll('.org-action-icon');
+        // Remove any previously added action icon overlays
+        var old = svgNode.querySelectorAll('.org-action-icon-overlay');
         old.forEach(function (el) { el.remove(); });
 
         var nodeGs = svgNode.querySelectorAll('g.node');
+        console.log('[Organogram] _addNodeActionIcons: found', nodeGs.length, 'g.node elements');
         var svgNS = 'http://www.w3.org/2000/svg';
+
+        // Create an overlay group at the SVG root level that renders on top of everything
+        // Each icon group mirrors the node's transform so it appears next to the node
+        var overlayG = document.createElementNS(svgNS, 'g');
+        overlayG.setAttribute('class', 'org-action-icon-overlay');
+        // Copy the chart group's transform so icons zoom/pan with the chart
+        var chartG = svgNode.querySelector('.chart');
+        if (chartG) {
+            overlayG.setAttribute('transform', chartG.getAttribute('transform') || '');
+        }
+        svgNode.appendChild(overlayG);
 
         nodeGs.forEach(function (g) {
             if (!g.__data__ || !g.__data__.data) return;
@@ -234,6 +258,14 @@ window.pmsOrganogram = {
             var nodeId = String(nodeData.id);
             var nodeW = g.__data__.width || (nodeData.nodeType === 'department' ? 240 : 200);
             var nodeH = g.__data__.height || (nodeData.nodeType === 'department' ? 100 : 80);
+
+            // Get the node's absolute transform by reading its transform attribute
+            var nodeTransform = g.getAttribute('transform') || '';
+
+            // Create a wrapper group that mirrors the node position
+            var nodeIconWrapper = document.createElementNS(svgNS, 'g');
+            nodeIconWrapper.setAttribute('transform', nodeTransform);
+            overlayG.appendChild(nodeIconWrapper);
 
             // --- Drill-down icon (magnifying glass with +) ---
             var drillGroup = document.createElementNS(svgNS, 'g');
@@ -245,8 +277,8 @@ window.pmsOrganogram = {
             drillBg.setAttribute('width', '22');
             drillBg.setAttribute('height', '22');
             drillBg.setAttribute('rx', '4');
-            drillBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
-            drillBg.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+            drillBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+            drillBg.setAttribute('stroke', 'rgba(0,0,0,0.2)');
             drillBg.setAttribute('stroke-width', '1');
             drillGroup.appendChild(drillBg);
 
@@ -258,7 +290,7 @@ window.pmsOrganogram = {
             drillPath1.setAttribute('cy', '7');
             drillPath1.setAttribute('r', '5');
             drillPath1.setAttribute('fill', 'none');
-            drillPath1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPath1.setAttribute('stroke', '#374151');
             drillPath1.setAttribute('stroke-width', '1.8');
             drillIcon.appendChild(drillPath1);
             var drillPath2 = document.createElementNS(svgNS, 'line');
@@ -266,7 +298,7 @@ window.pmsOrganogram = {
             drillPath2.setAttribute('y1', '11');
             drillPath2.setAttribute('x2', '15');
             drillPath2.setAttribute('y2', '15');
-            drillPath2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPath2.setAttribute('stroke', '#374151');
             drillPath2.setAttribute('stroke-width', '1.8');
             drillPath2.setAttribute('stroke-linecap', 'round');
             drillIcon.appendChild(drillPath2);
@@ -276,7 +308,7 @@ window.pmsOrganogram = {
             drillPlus1.setAttribute('y1', '4.5');
             drillPlus1.setAttribute('x2', '7');
             drillPlus1.setAttribute('y2', '9.5');
-            drillPlus1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPlus1.setAttribute('stroke', '#374151');
             drillPlus1.setAttribute('stroke-width', '1.5');
             drillPlus1.setAttribute('stroke-linecap', 'round');
             drillIcon.appendChild(drillPlus1);
@@ -285,7 +317,7 @@ window.pmsOrganogram = {
             drillPlus2.setAttribute('y1', '7');
             drillPlus2.setAttribute('x2', '9.5');
             drillPlus2.setAttribute('y2', '7');
-            drillPlus2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            drillPlus2.setAttribute('stroke', '#374151');
             drillPlus2.setAttribute('stroke-width', '1.5');
             drillPlus2.setAttribute('stroke-linecap', 'round');
             drillIcon.appendChild(drillPlus2);
@@ -300,11 +332,11 @@ window.pmsOrganogram = {
                 drillPlus2.setAttribute('stroke', '#fff');
             });
             drillGroup.addEventListener('mouseleave', function () {
-                drillBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
-                drillPath1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
-                drillPath2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
-                drillPlus1.setAttribute('stroke', 'rgba(255,255,255,0.6)');
-                drillPlus2.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+                drillBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+                drillPath1.setAttribute('stroke', '#374151');
+                drillPath2.setAttribute('stroke', '#374151');
+                drillPlus1.setAttribute('stroke', '#374151');
+                drillPlus2.setAttribute('stroke', '#374151');
             });
 
             // Tooltip
@@ -317,7 +349,7 @@ window.pmsOrganogram = {
                 window.pmsOrganogram.focusNode(nodeId);
             });
 
-            g.appendChild(drillGroup);
+            nodeIconWrapper.appendChild(drillGroup);
 
             // --- Expand icon (tree/hierarchy with downward branches) ---
             var expandGroup = document.createElementNS(svgNS, 'g');
@@ -329,8 +361,8 @@ window.pmsOrganogram = {
             expandBg.setAttribute('width', '22');
             expandBg.setAttribute('height', '22');
             expandBg.setAttribute('rx', '4');
-            expandBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
-            expandBg.setAttribute('stroke', 'rgba(255,255,255,0.2)');
+            expandBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+            expandBg.setAttribute('stroke', 'rgba(0,0,0,0.2)');
             expandBg.setAttribute('stroke-width', '1');
             expandGroup.appendChild(expandBg);
 
@@ -344,7 +376,7 @@ window.pmsOrganogram = {
             topRect.setAttribute('width', '5');
             topRect.setAttribute('height', '4');
             topRect.setAttribute('rx', '1');
-            topRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            topRect.setAttribute('fill', '#374151');
             expandIcon.appendChild(topRect);
             // Vertical line from top node
             var vLine = document.createElementNS(svgNS, 'line');
@@ -352,7 +384,7 @@ window.pmsOrganogram = {
             vLine.setAttribute('y1', '5');
             vLine.setAttribute('x2', '8');
             vLine.setAttribute('y2', '9');
-            vLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            vLine.setAttribute('stroke', '#374151');
             vLine.setAttribute('stroke-width', '1.5');
             expandIcon.appendChild(vLine);
             // Horizontal line connecting children
@@ -361,7 +393,7 @@ window.pmsOrganogram = {
             hLine.setAttribute('y1', '9');
             hLine.setAttribute('x2', '13');
             hLine.setAttribute('y2', '9');
-            hLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            hLine.setAttribute('stroke', '#374151');
             hLine.setAttribute('stroke-width', '1.5');
             expandIcon.appendChild(hLine);
             // Left child vertical
@@ -370,7 +402,7 @@ window.pmsOrganogram = {
             lLine.setAttribute('y1', '9');
             lLine.setAttribute('x2', '3');
             lLine.setAttribute('y2', '11');
-            lLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            lLine.setAttribute('stroke', '#374151');
             lLine.setAttribute('stroke-width', '1.5');
             expandIcon.appendChild(lLine);
             // Left child node
@@ -380,7 +412,7 @@ window.pmsOrganogram = {
             leftRect.setAttribute('width', '5');
             leftRect.setAttribute('height', '4');
             leftRect.setAttribute('rx', '1');
-            leftRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            leftRect.setAttribute('fill', '#374151');
             expandIcon.appendChild(leftRect);
             // Right child vertical
             var rLine = document.createElementNS(svgNS, 'line');
@@ -388,7 +420,7 @@ window.pmsOrganogram = {
             rLine.setAttribute('y1', '9');
             rLine.setAttribute('x2', '13');
             rLine.setAttribute('y2', '11');
-            rLine.setAttribute('stroke', 'rgba(255,255,255,0.6)');
+            rLine.setAttribute('stroke', '#374151');
             rLine.setAttribute('stroke-width', '1.5');
             expandIcon.appendChild(rLine);
             // Right child node
@@ -398,7 +430,7 @@ window.pmsOrganogram = {
             rightRect.setAttribute('width', '5');
             rightRect.setAttribute('height', '4');
             rightRect.setAttribute('rx', '1');
-            rightRect.setAttribute('fill', 'rgba(255,255,255,0.6)');
+            rightRect.setAttribute('fill', '#374151');
             expandIcon.appendChild(rightRect);
             expandGroup.appendChild(expandIcon);
 
@@ -412,9 +444,9 @@ window.pmsOrganogram = {
                 expandStrokes.forEach(function (el) { el.setAttribute('stroke', '#fff'); });
             });
             expandGroup.addEventListener('mouseleave', function () {
-                expandBg.setAttribute('fill', 'rgba(255,255,255,0.12)');
-                expandFills.forEach(function (el) { el.setAttribute('fill', 'rgba(255,255,255,0.6)'); });
-                expandStrokes.forEach(function (el) { el.setAttribute('stroke', 'rgba(255,255,255,0.6)'); });
+                expandBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+                expandFills.forEach(function (el) { el.setAttribute('fill', '#374151'); });
+                expandStrokes.forEach(function (el) { el.setAttribute('stroke', '#374151'); });
             });
 
             // Tooltip
@@ -427,7 +459,7 @@ window.pmsOrganogram = {
                 window.pmsOrganogram.expandNode(nodeId);
             });
 
-            g.appendChild(expandGroup);
+            nodeIconWrapper.appendChild(expandGroup);
         });
     },
 
@@ -595,6 +627,7 @@ window.pmsOrganogram = {
     },
 
     setCentered: function (nodeId) {
+        console.log('[Organogram] setCentered called with:', nodeId);
         if (this._chart) {
             var id = String(nodeId);
             var state = this._chart.getChartState();
@@ -604,21 +637,51 @@ window.pmsOrganogram = {
                 if (node) {
                     // Get the current zoom transform
                     var svgNode = state.svg.node();
-                    // Compute target position to center the node
-                    var containerWidth = svgNode.parentElement.clientWidth;
-                    var containerHeight = svgNode.parentElement.clientHeight;
-                    // node x,y are in the chart coordinate space
+                    // Use chart-wrapper div (the visible chart area) for dimensions
+                    // This correctly accounts for the detail panel taking space
+                    var chartWrapper = document.getElementById('chart-wrapper') || this._container || svgNode.parentElement;
+                    var containerWidth = chartWrapper.clientWidth;
+                    var containerHeight = chartWrapper.clientHeight;
+                    // node x,y are in the tree layout coordinate space
+                    // The chart has a centerG group with its own transform that offsets the tree
                     var targetX = node.x;
                     var targetY = node.y;
+
+                    // Account for the layout's nodeUpdateTransform offset
+                    var layout = state.layoutBindings[state.layout];
+                    var nodeW = node.width || state.nodeWidth(node) || 200;
+                    var nodeH = node.height || state.nodeHeight(node) || 80;
+
+                    // For 'top' layout: nodeUpdateTransform is translate(x - width/2, y)
+                    // The node visual center is at (x, y + height/2) in chart coordinates
+
+                    // Also account for centerG transform
+                    var centerGTransform = '';
+                    if (state.centerG) {
+                        centerGTransform = state.centerG.attr('transform') || '';
+                    }
+                    var centerOffsetX = 0, centerOffsetY = 0;
+                    var centerMatch = centerGTransform.match(/translate\(([-\d.]+)[,\s]+([-\d.]+)\)/);
+                    if (centerMatch) {
+                        centerOffsetX = parseFloat(centerMatch[1]);
+                        centerOffsetY = parseFloat(centerMatch[2]);
+                    }
+
+                    // Absolute position in SVG space
+                    var absX = targetX + centerOffsetX;
+                    var absY = targetY + nodeH / 2 + centerOffsetY;
+
+                    console.log('[Organogram] centering - wrapper:', containerWidth, 'x', containerHeight,
+                        'node:', targetX, targetY, 'centerG offset:', centerOffsetX, centerOffsetY, 'abs:', absX, absY);
 
                     // Use d3 zoom to pan (preserves current scale)
                     var currentTransform = d3.zoomTransform(svgNode);
                     var scale = currentTransform.k;
-                    var newX = containerWidth / 2 - targetX * scale;
-                    var newY = containerHeight / 2 - targetY * scale;
+                    var newX = containerWidth / 2 - absX * scale;
+                    var newY = containerHeight / 2 - absY * scale;
                     var newTransform = d3.zoomIdentity.translate(newX, newY).scale(scale);
 
-                    d3.select(svgNode).transition().duration(300).call(state.zoom.transform, newTransform);
+                    state.svg.transition().duration(300).call(state.zoomBehavior.transform, newTransform);
                     return;
                 }
             }
