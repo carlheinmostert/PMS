@@ -60,6 +60,8 @@ h2 { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.
 .detail-panel .pk { color:#3fb950; }
 .detail-panel .computed { color:#a371f7; font-style:italic; }
 .detail-panel .deferred { color:#6e7681; font-style:italic; }
+.detail-panel .sage { color:#d97706; }
+.detail-panel .sage-badge { display:inline-block; font-size:8px; background:#d9770633; color:#d97706; border:1px solid #d9770666; border-radius:3px; padding:0 3px; margin-left:4px; font-style:normal; vertical-align:middle; line-height:1.4; }
 .detail-panel .section-label { font-size:10px; color:#6e7681; margin-top:6px; margin-bottom:2px; text-transform:uppercase; letter-spacing:.5px; }
 
 svg text { font-family:-apple-system,system-ui,sans-serif; }
@@ -73,6 +75,7 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
 .entity-field-fk { font-size:10px; fill:#f0883e; font-family:'JetBrains Mono',monospace; pointer-events:none; }
 .entity-field-computed { font-size:10px; fill:#a371f7; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
 .entity-field-deferred { font-size:10px; fill:#6e7681; font-family:'JetBrains Mono',monospace; font-style:italic; pointer-events:none; }
+.entity-field-sage { font-size:10px; fill:#d97706; font-family:'JetBrains Mono',monospace; pointer-events:none; }
 .entity-field-enum { font-size:8px; fill:#67e8f9; font-family:'JetBrains Mono',monospace; pointer-events:none; opacity:.8; }
 .entity-separator { stroke:#30363d; stroke-width:1; pointer-events:none; }
 .rel-path { fill:none; stroke-width:1.5; opacity:.5; }
@@ -127,7 +130,8 @@ svg text { font-family:-apple-system,system-ui,sans-serif; }
       <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>WhatsApp</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>Notifications</div>
       <div class="legend-item"><span class="legend-swatch" style="background:#6b7280"></span>Audit & Sync</div>
-      <div class="legend-item" style="margin-top:6px"><span style="color:#6e7681;font-style:italic;font-size:10px">&lt;&lt;deferred&gt;&gt;</span> <span style="color:#6e7681;font-size:10px">= future phase</span></div>
+      <div class="legend-item" style="margin-top:6px"><span style="color:#d97706;font-size:10px">&lt;&lt;sage&gt;&gt;</span> <span style="color:#8b949e;font-size:10px">= synced from Sage (read-only)</span></div>
+      <div class="legend-item"><span style="color:#6e7681;font-style:italic;font-size:10px">&lt;&lt;deferred&gt;&gt;</span> <span style="color:#6e7681;font-size:10px">= future phase</span></div>
     </div>
   </div>
 
@@ -175,14 +179,20 @@ const DEFERRED_FIELDS = {
   department: new Set(['ParentDepartmentId']),
 };
 
+// ---- Sage-synced fields: read-only in PMS (owned by Sage 300 People) ----
+const SAGE_FIELDS = {
+  employee: new Set(['FirstName','LastName','Email','Title','JobLevel','HireDate','SageEmployeeId','ManagerId','DepartmentId']),
+  department: new Set(['Name','SageDepartmentId','ParentDepartmentId']),
+};
+
 // Entity positions
 const ENTITIES = [
   { id:'employee', label:'Employee', mod:'core', color:'#3b82f6', x:60, y:40, w:250, h:55,
     fields:[
-      {n:'Id',t:'Guid',k:'pk'},{n:'FirstName',t:'string'},{n:'LastName',t:'string'},{n:'Email',t:'string'},
-      {n:'Title',t:'string?'},{n:'JobLevel',t:'string?'},{n:'PhoneNumber',t:'string?'},{n:'HireDate',t:'DateTime?'},
-      {n:'SageEmployeeId',t:'string?'},{n:'ManagerId',t:'Guid?',k:'fk',ref:'Employee'},
-      {n:'DepartmentId',t:'Guid?',k:'fk',ref:'Department'},
+      {n:'Id',t:'Guid',k:'pk'},{n:'FirstName',t:'string',sage:true},{n:'LastName',t:'string',sage:true},{n:'Email',t:'string',sage:true},
+      {n:'Title',t:'string?',sage:true},{n:'JobLevel',t:'string?',sage:true},{n:'PhoneNumber',t:'string?'},{n:'HireDate',t:'DateTime?',sage:true},
+      {n:'SageEmployeeId',t:'string?',sage:true},{n:'ManagerId',t:'Guid?',k:'fk',ref:'Employee',sage:true},
+      {n:'DepartmentId',t:'Guid?',k:'fk',ref:'Department',sage:true},
       {n:'Role',t:'Role [Flags]'},{n:'Status',t:'EmployeeStatus'},{n:'PreferredChannel',t:'PreferredChannel'},
       {n:'WhatsAppPinHash',t:'string?'},{n:'PinFailedAttempts',t:'int'},{n:'PinLockedUntil',t:'DateTime?'},
       {n:'FullName',t:'string',k:'computed'}
@@ -191,8 +201,8 @@ const ENTITIES = [
   },
   { id:'department', label:'Department', mod:'core', color:'#3b82f6', x:60, y:450, w:250, h:55,
     fields:[
-      {n:'Id',t:'Guid',k:'pk'},{n:'Name',t:'string'},{n:'SageDepartmentId',t:'string?'},
-      {n:'ParentDepartmentId',t:'Guid?',k:'fk',ref:'Department'},{n:'HeadId',t:'Guid?',k:'fk',ref:'Employee'}
+      {n:'Id',t:'Guid',k:'pk'},{n:'Name',t:'string',sage:true},{n:'SageDepartmentId',t:'string?',sage:true},
+      {n:'ParentDepartmentId',t:'Guid?',k:'fk',ref:'Department',sage:true},{n:'HeadId',t:'Guid?',k:'fk',ref:'Employee'}
     ],
     subtitle:'Self-ref: Parent / Children'
   },
@@ -528,6 +538,9 @@ function eById(id){return ENTITIES.find(e=>e.id===id);}
 
 function isDeferred(entityId, fieldName){
   return DEFERRED_FIELDS[entityId] && DEFERRED_FIELDS[entityId].has(fieldName);
+}
+function isSage(entityId, fieldName){
+  return SAGE_FIELDS[entityId] && SAGE_FIELDS[entityId].has(fieldName);
 }
 
 function getOrderedFields(e){
@@ -1058,14 +1071,17 @@ function render(){
     ordered.forEach((f,i)=>{
       const fy=sepY+2+visRow*16+12;
       const deferred = isDeferred(e.id, f.n);
+      const sage = isSage(e.id, f.n);
       const enumDef = getEnumForField(f);
       let cls,label;
       if(deferred){
         cls='entity-field-deferred';
         label=`${f.n} : ${f.t}  \u00AB deferred \u00BB`;
       } else if(f.k==='pk'){ cls='entity-field-pk'; label=`${f.n} : ${f.t}`; }
+      else if(f.k==='fk' && sage){ cls='entity-field-sage'; label=`${f.n} : ${f.t}  \u00AB sage \u00BB`; }
       else if(f.k==='fk'){ cls='entity-field-fk'; label=`${f.n} : ${f.t}`; }
       else if(f.k==='computed'){ cls='entity-field-computed'; label=`${f.n} : ${f.t}`; }
+      else if(sage){ cls='entity-field-sage'; label=`${f.n} : ${f.t}  \u00AB sage \u00BB`; }
       else { cls='entity-field'; label=`${f.n} : ${f.t}`; }
       html+=`<text class="${cls}" x="${e.x+8}" y="${fy}">${label}</text>`;
       visRow++;
@@ -1127,8 +1143,9 @@ function showDetail(id){
     html+='<div class="section-label">Properties</div>';
     regular.forEach(f=>{
       const def = isDeferred(e.id, f.n);
-      const cls = def ? 'fname deferred' : 'fname';
-      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : '';
+      const sg = isSage(e.id, f.n);
+      const cls = def ? 'fname deferred' : sg ? 'fname sage' : 'fname';
+      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : sg ? ' <span class="sage-badge">\u{1F512} sage</span>' : '';
       html+=`<div class="field"><span class="${cls}">${f.n}${suffix}</span><span class="ftype">${f.t}</span></div>`;
       const enumDef = getEnumForField(f);
       if(enumDef){
@@ -1141,8 +1158,9 @@ function showDetail(id){
     html+='<div class="section-label">Foreign Keys</div>';
     fks.forEach(f=>{
       const def = isDeferred(e.id, f.n);
-      const cls = def ? 'fname deferred' : 'fname fk';
-      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : '';
+      const sg = isSage(e.id, f.n);
+      const cls = def ? 'fname deferred' : sg ? 'fname sage' : 'fname fk';
+      const suffix = def ? ' <span style="color:#6e7681;font-style:italic">&laquo;deferred&raquo;</span>' : sg ? ' <span class="sage-badge">\u{1F512} sage</span>' : '';
       html+=`<div class="field"><span class="${cls}">${f.n}${suffix}</span><span class="ftype">&rarr; ${f.ref}</span></div>`;
     });
   }
@@ -1177,6 +1195,10 @@ function updatePrompt(){
   const selfRels=SELF_RELS.filter(r=>r.entity===e.id);
   let p=`Entity: ${e.label}\nModule: ${e.mod}\nFields: ${e.fields.length}\n`;
 
+  const sageList = e.fields.filter(f=>isSage(e.id, f.n));
+  if(sageList.length){
+    p+=`Sage-synced (read-only): ${sageList.map(f=>f.n).join(', ')}\n`;
+  }
   const deferredList = e.fields.filter(f=>isDeferred(e.id, f.n));
   if(deferredList.length){
     p+=`Deferred fields: ${deferredList.map(f=>f.n).join(', ')}\n`;
@@ -1185,7 +1207,8 @@ function updatePrompt(){
   p+=`\nForeign Keys:\n`;
   fks.forEach(f=>{
     const def = isDeferred(e.id, f.n) ? ' <<deferred>>' : '';
-    p+=`  ${f.n} -> ${f.ref}${def}\n`;
+    const sg = isSage(e.id, f.n) ? ' <<sage>>' : '';
+    p+=`  ${f.n} -> ${f.ref}${def}${sg}\n`;
   });
   p+=`\nRelationships:\n`;
   rels.forEach(r=>{
