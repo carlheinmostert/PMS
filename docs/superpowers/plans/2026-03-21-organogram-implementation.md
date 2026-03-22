@@ -1162,6 +1162,42 @@ Connected the Employee Directory to the Organogram via "View in Organogram" quic
 
 ---
 
+## Task 18: Safari Compatibility Fixes
+
+**Status:** Done
+
+Fixed critical Safari compatibility issues with d3-org-chart's foreignObject elements. Safari's WebKit engine breaks when ANY DOM changes are made to foreignObject elements after initial render. Key changes:
+
+- Established the foreignObject rule: NEVER modify foreignObject DOM after initial render
+- Selection highlight changed from border overlay to SVG rect glow BEHIND the card (insertBefore first child)
+- Selection/clear uses `_updateSelectionClass()` which only modifies SVG elements, never foreignObject
+- `setActiveNodeCentered(false)` prevents d3-org-chart internal re-render on click
+- `duration(0)` wrapper on render for Safari
+- ResizeObserver only updates SVG width/height, never calls render()
+- Node templates simplified: no position:absolute, no overflow:visible, no inline SVGs (all break Safari foreignObject)
+- Centering uses d3 zoom transform with centerG offset calculation, not setCentered().render()
+
+---
+
+## Task 19: SVG Hover Action Icons
+
+**Status:** Done
+
+Replaced always-visible floating action icons with three SVG hover action icons above each card:
+
+- Hidden d3-org-chart's built-in expand/collapse button (nodeButtonWidth/Height = 0) due to spatial overlap issues
+- Three SVG icons appear on hover (hidden by default):
+  1. Magnifier -- drill-down/focus into subtree
+  2. Tree -- expand full hierarchy recursively + auto-fit
+  3. Chevron -- toggle next level (expand/collapse one level)
+- Double-click on card triggers toggle next level (same as chevron)
+- Icons are pure SVG elements appended to node g elements (not inside foreignObject)
+- Invisible hit area rect above cards extends hover zone to icons
+- Dark icon colours (#374151) for white chart background
+- Text glyphs for dept head badge instead of inline SVGs
+
+---
+
 ## Summary
 
 | Task | Description | Status |
@@ -1183,4 +1219,6 @@ Connected the Employee Directory to the Organogram via "View in Organogram" quic
 | 15 | Colour palette customisation | Done |
 | 16 | Employee Directory grid enhancements (filters, sorting, pagination, avatars, actions, export) | Done |
 | 17 | Excel-style column filters + organogram highlight navigation | Done |
-| **Total** | **17 tasks** | **All complete** |
+| 18 | Safari compatibility fixes (foreignObject rule, SVG overlays, zoom-based centering) | Done |
+| 19 | SVG hover action icons (three icons, hidden built-in button, double-click) | Done |
+| **Total** | **19 tasks** | **All complete** |

@@ -6,6 +6,7 @@
 |---------|------|---------|
 | 1.0 | 2026-03-21 | Initial spec: combined view, semantic zoom, d3-org-chart integration, access control, context menu, search, drag-and-drop management |
 | 2.0 | 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
+| 2.1 | 2026-03-22 | Safari compatibility and UI refinements: foreignObject DOM mutation rule (never modify after initial render); SVG rect glow for selection instead of border overlay; three SVG hover action icons (magnifier, tree, chevron) replacing always-visible icons; hidden built-in expand/collapse button; double-click to toggle next level; d3 zoom transform for centering; ResizeObserver only updates SVG dimensions; node templates simplified (no position:absolute, no inline SVGs, text glyphs for badges) |
 
 ## Table of Contents
 
@@ -53,6 +54,8 @@
   - [Library Loading](#library-loading)
   - [JS Interop Layer](#js-interop-layer)
   - [Blazor Wrapper Component](#blazor-wrapper-component)
+  - [Safari Compatibility Rules](#safari-compatibility-rules)
+  - [Selection and Centering](#selection-and-centering)
 - [Audit & Security](#audit--security)
 - [States and Error Handling](#states-and-error-handling)
 - [Design Decisions](#design-decisions)
@@ -193,16 +196,19 @@ Compact card for department nodes in the unified tree.
 |                              |
 |  24 people    3 sub-depts    |  <- Headcount + child department count
 +------------------------------+
-        [magnifier] [expand]      <- Floating action icons (outside card)
+  [magnifier] [tree] [chevron]    <- SVG hover icons (above card, hidden by default)
 ```
 
 - Background: black (#000000)
 - Border: gray (#7a7a7a)
 - Subtitle text: white
-- Icon: MudBlazor AccountTree icon
-- Floating action icons positioned outside the card bottom-right:
+- Icon: text glyph for AccountTree (no inline SVGs -- Safari foreignObject constraint)
+- Dept head badge uses text glyph, not inline SVG
+- No position:absolute or overflow:visible in node templates (breaks Safari foreignObject)
+- SVG hover action icons positioned above the card (hidden by default, appear on hover):
   - Magnifier (drill-down/focus): filters tree to this department's subtree
-  - Expand tree: recursively expands all children from this node
+  - Tree (expand hierarchy): recursively expands all children + auto-fits
+  - Chevron (toggle next level): expand/collapse one level of children
 
 ### Employee Card
 Header banner card for employee nodes in the unified tree.
@@ -214,15 +220,16 @@ Header banner card for employee nodes in the unified tree.
 |  Team Lead                   |  <- Title (white body text)
 |  4 direct reports            |  <- Direct reports count (if > 0)
 +------------------------------+
-        [magnifier] [expand]      <- Floating action icons (outside card)
+  [magnifier] [tree] [chevron]    <- SVG hover icons (above card, hidden by default)
 ```
 
 - Background: dark (#1c2333)
 - Header background: blue (#3b82f6)
 - Body text: white
-- Icon: Crown icon for department heads, People icon for regular employees
+- Icon: text glyph for Crown (department heads) or People (regular employees) -- no inline SVGs
 - Direct reports count only shown for employees who have reports
-- Floating action icons identical to department cards
+- No position:absolute or overflow:visible in node templates (breaks Safari foreignObject)
+- SVG hover action icons identical to department cards (magnifier, tree, chevron -- appear on hover)
 
 ## Access Control
 ### Role-Based Visibility
@@ -246,13 +253,18 @@ This scoping is enforced server-side by the API endpoint -- the client only rece
 ### Node Selection and Detail Panel
 Click on any node to select it. Selection behaviour:
 
-- Clicked node receives a highlight border
+- Clicked node receives an amber background glow (SVG rect behind the card, not border overlay on top) -- uses `insertBefore` first child so the glow renders behind the foreignObject
+- Selection and clear use `_updateSelectionClass()` which only modifies SVG elements, never foreignObject (Safari compatibility)
+- `setActiveNodeCentered(false)` prevents d3-org-chart internal re-render on click
 - A collapsible right detail panel opens automatically
 - The detail panel embeds the actual EmployeeDetail or DepartmentDetail form component (using `Embedded=true` parameter) with full in-place editing
 - Panel auto-opens on select, collapses on deselect or close button click
-- A `ResizeObserver` handles chart resizing when the panel opens/closes to keep the layout responsive
+- A `ResizeObserver` only updates SVG width/height attributes -- it never calls render() (Safari compatibility)
+- Panel width is responsive: min(480px, 45vw)
 
 There is no popup context menu -- all navigation and actions are handled through the detail panel and floating action icons.
+
+**Double-click:** Double-clicking a card toggles the next level (expand/collapse one level of children). This is a shortcut equivalent to the chevron hover icon.
 
 ### Focus Drill-Down
 The focus (magnifier) floating icon on each node filters the tree to show only that node's subtree:
@@ -270,12 +282,15 @@ The expand (tree) floating icon recursively expands the hierarchy from the click
 - Useful for exploring a full department subtree without clicking each node individually
 
 ### Floating Action Icons
-Each node card has two floating action icons positioned outside the card (bottom-right):
+Each node card has three SVG hover action icons positioned above the card (hidden by default, appear on mouse hover):
 
 - **Magnifier icon** -- focus/drill-down into this node's subtree
-- **Expand tree icon** -- recursively expand all children from this node
+- **Tree icon** -- recursively expand full hierarchy from this node + auto-fit the view
+- **Chevron icon** -- toggle next level (expand/collapse one level of children)
 
-These icons are always visible and do not require a right-click or context menu.
+Icons are pure SVG elements appended to the node `g` elements (not inside foreignObject). An invisible hit area rect above each card extends the hover zone to the icons. Icons use dark colours (#374151) against the white chart background. The built-in d3-org-chart expand/collapse button is hidden (`nodeButtonWidth(0).nodeButtonHeight(0)`) because it caused spatial overlap issues.
+
+These icons do not require a right-click or context menu.
 
 ### Drag-and-Drop Management (HR Admin)
 HR Admins can:
@@ -424,6 +439,23 @@ File: `Components/PmsOrganogram.razor`
 - Implements `IAsyncDisposable` for JS cleanup
 - Renders `<div id="org-chart-container">` that d3-org-chart takes over
 - Uses `DotNetObjectReference` for JS->Blazor callbacks
+
+### Safari Compatibility Rules
+Safari's WebKit engine breaks when ANY DOM changes are made to `foreignObject` elements after initial render. This is the single most important constraint for the organogram implementation. All interactive features must work around this rule:
+
+1. **NEVER modify foreignObject DOM after initial render.** No adding/removing classes, no changing styles, no inserting child elements. Any mutation causes positioning bugs (cards jump to 0,0, stack on top of each other, or disappear).
+2. **Selection highlight uses SVG rect glow BEHIND the card** (`insertBefore` first child of the node `g` element), not a border overlay or class change on the foreignObject.
+3. **Selection/clear uses `_updateSelectionClass()`** which only modifies SVG elements (the glow rect), never touches foreignObject.
+4. **`setActiveNodeCentered(false)`** prevents d3-org-chart from internally re-rendering on click (which would recreate foreignObject elements).
+5. **`duration(0)` wrapper on render** for Safari to avoid animation-related foreignObject bugs.
+6. **ResizeObserver only updates SVG width/height** attributes -- it never calls `render()`.
+7. **Node templates use simple HTML only** -- no `position:absolute`, no `overflow:visible`, no inline SVGs. All of these break Safari foreignObject rendering.
+8. **Action icons are pure SVG elements** appended to node `g` elements, outside foreignObject.
+
+### Selection and Centering
+- Selection indicator: amber SVG rect with glow filter, rendered behind the card (`pointer-events:none`)
+- Centering uses d3 zoom transform with `centerG` offset calculation, not `setCentered().render()` (which triggers a full re-render)
+- `duration(0)` on initial render to avoid Safari foreignObject animation bugs
 
 ## Audit & Security
 - All management actions (reassign manager, move department) logged via existing audit trail with channel = "Web"

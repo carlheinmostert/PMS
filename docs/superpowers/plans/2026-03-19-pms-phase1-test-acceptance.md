@@ -186,6 +186,14 @@ Run all tests: `dotnet test` from the solution root.
 | O20 | Compact mode enabled for narrower subtrees | Not tested | |
 | O21 | ResizeObserver handles chart resizing when detail panel opens/closes | Not tested | |
 | O22 | Navigate to /organogram?highlight={id} auto-selects, expands ancestors, and centers on the employee | Not tested | |
+| O23 | Three hover action icons appear above card on mouse hover (magnifier, tree, chevron) | Not tested | |
+| O24 | Magnifier icon drills down to subtree with breadcrumb accumulation | Not tested | |
+| O25 | Tree icon recursively expands full hierarchy + auto-fits | Not tested | |
+| O26 | Chevron icon toggles next level (expand/collapse one level) | Not tested | |
+| O27 | Double-click on card toggles next level | Not tested | |
+| O28 | Selection shows amber background glow behind card (not overlay on top) | Not tested | |
+| O29 | Works in Safari -- no foreignObject positioning bugs on click, select, expand | Not tested | |
+| O30 | Works in Chrome -- all features functional | Not tested | |
 
 #### HR Admin Only
 
@@ -326,6 +334,8 @@ _No bugs reported yet. When testing, describe what you tried and what happened â
 | 33 | Organogram -- Colour palette customisation | Done |
 | 34 | Employee Directory -- Grid enhancements (filters, sorting, pagination, avatars, actions, export) | Done |
 | 35 | Employee Directory -- Excel-style column filters + organogram highlight navigation | Done |
+| 36 | Organogram -- Safari compatibility fixes (foreignObject rule, SVG overlays, zoom-based centering) | Done |
+| 37 | Organogram -- SVG hover action icons (three icons, hidden built-in button, double-click) | Done |
 
 **Additional work completed beyond plan:**
 - Employee Directory + Detail pages (full CRUD)
