@@ -125,3 +125,82 @@ code {
 .org-node.org-dimmed {
     filter: brightness(0.6);
 }
+
+/* .pms-form — Entity form container and layout standard */
+.pms-form {
+    max-width: 900px;
+}
+
+.pms-form .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+}
+
+.pms-form .field-full {
+    grid-column: 1 / -1;
+}
+
+.pms-form .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.pms-form .field-value {
+    font-size: 14px;
+    color: inherit;
+}
+
+.pms-form .field-value a {
+    color: #2563eb;
+}
+
+.pms-form .section-divider {
+    border-top: 1px solid #e5e7eb;
+    margin: 20px 0;
+}
+
+.pms-form .section-header {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 12px;
+}
+
+/* MudBlazor overrides scoped to .pms-form */
+.pms-form .mud-input {
+    font-size: 13px;
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+.pms-form .mud-table {
+    display: table;
+}
+
+.pms-form .mud-table td,
+.pms-form .mud-table th {
+    padding: 8px;
+}
+
+.pms-form .mud-input-control {
+    margin-bottom: 0;
+}
+
+/* Sage HR override banner */
+.pms-form .sage-warning {
+    background-color: #fef3c7;
+    border-left: 3px solid #f59e0b;
+    color: #92400e;
+    padding: 12px;
+}
+
+/* Sage synced label */
+.pms-form .sage-label {
+    font-size: 11px;
+    font-style: italic;
+    color: #9ca3af;
+}
