@@ -664,23 +664,26 @@ function render(){
     let x1, y1, x2, y2, pathD, labelX, labelY;
     let fromLabelPos, toLabelPos;
 
-    // === CASE 0: Self-reference ===
+    // === CASE 0: Self-reference (curved bezier loop) ===
     if(r._type === 'self'){
       if(!selfRefCount[fe.id]) selfRefCount[fe.id] = 0;
       const si = selfRefCount[fe.id]++;
-      const loopW = 50 + si * ROUTE_SEP;
+      const loopW = 70 + si * 30;
 
-      x1 = fe.x + fe.w;
+      x1 = fe.x + fe.w;  // FK exit point (right side)
       y1 = srcY;
-      x2 = fe.x + fe.w;
-      y2 = fe.y + 10 + si * ROUTE_SEP;
-      y2 = Math.max(fe.y + 5, Math.min(fe.y + fe.h - 5, y2));
-      const loopX = x1 + loopW;
-      pathD = `M${x1},${y1} H${loopX} V${y2} H${x2}`;
-      pathD = adjustAndRegister(pathD);
-      fromLabelPos = {x: x1 + 4, y: y1 - 4};
-      toLabelPos = {x: x2 + 4, y: y2 - 4};
-      labelX = loopX + 3;
+      x2 = fe.x + fe.w;  // PK entry point (right side)
+      // Target the PK (Id) row at top of entity
+      y2 = fieldRowY(fe, 'Id');
+
+      // Cubic bezier: exit right, curve outward, loop back to PK row
+      const cpX = x1 + loopW; // control point X (how far right the loop extends)
+      pathD = `M${x1},${y1} C${cpX},${y1} ${cpX},${y2} ${x2},${y2}`;
+
+      // Labels positioned outside the entity along the curve
+      fromLabelPos = {x: x1 + 10, y: y1 + 14};  // child role near FK exit
+      toLabelPos = {x: x2 + 10, y: y2 - 6};      // parent role near PK entry
+      labelX = cpX + 3;
       labelY = (y1 + y2) / 2;
       relPaths.push({pathD, color:fe.color, sw, op, hi, labelX, labelY,
         fromMult:r.fromMult, toMult:r.toMult, fromRole:r.fromRole, toRole:r.toRole,
@@ -712,8 +715,9 @@ function render(){
       pathD = `M${x1},${y1} H${gutterX} V${approachY} H${x2} V${y2}`;
 
       pathD = adjustAndRegister(pathD);
-      fromLabelPos = {x: x1 + (goLeft ? -4 : 4), y: y1 - 4};
-      toLabelPos = {x: x2 + 4, y: y2 + (targetAbove ? 12 : -8)};
+      // Place labels along the perpendicular stub, 35px from entity edge, outside the box
+      fromLabelPos = {x: x1 + (goLeft ? -35 : 35), y: y1 - 6};
+      toLabelPos = {x: x2, y: y2 + (targetAbove ? 35 : -35)};
       labelX = gutterX + (goLeft ? -5 : 5);
       labelY = (y1 + approachY) / 2;
 
@@ -755,8 +759,9 @@ function render(){
       }
 
       pathD = adjustAndRegister(pathD);
-      fromLabelPos = {x: x1 + (exitRight ? 4 : -40), y: y1 - 4};
-      toLabelPos = {x: x2 + (enterFromRight ? 4 : -40), y: y2 - 4};
+      // Place labels 35px along the horizontal stub from entity edge, clear of entity boxes
+      fromLabelPos = {x: x1 + (exitRight ? 35 : -35), y: y1 - 6};
+      toLabelPos = {x: x2 + (enterFromRight ? 35 : -35), y: y2 - 6};
       labelX = (x1 + x2) / 2;
       labelY = (y1 + y2) / 2;
     }
