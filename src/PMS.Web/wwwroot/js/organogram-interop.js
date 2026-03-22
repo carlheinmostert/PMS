@@ -101,6 +101,8 @@ window.pmsOrganogram = {
                 .container('#' + containerId)
                 .data(data)
                 .setActiveNodeCentered(false)
+                .nodeButtonWidth(function (d) { return 0; })
+                .nodeButtonHeight(function (d) { return 0; })
                 .initialExpandLevel(1)
                 .nodeWidth(function (d) { return d.data.nodeType === 'department' ? 240 : 200; })
                 .nodeHeight(function (d) { return d.data.nodeType === 'department' ? 100 : 80; })
@@ -207,10 +209,12 @@ window.pmsOrganogram = {
             });
             this._resizeObserver.observe(container);
 
-            // Add floating SVG action icons outside foreignObject (Safari-safe)
+            // Add floating SVG action icons and intercept expand buttons (Safari-safe)
             // Delay to ensure d3 has finished creating g.node elements
             var self2 = this;
-            setTimeout(function () { self2._addNodeActionIcons(); }, 500);
+            setTimeout(function () {
+                self2._addNodeActionIcons();
+            }, 500);
 
             console.log('[Organogram] Chart rendered and fit successfully');
         } catch (e) {
@@ -252,10 +256,10 @@ window.pmsOrganogram = {
             // covers both the card and the icon zone above it.
             var hitArea = document.createElementNS(svgNS, 'rect');
             hitArea.setAttribute('class', 'org-hover-hitarea');
-            hitArea.setAttribute('x', '0');
+            hitArea.setAttribute('x', String(nodeW - 80));
             hitArea.setAttribute('y', '-32');
-            hitArea.setAttribute('width', String(nodeW));
-            hitArea.setAttribute('height', '32');
+            hitArea.setAttribute('width', '80');
+            hitArea.setAttribute('height', '42');
             hitArea.setAttribute('fill', 'transparent');
             hitArea.setAttribute('pointer-events', 'all');
             g.appendChild(hitArea);
@@ -267,7 +271,7 @@ window.pmsOrganogram = {
 
             // --- Drill-down icon (magnifier+) ---
             var drillGroup = document.createElementNS(svgNS, 'g');
-            drillGroup.setAttribute('transform', 'translate(' + (nodeW - 52) + ', -27)');
+            drillGroup.setAttribute('transform', 'translate(' + (nodeW - 76) + ', -27)');
             drillGroup.style.cursor = 'pointer';
 
             var drillBg = document.createElementNS(svgNS, 'rect');
@@ -340,7 +344,7 @@ window.pmsOrganogram = {
 
             // --- Expand icon (tree hierarchy) ---
             var expandGroup = document.createElementNS(svgNS, 'g');
-            expandGroup.setAttribute('transform', 'translate(' + (nodeW - 25) + ', -27)');
+            expandGroup.setAttribute('transform', 'translate(' + (nodeW - 49) + ', -27)');
             expandGroup.style.cursor = 'pointer';
 
             var expandBg = document.createElementNS(svgNS, 'rect');
@@ -435,6 +439,50 @@ window.pmsOrganogram = {
 
             iconContainer.appendChild(expandGroup);
 
+            // --- Toggle next level icon (chevron down / up) ---
+            var toggleGroup = document.createElementNS(svgNS, 'g');
+            toggleGroup.setAttribute('class', 'org-action-icon');
+            toggleGroup.setAttribute('transform', 'translate(' + (nodeW - 22) + ', -27)');
+            toggleGroup.style.cursor = 'pointer';
+
+            var toggleBg = document.createElementNS(svgNS, 'rect');
+            toggleBg.setAttribute('width', '22');
+            toggleBg.setAttribute('height', '22');
+            toggleBg.setAttribute('rx', '4');
+            toggleBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+            toggleBg.setAttribute('stroke', 'rgba(0,0,0,0.2)');
+            toggleBg.setAttribute('stroke-width', '1');
+            toggleGroup.appendChild(toggleBg);
+
+            // Chevron down icon (V shape)
+            var chevron = document.createElementNS(svgNS, 'path');
+            chevron.setAttribute('d', 'M6,8 L11,14 L16,8');
+            chevron.setAttribute('fill', 'none');
+            chevron.setAttribute('stroke', '#374151');
+            chevron.setAttribute('stroke-width', '2');
+            chevron.setAttribute('stroke-linecap', 'round');
+            chevron.setAttribute('stroke-linejoin', 'round');
+            toggleGroup.appendChild(chevron);
+
+            var toggleTitle = document.createElementNS(svgNS, 'title');
+            toggleTitle.textContent = 'Toggle next level (or double-click card)';
+            toggleGroup.appendChild(toggleTitle);
+
+            toggleGroup.addEventListener('mouseenter', function () {
+                toggleBg.setAttribute('fill', 'rgba(99,102,241,0.5)');
+                chevron.setAttribute('stroke', '#fff');
+            });
+            toggleGroup.addEventListener('mouseleave', function () {
+                toggleBg.setAttribute('fill', 'rgba(0,0,0,0.08)');
+                chevron.setAttribute('stroke', '#374151');
+            });
+            toggleGroup.addEventListener('click', function (e) {
+                e.stopPropagation();
+                window.pmsOrganogram.toggleNextLevel(nodeId);
+            });
+
+            iconContainer.appendChild(toggleGroup);
+
             // Append to g: hitArea first (already appended), then iconContainer
             g.appendChild(iconContainer);
 
@@ -446,6 +494,10 @@ window.pmsOrganogram = {
             });
             g.addEventListener('mouseleave', function () {
                 iconContainer.style.display = 'none';
+            });
+            g.addEventListener('dblclick', function (e) {
+                e.stopPropagation();
+                window.pmsOrganogram.toggleNextLevel(nodeId);
             });
         });
     },
@@ -501,6 +553,7 @@ window.pmsOrganogram = {
         this._updateSelectionClass();
     },
 
+
     _updateSelectionClass: function () {
         // Safari cannot handle ANY DOM changes inside foreignObject.
         // Use SVG overlay rects instead — add/remove SVG elements only, never touch foreignObject.
@@ -527,49 +580,23 @@ window.pmsOrganogram = {
                 var w = node.width || 200;
                 var h = node.height || 80;
                 var svgNS = 'http://www.w3.org/2000/svg';
-                var stroke = '#f59e0b';
-                var sw = 3;
-                var r = 8;
-                var gap = 15;
+                var pad = 6;
 
-                // Top edge with rounded corners
-                var top = document.createElementNS(svgNS, 'path');
-                top.setAttribute('class', 'org-highlight-overlay');
-                top.setAttribute('d', 'M0,' + r + ' Q0,0 ' + r + ',0 L' + (w - r) + ',0 Q' + w + ',0 ' + w + ',' + r);
-                top.setAttribute('fill', 'none');
-                top.setAttribute('stroke', stroke);
-                top.setAttribute('stroke-width', sw);
-                top.setAttribute('pointer-events', 'none');
-                g.appendChild(top);
-
-                // Left edge (stops before bottom)
-                var left = document.createElementNS(svgNS, 'line');
-                left.setAttribute('class', 'org-highlight-overlay');
-                left.setAttribute('x1', '0'); left.setAttribute('y1', String(r));
-                left.setAttribute('x2', '0'); left.setAttribute('y2', String(h - gap));
-                left.setAttribute('stroke', stroke); left.setAttribute('stroke-width', sw);
-                left.setAttribute('pointer-events', 'none');
-                g.appendChild(left);
-
-                // Right edge (stops before bottom)
-                var right = document.createElementNS(svgNS, 'line');
-                right.setAttribute('class', 'org-highlight-overlay');
-                right.setAttribute('x1', String(w)); right.setAttribute('y1', String(r));
-                right.setAttribute('x2', String(w)); right.setAttribute('y2', String(h - gap));
-                right.setAttribute('stroke', stroke); right.setAttribute('stroke-width', sw);
-                right.setAttribute('pointer-events', 'none');
-                g.appendChild(right);
-
-                // Glow behind the top edge
-                var glow = document.createElementNS(svgNS, 'path');
+                // Background glow BEHIND the card — inserted as first child of g
+                // so it renders behind the foreignObject, never intercepts clicks
+                var glow = document.createElementNS(svgNS, 'rect');
                 glow.setAttribute('class', 'org-highlight-overlay');
-                glow.setAttribute('d', 'M0,' + r + ' Q0,0 ' + r + ',0 L' + (w - r) + ',0 Q' + w + ',0 ' + w + ',' + r);
-                glow.setAttribute('fill', 'none');
-                glow.setAttribute('stroke', stroke);
-                glow.setAttribute('stroke-width', '8');
-                glow.setAttribute('opacity', '0.2');
+                glow.setAttribute('x', String(-pad));
+                glow.setAttribute('y', String(-pad));
+                glow.setAttribute('width', String(w + pad * 2));
+                glow.setAttribute('height', String(h + pad * 2));
+                glow.setAttribute('rx', '12');
+                glow.setAttribute('fill', 'rgba(245, 158, 11, 0.15)');
+                glow.setAttribute('stroke', 'rgba(245, 158, 11, 0.4)');
+                glow.setAttribute('stroke-width', '2');
                 glow.setAttribute('pointer-events', 'none');
-                g.appendChild(glow);
+                // Insert as FIRST child so it renders BEHIND the foreignObject and card
+                g.insertBefore(glow, g.firstChild);
             }
         });
     },
@@ -741,11 +768,34 @@ window.pmsOrganogram = {
                 expandDescendants(id);
             }
 
-            // Re-render and center
+            // Re-render, fit to show all expanded nodes, then re-add icons
             chart.render();
-            // Re-add action icons after render (render replaces g elements)
+            chart.fit();
+            this._addNodeActionIcons();        }
+    },
+
+    toggleNextLevel: function (nodeId) {
+        if (this._chart) {
+            var id = String(nodeId);
+            var state = this._chart.getChartState();
+            var target = state.allNodes.filter(function (n) { return String(n.data.id) === id; })[0];
+            if (!target) return;
+
+            if (target.children) {
+                // Collapse: hide children
+                target._children = target.children;
+                target.children = null;
+                target.data._expanded = false;
+            } else if (target._children) {
+                // Expand: show children (one level only)
+                target.children = target._children;
+                target._children = null;
+                target.data._expanded = true;
+                target.children.forEach(function (c) { c.data._expanded = true; });
+            }
+
+            this._chart.render();
             this._addNodeActionIcons();
-            this.setCentered(id);
         }
     },
 
@@ -754,8 +804,7 @@ window.pmsOrganogram = {
             var id = String(nodeId);
             this._chart.setExpanded(id, false).render();
             // Re-add action icons after render
-            this._addNodeActionIcons();
-        }
+            this._addNodeActionIcons();        }
     },
 
     focusNode: function (nodeId) {
@@ -805,7 +854,6 @@ window.pmsOrganogram = {
 
         // Re-add action icons after render (render replaces g elements)
         this._addNodeActionIcons();
-
         // Notify Blazor
         if (this._dotNetRef) {
             this._dotNetRef.invokeMethodAsync('OnNodeFocusedJs', id, nodeName);
@@ -817,8 +865,7 @@ window.pmsOrganogram = {
         var fullData = JSON.parse(JSON.stringify(this._originalData));
         this._chart.data(fullData).initialExpandLevel(1).render().fit();
         // Re-add action icons after render
-        this._addNodeActionIcons();
-    },
+        this._addNodeActionIcons();    },
 
     destroy: function () {
         if (this._resizeObserver) {
