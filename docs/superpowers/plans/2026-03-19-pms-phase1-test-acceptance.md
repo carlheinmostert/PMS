@@ -10,14 +10,18 @@
 
 - [Test Matrix](#test-matrix)
   - [Automated Tests (50 tests across 4 projects)](#automated-tests-50-tests-across-4-projects)
-    - [Domain Tests (12 tests)](#domain-tests-12-tests)
-    - [Application Tests (9 tests)](#application-tests-9-tests)
-    - [Infrastructure Tests (6 tests)](#infrastructure-tests-6-tests)
+    - [Domain Tests (21 tests)](#domain-tests-21-tests)
+    - [Application Tests (13 tests)](#application-tests-13-tests)
+    - [Infrastructure Tests (14 tests)](#infrastructure-tests-14-tests)
     - [API Integration Tests (2 tests)](#api-integration-tests-2-tests)
   - [Test Gaps (not yet covered)](#test-gaps-not-yet-covered)
-- [Acceptance Criteria — Web App](#acceptance-criteria-web-app)
+- [Acceptance Criteria -- Web App](#acceptance-criteria-web-app)
   - [Dashboard (`/`)](#dashboard)
   - [Goals (`/goals`, `/goals/new`, `/goals/{id}`, `/goals/{id}/edit`)](#goals-goals-goalsnew-goalsid-goalsidedit)
+  - [Authentication & Authorization (`/login`, app bar)](#authentication--authorization-login-app-bar)
+  - [CRUD Form Components](#crud-form-components)
+  - [GoalList Standard Grid (`/goals`)](#goallist-standard-grid-goals)
+  - [Form Refactors](#form-refactors)
   - [Employee Directory (`/employees`, `/employees/{id}`)](#employee-directory-employees-employeesid)
   - [Departments (`/departments`, `/departments/{id}`)](#departments-departments-departmentsid)
   - [Data Sync (`/admin/sync`)](#data-sync-adminsync)
@@ -28,8 +32,8 @@
   - [Employee Directory Enhancements (`/employees`)](#employee-directory-enhancements-employees)
   - [CRUD Entity Form Standard](#crud-entity-form-standard)
   - [ERD Updates](#erd-updates)
-- [Acceptance Criteria — API](#acceptance-criteria-api)
-- [Acceptance Criteria — WhatsApp](#acceptance-criteria-whatsapp)
+- [Acceptance Criteria -- API](#acceptance-criteria-api)
+- [Acceptance Criteria -- WhatsApp](#acceptance-criteria-whatsapp)
   - [WhatsApp Session Management](#whatsapp-session-management)
   - [Notifications](#notifications)
 - [Bugs & Issues](#bugs-issues)
@@ -45,7 +49,7 @@
 
 Run all tests: `dotnet test` from the solution root.
 
-#### Domain Tests (12 tests)
+#### Domain Tests (21 tests)
 [^ toc](#table-of-contents)
 
 | Test | What it verifies | Status |
@@ -62,8 +66,17 @@ Run all tests: `dotnet test` from the solution root.
 | `KeyResultTests.Progress_percentage_calculated_correctly` | 50/200 = 25% | Pass |
 | `KeyResultTests.Progress_capped_at_100_percent` | 15/10 returns 100%, not 150% | Pass |
 | `KeyResultTests.Zero_target_returns_zero_progress` | Division by zero handled gracefully | Pass |
+| `ConversationSessionTests.New_session_defaults_to_Active` | New sessions start with Active status | Pass |
+| `ConversationSessionTests.IsExpired_returns_true_after_timeout` | Session expiry detected after inactivity window | Pass |
+| `ConversationSessionTests.IsExpired_returns_false_within_timeout` | Active session not falsely expired | Pass |
+| `ConversationSessionTests.Expire_sets_status_and_clears_flow` | Expire method sets Expired status and clears current flow | Pass |
+| `NotificationTests.New_notification_defaults_to_Pending` | New notifications start as Pending | Pass |
+| `NotificationTests.CanRetry_true_when_failed_under_max` | Failed notification with retries remaining is retryable | Pass |
+| `NotificationTests.CanRetry_false_when_max_retries_exceeded` | Notification at max retries is not retryable | Pass |
+| `NotificationTests.MarkFailed_increments_retry_count` | Each failure increments the retry counter | Pass |
+| `NotificationTests.MarkSent_sets_status_and_timestamp` | MarkSent updates status to Sent with timestamp | Pass |
 
-#### Application Tests (9 tests)
+#### Application Tests (13 tests)
 [^ toc](#table-of-contents)
 
 | Test | What it verifies | Status |
@@ -72,13 +85,17 @@ Run all tests: `dotnet test` from the solution root.
 | `CreateGoalCommandTests.Throws_when_employee_not_found` | Can't create goal for nonexistent employee | Pass |
 | `UpdateGoalProgressCommandTests.Updates_manual_progress` | Manual progress slider persists | Pass |
 | `UpdateGoalProgressCommandTests.Updates_key_result_current_value` | KR progress update flows through | Pass |
-| `SyncEngineTests.Creates_new_employee_when_SageId_not_found` | New Sage employee → create in PMS | Pass |
-| `SyncEngineTests.Updates_existing_employee_when_data_changed` | Changed Sage data → update PMS employee | Pass |
-| `SyncEngineTests.Deactivates_employee_missing_from_source` | Employee gone from Sage → soft delete | Pass |
+| `SyncEngineTests.Creates_new_employee_when_SageId_not_found` | New Sage employee -> create in PMS | Pass |
+| `SyncEngineTests.Updates_existing_employee_when_data_changed` | Changed Sage data -> update PMS employee | Pass |
+| `SyncEngineTests.Deactivates_employee_missing_from_source` | Employee gone from Sage -> soft delete | Pass |
 | `GetOrganogramQueryHandlerTests.Handle_ReturnsEmployeeAndDepartmentNodes` | Organogram returns both employee and department nodes with correct parent links | Pass |
 | `GetOrganogramQueryHandlerTests.Handle_SetsIsDepartmentHead_WhenEmployeeIsHead` | Department head flag set correctly from Department.HeadId | Pass |
+| `PinAuthServiceTests.HashPin_produces_different_hashes_for_same_pin` | Salt ensures unique hashes per call | Pass |
+| `PinAuthServiceTests.VerifyPin_returns_true_for_correct_pin` | Correct PIN validates against stored hash | Pass |
+| `PinAuthServiceTests.VerifyPin_returns_false_for_wrong_pin` | Wrong PIN rejected | Pass |
+| `PinAuthServiceTests.VerifyPin_returns_false_for_malformed_hash` | Malformed hash handled gracefully | Pass |
 
-#### Infrastructure Tests (6 tests)
+#### Infrastructure Tests (14 tests)
 [^ toc](#table-of-contents)
 
 | Test | What it verifies | Status |
@@ -89,14 +106,22 @@ Run all tests: `dotnet test` from the solution root.
 | `ExcelSyncProviderTests.Reads_employees_from_Excel` | ClosedXML parses employee rows correctly | Pass |
 | `ExcelSyncProviderTests.Reads_departments_from_Excel` | ClosedXML parses department rows correctly | Pass |
 | `ExcelSyncProviderTests.Throws_on_missing_required_columns` | Bad Excel files rejected with clear error | Pass |
+| `GoalDeadlineReminderJobTests.Creates_reminder_for_goals_due_in_7_days` | Reminder created for goals approaching deadline | Pass |
+| `GoalDeadlineReminderJobTests.Does_not_create_duplicate_reminders` | Existing reminder prevents duplicate creation | Pass |
+| `GoalDeadlineReminderJobTests.Does_not_create_reminder_for_goals_due_beyond_7_days` | Goals with distant deadlines are ignored | Pass |
+| `NotificationDispatchJobTests.Dispatches_pending_notifications` | Pending notifications are dispatched to WhatsApp | Pass |
+| `NotificationDispatchJobTests.Ignores_already_sent_notifications` | Already-sent notifications are not re-dispatched | Pass |
+| `SessionExpiryJobTests.Expires_sessions_inactive_for_30_minutes` | Idle sessions auto-expired after 30 min | Pass |
+| `SessionExpiryJobTests.Does_not_expire_recently_active_sessions` | Active sessions left alone | Pass |
+| `SessionExpiryJobTests.Does_not_expire_already_completed_sessions` | Completed sessions not re-expired | Pass |
 
 #### API Integration Tests (2 tests)
 [^ toc](#table-of-contents)
 
 | Test | What it verifies | Status |
 |------|-----------------|--------|
-| `GoalsControllerTests.Create_goal_returns_201` | POST /api/v1/goals → 201 Created | Pass |
-| `GoalsControllerTests.Get_nonexistent_goal_returns_404` | GET /api/v1/goals/{bad-id} → 404 | Pass |
+| `GoalsControllerTests.Create_goal_returns_201` | POST /api/v1/goals -> 201 Created | Pass |
+| `GoalsControllerTests.Get_nonexistent_goal_returns_404` | GET /api/v1/goals/{bad-id} -> 404 | Pass |
 
 ### Test Gaps (not yet covered)
 [^ toc](#table-of-contents)
@@ -113,7 +138,7 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Acceptance Criteria — Web App
+## Acceptance Criteria -- Web App
 [^ toc](#table-of-contents)
 
 ### Dashboard (`/`)
@@ -122,7 +147,7 @@ Run all tests: `dotnet test` from the solution root.
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | D1 | See KPI cards: Active Goals, Pending Reviews, Feedback Given, Action Items | Pass | |
-| D2 | Cards show placeholder values (data wiring comes in later phases) | Fail | Shows dashes (—) instead of meaningful placeholder values |
+| D2 | Cards show placeholder values (data wiring comes in later phases) | Fail | Shows dashes (--) instead of meaningful placeholder values |
 
 ### Goals (`/goals`, `/goals/new`, `/goals/{id}`, `/goals/{id}/edit`)
 [^ toc](#table-of-contents)
@@ -136,6 +161,68 @@ Run all tests: `dotnet test` from the solution root.
 | G5 | Delete a goal with confirmation dialog | Pass | |
 | G6 | New goals default to Draft status | Pass | |
 | G7 | Logged-in user only sees goals scoped to them (own goals, or direct reports if manager) | Fail | BUG-3: all goals visible to all users |
+
+### Authentication & Authorization (`/login`, app bar)
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| AA1 | Login with email returns JWT with role claims | Not tested | |
+| AA2 | Role chips displayed in app bar showing current roles | Not tested | |
+| AA3 | Clicking a role chip switches active role -- UI re-renders with that role's permissions | Not tested | |
+| AA4 | Active role persists across page reloads (sessionStorage) | Not tested | |
+| AA5 | Clicking active chip again deactivates -- returns to all-roles mode | Not tested | |
+| AA6 | HR Admin role enables Sage field editing with override warning | Not tested | |
+| AA7 | Employee can edit own PhoneNumber and PreferredChannel (Self role) | Not tested | |
+| AA8 | Non-HR-Admin sees Sage fields as read-only with "Synced from Sage" label | Not tested | |
+
+### CRUD Form Components
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| FC1 | EntitySelector shows clickable link in view mode | Not tested | |
+| FC2 | EntitySelector shows MudAutocomplete with rich preview in edit mode | Not tested | |
+| FC3 | EntitySelector Sage override shows amber warning for HR Admin | Not tested | |
+| FC4 | RelatedCollection shows expandable section with count badge, collapsed by default | Not tested | |
+| FC5 | InlineChildEditor shows editable table with add/delete in edit mode | Not tested | |
+| FC6 | InlineChildEditor per-column IsReadOnly respected (Goal KeyResults status-dependent) | Not tested | |
+| FC7 | LinkableCollection shows search bar to link existing entities in edit mode | Not tested | |
+| FC8 | LinkableCollection shows X button to unlink entities | Not tested | |
+| FC9 | LinkableCollection respects role access (HR Admin for Sage-owned FKs) | Not tested | |
+
+### GoalList Standard Grid (`/goals`)
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| GL1 | Search across title, employee, status, type | Not tested | |
+| GL2 | Excel-style column filters on Status, Type, Employee | Not tested | |
+| GL3 | Sortable columns | Not tested | |
+| GL4 | Pagination (25 default, 10/25/50/100) | Not tested | |
+| GL5 | Dense/comfortable toggle | Not tested | |
+| GL6 | CSV export | Not tested | |
+| GL7 | Quick actions (view, edit, delete) | Not tested | |
+| GL8 | Progress bars with color coding | Not tested | |
+| GL9 | Status defaults to Active filter | Not tested | |
+| GL10 | Row click navigates to goal detail | Not tested | |
+
+### Form Refactors
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| FR1 | Employee form uses .pms-form styling with compact two-column grid | Not tested | |
+| FR2 | Employee Manager/Department show EntitySelector (HR Admin editable, others read-only) | Not tested | |
+| FR3 | Employee DirectReports uses LinkableCollection (HR Admin can link/unlink) | Not tested | |
+| FR4 | Employee Goals uses LinkableCollection | Not tested | |
+| FR5 | Department Head uses EntitySelector with search (replaced MudSelect) | Not tested | |
+| FR6 | Department Employees uses LinkableCollection (HR Admin) | Not tested | |
+| FR7 | Goal ParentGoal visible and editable in Draft (was hidden) | Not tested | |
+| FR8 | Goal KeyResults use InlineChildEditor | Not tested | |
+| FR9 | Goal ChildGoals visible as RelatedCollection (was hidden) | Not tested | |
+| FR10 | All Sage fields show "Synced from Sage" label consistently in view and edit modes | Not tested | |
+| FR11 | Embedded mode works for Employee and Department (organogram panel) | Not tested | |
 
 ### Employee Directory (`/employees`, `/employees/{id}`)
 [^ toc](#table-of-contents)
@@ -276,41 +363,41 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Acceptance Criteria — API
+## Acceptance Criteria -- API
 [^ toc](#table-of-contents)
 
 | # | Endpoint | Criteria | Status | Notes |
 |---|----------|---------|--------|-------|
-| A1 | `POST /api/v1/auth/login` | Valid email → 200 + JWT; invalid → 401 | Not tested | |
+| A1 | `POST /api/v1/auth/login` | Valid email -> 200 + JWT; invalid -> 401 | Not tested | |
 | A2 | `GET /api/v1/goals` | Returns all non-deleted goals with employee name and KR count | Not tested | |
-| A3 | `POST /api/v1/goals` | Creates goal + KRs → 201; missing employee → 400 | Not tested | |
-| A4 | `GET /api/v1/goals/{id}` | Returns goal detail with KRs; not found → 404 | Not tested | |
-| A5 | `PUT /api/v1/goals/{id}` | Updates fields → 204; not found → 404 | Not tested | |
-| A6 | `PUT /api/v1/goals/{id}/progress` | Updates manual % or KR values → 204 | Not tested | |
-| A7 | `DELETE /api/v1/goals/{id}` | Soft deletes → 204 | Not tested | |
+| A3 | `POST /api/v1/goals` | Creates goal + KRs -> 201; missing employee -> 400 | Not tested | |
+| A4 | `GET /api/v1/goals/{id}` | Returns goal detail with KRs; not found -> 404 | Not tested | |
+| A5 | `PUT /api/v1/goals/{id}` | Updates fields -> 204; not found -> 404 | Not tested | |
+| A6 | `PUT /api/v1/goals/{id}/progress` | Updates manual % or KR values -> 204 | Not tested | |
+| A7 | `DELETE /api/v1/goals/{id}` | Soft deletes -> 204 | Not tested | |
 | A8 | `GET /api/v1/employees` | Returns all active employees with department info | Not tested | |
 | A9 | `GET /api/v1/employees/{id}` | Returns employee detail with direct reports + goal count | Not tested | |
-| A10 | `PUT /api/v1/employees/{id}` | Updates PMS-owned fields only → 204 | Not tested | |
+| A10 | `PUT /api/v1/employees/{id}` | Updates PMS-owned fields only -> 204 | Not tested | |
 | A11 | `GET /api/v1/departments` | Returns flat department list with head/employee counts | Not tested | |
 | A12 | `GET /api/v1/departments/{id}` | Returns department with employees + hierarchy | Not tested | |
-| A13 | `PUT /api/v1/departments/{id}` | Updates head assignment → 204 | Not tested | |
+| A13 | `PUT /api/v1/departments/{id}` | Updates head assignment -> 204 | Not tested | |
 | A14 | `GET /api/v1/sync/summary` | Returns employee/dept counts + last sync timestamp | Not tested | |
 | A15 | `GET /api/v1/sync/export` | Downloads Excel with current PMS employee data | Not tested | |
 | A16 | `POST /api/v1/sync/preview` | Returns change preview without applying | Not tested | |
-| A17 | `POST /api/v1/sync/upload` | Applies sync, records history → 200 + result counts | Not tested | |
+| A17 | `POST /api/v1/sync/upload` | Applies sync, records history -> 200 + result counts | Not tested | |
 | A18 | `GET /api/v1/sync/history` | Paginated sync history | Not tested | |
 | A19 | `GET /api/v1/organogram` | Returns flat list of employee + department nodes with parent links, headcount, head flags | Not tested | |
 
 ---
 
-## Acceptance Criteria — WhatsApp
+## Acceptance Criteria -- WhatsApp
 [^ toc](#table-of-contents)
 
 | # | Flow | Criteria | Status | Notes |
 |---|------|---------|--------|-------|
-| W1 | Main Menu | Any message → shows options: 1. Goals, 2. Reviews, 3. Feedback | Not tested | |
-| W2 | Goal Progress | "1" from menu → lists user's goals with progress % | Not tested | |
-| W3 | PIN Auth | Phone number + 4-digit PIN → authenticates employee | Not tested | |
+| W1 | Main Menu | Any message -> shows options: 1. Goals, 2. Reviews, 3. Feedback | Not tested | |
+| W2 | Goal Progress | "1" from menu -> lists user's goals with progress % | Not tested | |
+| W3 | PIN Auth | Phone number + 4-digit PIN -> authenticates employee | Not tested | |
 | W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake works | Not tested | |
 
 ### WhatsApp Session Management
@@ -340,13 +427,13 @@ Run all tests: `dotnet test` from the solution root.
 ## Bugs & Issues
 [^ toc](#table-of-contents)
 
-_No bugs reported yet. When testing, describe what you tried and what happened — Claude will log issues here._
+_No bugs reported yet. When testing, describe what you tried and what happened -- Claude will log issues here._
 
 | # | Area | Description | Severity | Status | Fix commit |
 |---|------|------------|----------|--------|------------|
 | BUG-1 | Dashboard | KPI cards show em-dashes instead of placeholder values like "0" or "N/A" | Low | Closed (by design) | |
-| BUG-2 | Goals | Creating a goal returns 400 Bad Request — toaster shows "failed to create goal" | High | Fixed | Auth guard added — unauthenticated users now redirected to /login |
-| BUG-3 | Goals | Goal list shows all goals regardless of logged-in user — no per-user filtering | Medium | Open | |
+| BUG-2 | Goals | Creating a goal returns 400 Bad Request -- toaster shows "failed to create goal" | High | Fixed | Auth guard added -- unauthenticated users now redirected to /login |
+| BUG-3 | Goals | Goal list shows all goals regardless of logged-in user -- no per-user filtering | Medium | Open | |
 | BUG-4 | Goals | After successful goal creation, form stays open instead of navigating to the new goal or goal list | Low | Open | Redirect logic exists in code (lines 500-501) but may be failing silently |
 
 ---
@@ -357,25 +444,24 @@ _No bugs reported yet. When testing, describe what you tried and what happened �
 | Task | Description | Status |
 |------|------------|--------|
 | 1 | Solution Scaffold & Docker Compose | Done |
-| 2 | Domain Layer — Base Entity, Enums, Employee & Department | Done |
-| 3 | Infrastructure — EF Core DbContext & Migrations | Done |
-| 4 | Domain — Goal & KeyResult Entities | Done |
-| 5 | Application Layer — Goal Use Cases | Done |
-| 6 | Application Layer — Sync Engine | Done |
-| 7 | Infrastructure — Excel Sync Provider | Done |
-| 8 | Infrastructure — JWT Auth & DI Registration | Done |
-| 9 | API Layer — Controllers & Startup | Done |
-| 10 | Blazor WASM Frontend — Layout & Goal Pages | Done |
-| 11 | Admin — Excel Sync Upload Page | Done |
+| 2 | Domain Layer -- Base Entity, Enums, Employee & Department | Done |
+| 3 | Infrastructure -- EF Core DbContext & Migrations | Done |
+| 4 | Domain -- Goal & KeyResult Entities | Done |
+| 5 | Application Layer -- Goal Use Cases | Done |
+| 6 | Application Layer -- Sync Engine | Done |
+| 7 | Infrastructure -- Excel Sync Provider | Done |
+| 8 | Infrastructure -- JWT Auth & DI Registration | Done |
+| 9 | API Layer -- Controllers & Startup | Done |
+| 10 | Blazor WASM Frontend -- Layout & Goal Pages | Done |
+| 11 | Admin -- Excel Sync Upload Page | Done |
 | 12 | End-to-End Verification & Seed Data | Done |
 | 13 | Final Verification & Cleanup | Done |
 | 14 | WhatsApp Webhook & Conversation Engine | Done |
 | 15 | Background Job Engine (Hangfire) | Done |
-| 16 | Domain — ConversationSession & MessageLog Entities | Done |
-| 17 | Domain — Notification Entity & Infrastructure | Done |
-| 18 | Hangfire Jobs — Notifications, Goal Reminders, Session Expiry | Done |
-| 19 | WhatsApp — Complete Auth Flow & Session Management | Done |
-
+| 16 | Domain -- ConversationSession & MessageLog Entities | Done |
+| 17 | Domain -- Notification Entity & Infrastructure | Done |
+| 18 | Hangfire Jobs -- Notifications, Goal Reminders, Session Expiry | Done |
+| 19 | WhatsApp -- Complete Auth Flow & Session Management | Done |
 | 20 | Organogram -- DTO + Query Handler + Tests | Done |
 | 21 | Organogram -- API Endpoint | Done |
 | 22 | Organogram -- JS Interop Layer (d3-org-chart) | Done |
@@ -398,6 +484,11 @@ _No bugs reported yet. When testing, describe what you tried and what happened �
 | 39 | CRUD Form Standard -- API search enhancements + model updates | Done |
 | 40 | CRUD Form Standard -- Refactor Employee/Department/Goal forms | Done |
 | 41 | ERD -- Sage field indicators + minimap navigator | Done |
+| 42 | Auth wiring -- JWT role claims + app bar role chips | Done |
+| 43 | Role switching -- active role toggle with sessionStorage persistence | Done |
+| 44 | GoalList upgrade -- standard grid with filters, sorting, pagination, export | Done |
+| 45 | LinkableCollection -- search + link/unlink for related entities | Done |
+| 46 | Form refactors -- Employee/Department/Goal forms with CRUD components | Done |
 
 **Additional work completed beyond plan:**
 - Employee Directory + Detail pages (full CRUD)
