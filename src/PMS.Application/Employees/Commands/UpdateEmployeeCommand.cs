@@ -10,6 +10,12 @@ public record UpdateEmployeeCommand
     public Role? Role { get; init; }
     public string? PhoneNumber { get; init; }
     public PreferredChannel? PreferredChannel { get; init; }
+    /// <summary>Set to a Guid to assign a manager, or Guid.Empty to clear. Null = no change.</summary>
+    public Guid? ManagerId { get; init; }
+    public bool ClearManager { get; init; }
+    /// <summary>Set to a Guid to assign a department, or Guid.Empty to clear. Null = no change.</summary>
+    public Guid? DepartmentId { get; init; }
+    public bool ClearDepartment { get; init; }
 }
 
 public class UpdateEmployeeCommandHandler
@@ -29,6 +35,10 @@ public class UpdateEmployeeCommandHandler
         if (command.Role.HasValue) emp.Role = command.Role.Value;
         if (command.PhoneNumber is not null) emp.PhoneNumber = command.PhoneNumber;
         if (command.PreferredChannel.HasValue) emp.PreferredChannel = command.PreferredChannel.Value;
+        if (command.ClearManager) emp.ManagerId = null;
+        else if (command.ManagerId.HasValue) emp.ManagerId = command.ManagerId.Value;
+        if (command.ClearDepartment) emp.DepartmentId = null;
+        else if (command.DepartmentId.HasValue) emp.DepartmentId = command.DepartmentId.Value;
 
         await _empRepo.UpdateAsync(emp, ct);
     }

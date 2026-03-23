@@ -111,12 +111,18 @@ else
             @* ── Related ── *@
             <MudText Typo="Typo.h6" Class="mb-3 mt-3">Related</MudText>
 
-            <RelatedCollection TItem="EmployeeSummaryModel"
-                               Items="_department.Employees"
-                               Label="Employees"
-                               DisplayFunc="@(e => e.FullName)"
-                               DetailFunc="@(e => e.Title)"
-                               NavigateUrl="@(e => $"/employees/{e.Id}")" />
+            <LinkableCollection TItem="EmployeeSummaryModel"
+                                Items="_department.Employees"
+                                Label="Employees"
+                                DisplayFunc="@(e => e.FullName)"
+                                DetailFunc="@(e => e.Title)"
+                                IdFunc="@(e => e.Id)"
+                                NavigateUrl="@(e => $"/employees/{e.Id}")"
+                                SearchFunc="SearchEmployeesForDepartment"
+                                OnLink="LinkEmployee"
+                                OnUnlink="UnlinkEmployee"
+                                ReadOnly="@(!_isHrAdmin || IsViewMode)"
+                                ShowOverrideWarning="_isHrAdmin" />
 
             <RelatedCollection TItem="DepartmentSummaryModel"
                                Items="_department.ChildDepartments"
@@ -150,6 +156,9 @@ else
     private DepartmentDetailModel? _department;
     private bool _loading = true;
     private bool _saving;
+
+    // TODO: wire up to real auth/role check
+    private bool _isHrAdmin = false;
 
     // Edit fields (PMS-owned only)
     private Guid? _editHeadId;
@@ -289,5 +298,62 @@ else
         {
             return [];
         }
+    }
+
+    // ── LinkableCollection: Employees ──
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchEmployeesForDepartment(string text, CancellationToken ct)
+    {
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(text)}", ct);
+            var linkedIds = _department?.Employees.Select(e => e.Id).ToHashSet() ?? [];
+            return results?
+                .Where(e => !linkedIds.Contains(e.Id))
+                .Select(e => new EmployeeSummaryModel
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Title = e.Title
+                }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task LinkEmployee(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            var command = new UpdateEmployeeModel { DepartmentId = _department!.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} added to {_department.Name}", Severity.Success);
+                await LoadDepartment();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to link employee", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task UnlinkEmployee(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            var command = new UpdateEmployeeModel { ClearDepartment = true };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} removed from {_department!.Name}", Severity.Success);
+                await LoadDepartment();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to unlink employee", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
     }
 }

@@ -13,6 +13,8 @@ public record UpdateGoalCommand
     public GoalType? Type { get; init; }
     public int? Weight { get; init; }
     public DateTime? DueDate { get; init; }
+    public Guid? EmployeeId { get; init; }
+    public bool ClearEmployee { get; init; }
 }
 
 public class UpdateGoalCommandHandler
@@ -35,6 +37,7 @@ public class UpdateGoalCommandHandler
         if (command.Type.HasValue) goal.Type = command.Type.Value;
         if (command.Weight.HasValue) goal.Weight = command.Weight.Value;
         if (command.DueDate.HasValue) goal.DueDate = command.DueDate.Value;
+        if (command.EmployeeId.HasValue) goal.EmployeeId = command.EmployeeId.Value;
 
         await _goalRepo.UpdateAsync(goal, ct);
     }

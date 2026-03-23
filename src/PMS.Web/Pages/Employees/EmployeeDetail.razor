@@ -218,19 +218,31 @@ else
         @* ── Related ── *@
         <div class="section-header">Related</div>
 
-        <RelatedCollection TItem="EmployeeSummaryModel"
-                           Items="_employee.DirectReports"
-                           Label="Direct Reports"
-                           DisplayFunc="@(e => e.FullName)"
-                           DetailFunc="@(e => e.Title)"
-                           NavigateUrl="@(e => $"/employees/{e.Id}")" />
+        <LinkableCollection TItem="EmployeeSummaryModel"
+                            Items="_employee.DirectReports"
+                            Label="Direct Reports"
+                            DisplayFunc="@(e => e.FullName)"
+                            DetailFunc="@(e => e.Title)"
+                            IdFunc="@(e => e.Id)"
+                            NavigateUrl="@(e => $"/employees/{e.Id}")"
+                            SearchFunc="SearchEmployeesForDirectReports"
+                            OnLink="LinkDirectReport"
+                            OnUnlink="UnlinkDirectReport"
+                            ReadOnly="@(!_isHrAdmin || IsViewMode)"
+                            ShowOverrideWarning="_isHrAdmin"
+                            CurrentAssignmentFunc="@(e => string.IsNullOrWhiteSpace(e.ManagerName) ? "" : $"Currently reports to {e.ManagerName}")" />
 
-        <RelatedCollection TItem="GoalSummaryModel"
-                           Items="_employee.Goals"
-                           Label="Goals"
-                           DisplayFunc="@(g => g.Title)"
-                           DetailFunc="@(g => g.Status)"
-                           NavigateUrl="@(g => $"/goals/{g.Id}")" />
+        <LinkableCollection TItem="GoalSummaryModel"
+                            Items="_employee.Goals"
+                            Label="Goals"
+                            DisplayFunc="@(g => g.Title)"
+                            DetailFunc="@(g => g.Status)"
+                            IdFunc="@(g => g.Id)"
+                            NavigateUrl="@(g => $"/goals/{g.Id}")"
+                            SearchFunc="SearchGoals"
+                            OnLink="LinkGoal"
+                            OnUnlink="UnlinkGoal"
+                            ReadOnly="@(IsViewMode)" />
 
     </div>
 }
@@ -402,4 +414,115 @@ else
         "Inactive" => Color.Default,
         _ => Color.Default
     };
+
+    // ── LinkableCollection: Direct Reports ──
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchEmployeesForDirectReports(string text, CancellationToken ct)
+    {
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(text)}", ct);
+            var linkedIds = _employee?.DirectReports.Select(d => d.Id).ToHashSet() ?? [];
+            linkedIds.Add(EmployeeId); // exclude self
+            return results?
+                .Where(e => !linkedIds.Contains(e.Id))
+                .Select(e => new EmployeeSummaryModel
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Title = e.Title,
+                    ManagerName = e.ManagerName
+                }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task LinkDirectReport(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            var command = new UpdateEmployeeModel { ManagerId = _employee!.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} now reports to {_employee.FullName}", Severity.Success);
+                await LoadEmployee();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to link direct report", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task UnlinkDirectReport(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            var command = new UpdateEmployeeModel { ClearManager = true };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} removed from direct reports", Severity.Success);
+                await LoadEmployee();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to unlink direct report", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    // ── LinkableCollection: Goals ──
+
+    private async Task<IEnumerable<GoalSummaryModel>> SearchGoals(string text, CancellationToken ct)
+    {
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<GoalDto>>(
+                $"api/v1/goals?search={Uri.EscapeDataString(text)}", ct);
+            var linkedIds = _employee?.Goals.Select(g => g.Id).ToHashSet() ?? [];
+            return results?
+                .Where(g => !linkedIds.Contains(g.Id))
+                .Select(g => new GoalSummaryModel
+                {
+                    Id = g.Id,
+                    Title = g.Title,
+                    Status = g.Status
+                }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task LinkGoal(GoalSummaryModel goal)
+    {
+        try
+        {
+            var command = new { EmployeeId = _employee!.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/goals/{goal.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"Goal \"{goal.Title}\" linked", Severity.Success);
+                await LoadEmployee();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to link goal", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task UnlinkGoal(GoalSummaryModel goal)
+    {
+        try
+        {
+            // Goals require an EmployeeId (non-nullable FK), so we can't truly "unlink".
+            // For now, show a message suggesting to reassign via the goal's own page.
+            Snackbar.Add("Goals must be reassigned from the goal detail page", Severity.Warning);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private string GetManagerName(EmployeeSummaryModel emp) => emp.ManagerName ?? "nobody";
 }

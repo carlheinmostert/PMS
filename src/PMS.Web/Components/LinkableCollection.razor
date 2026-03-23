@@ -1,0 +1,296 @@
+@namespace PMS.Web.Components
+@typeparam TItem
+
+@* ── Collapsed / Expanded header ── *@
+<div class="pms-linkable-collection">
+    <div class="pms-related-header" @onclick="Toggle" role="button" tabindex="0"
+         @onkeydown="@(e => { if (e.Key is "Enter" or " ") Toggle(); })">
+        <span class="pms-related-label">@Label</span>
+        <span class="pms-related-badge">@Count</span>
+        <MudIcon Icon="@(_expanded ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
+                 Size="Size.Small" Style="color:#6b7280;margin-left:4px;" />
+    </div>
+
+    @if (_expanded)
+    {
+        @* ── Edit mode: search bar + link/unlink ── *@
+        @if (!ReadOnly)
+        {
+            @if (ShowOverrideWarning)
+            {
+                <div class="pms-linkable-warning">
+                    <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Small" Style="color:#d97706;" />
+                    <span>Changes here override Sage-synced data. Use with caution.</span>
+                </div>
+            }
+
+            <div class="pms-linkable-search">
+                <MudTextField T="string" Value="_searchText" ValueChanged="OnSearchTextChanged"
+                              Placeholder="@($"Search to add {Label.ToLower()}...")"
+                              Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="true" DebounceInterval="0" Class="pms-linkable-search-field" />
+            </div>
+
+            @* ── Search results ── *@
+            @if (_searching)
+            {
+                <div class="pms-linkable-searching">
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                    <span>Searching...</span>
+                </div>
+            }
+            else if (_searchResults.Any())
+            {
+                <div class="pms-linkable-results">
+                    @foreach (var item in _searchResults)
+                    {
+                        var display = DisplayFunc(item);
+                        var detail = DetailFunc?.Invoke(item);
+                        var assignment = CurrentAssignmentFunc?.Invoke(item);
+
+                        <div class="pms-linkable-result-row">
+                            <div class="pms-linkable-avatar">@GetInitials(display)</div>
+                            <div class="pms-linkable-result-info">
+                                <span class="pms-linkable-result-name">@display</span>
+                                @if (!string.IsNullOrWhiteSpace(detail))
+                                {
+                                    <span class="pms-linkable-result-detail">@detail</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(assignment))
+                                {
+                                    <span class="pms-linkable-result-assignment">@assignment</span>
+                                }
+                            </div>
+                            <button class="pms-linkable-add-btn" @onclick="() => LinkItem(item)" title="Add">
+                                <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" />
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(_searchText) && _searchText.Length >= 2)
+            {
+                <div class="pms-linkable-no-results">No matches found.</div>
+            }
+        }
+
+        @* ── Linked items list ── *@
+        @if (Count > 0)
+        {
+            <div class="pms-related-list">
+                @foreach (var item in Items)
+                {
+                    var url = NavigateUrl(item);
+                    var display = DisplayFunc(item);
+                    var detail = DetailFunc?.Invoke(item);
+
+                    <div class="pms-related-row">
+                        @if (ReadOnly)
+                        {
+                            <div class="pms-linkable-row-content" @onclick="@(() => Nav.NavigateTo(url))"
+                                 role="link" tabindex="0"
+                                 @onkeydown="@(e => { if (e.Key is "Enter" or " ") Nav.NavigateTo(url); })">
+                                <span class="pms-related-primary">@display</span>
+                                @if (!string.IsNullOrWhiteSpace(detail))
+                                {
+                                    <span class="pms-related-detail">@detail</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pms-linkable-row-content" @onclick="@(() => Nav.NavigateTo(url))"
+                                 role="link" tabindex="0"
+                                 @onkeydown="@(e => { if (e.Key is "Enter" or " ") Nav.NavigateTo(url); })">
+                                <span class="pms-related-primary">@display</span>
+                                @if (!string.IsNullOrWhiteSpace(detail))
+                                {
+                                    <span class="pms-related-detail">@detail</span>
+                                }
+                            </div>
+                            <button class="pms-linkable-remove-btn" @onclick="() => UnlinkItem(item)"
+                                    @onclick:stopPropagation="true" title="Remove">
+                                <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else if (ReadOnly)
+        {
+            <div class="pms-related-empty">No items.</div>
+        }
+    }
+</div>
+
+<style>
+    .pms-linkable-collection {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+
+    .pms-linkable-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        background: #fffbeb;
+        border-top: 1px solid #e5e7eb;
+        font-size: 12px;
+        color: #92400e;
+    }
+
+    .pms-linkable-search {
+        padding: 8px 14px;
+        background: #fefce8;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .pms-linkable-search-field {
+        margin: 0 !important;
+    }
+
+    .pms-linkable-searching {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        font-size: 13px;
+        color: #6b7280;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .pms-linkable-results {
+        border-top: 1px solid #e5e7eb;
+        background: #fefce8;
+    }
+
+    .pms-linkable-result-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        transition: background 0.1s;
+    }
+
+    .pms-linkable-result-row:not(:last-child) {
+        border-bottom: 1px solid #fef9c3;
+    }
+
+    .pms-linkable-result-row:hover {
+        background: #fef9c3;
+    }
+
+    .pms-linkable-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #dbeafe;
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .pms-linkable-result-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .pms-linkable-result-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #1f2937;
+    }
+
+    .pms-linkable-result-detail {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .pms-linkable-result-assignment {
+        font-size: 11px;
+        color: #9ca3af;
+        font-style: italic;
+    }
+
+    .pms-linkable-add-btn {
+        border: none;
+        background: #3b82f6;
+        color: #fff;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+    }
+
+    .pms-linkable-add-btn:hover {
+        background: #2563eb;
+    }
+
+    .pms-linkable-remove-btn {
+        border: none;
+        background: transparent;
+        color: #ef4444;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s;
+    }
+
+    .pms-linkable-remove-btn:hover {
+        background: #fef2f2;
+    }
+
+    .pms-linkable-no-results {
+        padding: 10px 14px;
+        font-size: 13px;
+        color: #9ca3af;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .pms-linkable-row-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex: 1;
+        cursor: pointer;
+        min-width: 0;
+    }
+
+    /* Reuse RelatedCollection row styles */
+    .pms-linkable-collection .pms-related-row {
+        display: flex;
+        align-items: center;
+        padding: 8px 14px;
+        transition: background 0.1s;
+    }
+
+    .pms-linkable-collection .pms-related-row:not(:last-child) {
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .pms-linkable-collection .pms-related-row:hover {
+        background: #eff6ff;
+    }
+</style>
