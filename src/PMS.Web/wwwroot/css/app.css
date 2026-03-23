@@ -577,8 +577,8 @@ code {
     background: #eff6ff;
 }
 
-/* ── Inline click-to-edit (Organisation section) ── */
-.org-editable {
+/* ── ClickToEditField component ── */
+.cte-editable {
     font-weight: 600;
     color: #2563eb;
     text-decoration: underline;
@@ -593,19 +593,40 @@ code {
     border-radius: 4px;
     transition: background 0.15s;
 }
-
-.org-editable:hover {
+.cte-editable:hover {
     background: #eff6ff;
     text-decoration-color: #3b82f6;
 }
-
-.org-edit-hint {
+.cte-pencil {
     display: none;
     color: #93c5fd;
-    transition: color 0.15s;
 }
-
-.org-editable:hover .org-edit-hint {
+.cte-editable:hover .cte-pencil {
     display: inline-flex;
     color: #3b82f6;
+}
+.cte-label {
+    color: #9ca3af;
+    font-size: 12px;
+    margin-left: 4px;
+}
+.cte-cancel {
+    color: #9ca3af;
+    cursor: pointer;
+    margin-left: 4px;
+    font-size: 16px;
+}
+.cte-cancel:hover {
+    color: #ef4444;
+}
+.cte-dirty {
+    color: #f59e0b;
+    font-size: 10px;
+    margin-left: 4px;
+    vertical-align: super;
+}
+.cte-editing {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
 }

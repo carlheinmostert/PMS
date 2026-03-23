@@ -32,7 +32,8 @@
                 }
                 @if (IsEditMode)
                 {
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
+                               Disabled="@(_saving || !HasDirtyFields)">
                         @(_saving ? "Saving..." : "Save Changes")
                     </MudButton>
                     <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
@@ -53,86 +54,87 @@ else if (_employee is null)
 }
 else
 {
-    <div class="pms-form mt-4">
+    <div class="pms-form mt-4" @onkeydown="OnFormKeyDown">
 
-        @* ── Personal Information (Sage-owned) ── *@
+        @* ── Personal Information (Sage-owned, read-only) ── *@
         <div class="section-header">Personal Information</div>
-
-        @if (IsEditMode)
-        {
-            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
-                Fields synced from Sage cannot be edited here.
-            </MudAlert>
-        }
 
         <div class="field-grid mb-4">
             <div>
-                <div class="field-label">
-                    First Name
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">First Name</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@_employee.FirstName" DisplayText="@_employee.FirstName"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@_employee.FirstName</div>
             </div>
             <div>
-                <div class="field-label">
-                    Last Name
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">Last Name</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@_employee.LastName" DisplayText="@_employee.LastName"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@_employee.LastName</div>
             </div>
             <div>
-                <div class="field-label">
-                    Email
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">Email</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@_employee.Email" DisplayText="@_employee.Email"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@_employee.Email</div>
             </div>
             <div>
-                <div class="field-label">
-                    Job Title
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">Job Title</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@(_employee.Title ?? "—")" DisplayText="@(_employee.Title ?? "—")"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@(_employee.Title ?? "—")</div>
             </div>
             <div>
-                <div class="field-label">
-                    Job Level
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">Job Level</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@(_employee.JobLevel ?? "—")" DisplayText="@(_employee.JobLevel ?? "—")"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@(_employee.JobLevel ?? "—")</div>
             </div>
             <div>
-                <div class="field-label">
-                    Hire Date
-                    <span class="sage-label"> — Synced from Sage</span>
+                <div class="field-label">Hire Date</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")"
+                                      DisplayText="@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")"
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
-                <div class="field-value">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</div>
             </div>
             <div>
-                <div class="field-label">
-                    Status
-                    <span class="sage-label"> — Synced from Sage</span>
-                </div>
+                <div class="field-label">Status</div>
                 <div class="field-value">
                     <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)">@_employee.Status</MudChip>
+                    <ClickToEditField TItem="string" Value="@_employee.Status" DisplayText=""
+                                      ReadOnly="true" ShowSageTooltip="true" />
                 </div>
             </div>
         </div>
 
         <div class="section-divider"></div>
 
-        @* ── Organisation (inline click-to-edit) ── *@
+        @* ── Organisation (inline click-to-edit for Department/Manager) ── *@
         <div class="section-header">Organisation</div>
 
-        <div style="font-size:15px;color:#374151;line-height:2.2" @onkeydown="OnOrgKeyDown">
+        <div style="font-size:15px;color:#374151;line-height:2.2">
             @* Job Title — always read-only *@
-            <a href="#" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.Title ?? "No title")</a>
-            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(job title)</span>
+            <ClickToEditField TItem="string" Value="@(_employee.Title ?? "No title")"
+                              DisplayText="@(_employee.Title ?? "No title")"
+                              ReadOnly="true" Label="job title" ShowSageTooltip="true" />
+
             <text> in </text>
+
             @* Department — inline editable for HR Admin *@
-            @if (_editingField == "department" && IsEditMode)
-            {
-                <span style="display:inline-flex;align-items:center;vertical-align:middle">
+            <ClickToEditField TItem="Guid?" Value="@_employee.DepartmentId"
+                              DisplayText="@(_employee.DepartmentName ?? "--")"
+                              ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="department"
+                              IsEditing="@(_editingField == "department")"
+                              IsEditingChanged="@(editing => OnFieldEditingChanged("department", editing))"
+                              NavigateUrl="@(_employee.DepartmentId.HasValue ? $"/departments/{_employee.DepartmentId}" : null)"
+                              FieldOrder="1">
+                <EditTemplate>
                     <MudAutocomplete T="DepartmentSummaryModel"
                                      @ref="_deptAutocomplete"
                                      SearchFunc="SearchDepartmentsAsync"
@@ -153,33 +155,21 @@ else
                             }
                         </ItemTemplate>
                     </MudAutocomplete>
-                    <span style="color:#9ca3af;cursor:pointer;margin-left:4px;font-size:16px"
-                          @onclick="@(() => _editingField = null)">&#x2715;</span>
-                </span>
-            }
-            else if (_isHrAdmin && IsEditMode)
-            {
-                <span class="org-editable" @onclick="@(() => _editingField = "department")">
-                    @(_employee.DepartmentName ?? "--")
-                    <svg class="org-edit-hint" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-                </span>
-            }
-            else if (_employee.DepartmentId.HasValue)
-            {
-                <a href="/departments/@_employee.DepartmentId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.DepartmentName ?? "--")</a>
-            }
-            else
-            {
-                <span style="font-weight:600">--</span>
-            }
-            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(department)</span>
+                </EditTemplate>
+            </ClickToEditField>
 
             <br />
             <text>reports to </text>
+
             @* Manager — inline editable for HR Admin *@
-            @if (_editingField == "manager" && IsEditMode)
-            {
-                <span style="display:inline-flex;align-items:center;vertical-align:middle">
+            <ClickToEditField TItem="Guid?" Value="@_employee.ManagerId"
+                              DisplayText="@(_employee.ManagerName ?? "--")"
+                              ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="manager"
+                              IsEditing="@(_editingField == "manager")"
+                              IsEditingChanged="@(editing => OnFieldEditingChanged("manager", editing))"
+                              NavigateUrl="@(_employee.ManagerId.HasValue ? $"/employees/{_employee.ManagerId}" : null)"
+                              FieldOrder="2">
+                <EditTemplate>
                     <MudAutocomplete T="EmployeeSummaryModel"
                                      @ref="_mgrAutocomplete"
                                      SearchFunc="SearchManagersAsync"
@@ -200,32 +190,17 @@ else
                             }
                         </ItemTemplate>
                     </MudAutocomplete>
-                    <span style="color:#9ca3af;cursor:pointer;margin-left:4px;font-size:16px"
-                          @onclick="@(() => _editingField = null)">&#x2715;</span>
-                </span>
-            }
-            else if (_isHrAdmin && IsEditMode)
-            {
-                <span class="org-editable" @onclick="@(() => _editingField = "manager")">
-                    @(_employee.ManagerName ?? "--")
-                    <svg class="org-edit-hint" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
-                </span>
-            }
-            else if (_employee.ManagerId.HasValue)
-            {
-                <a href="/employees/@_employee.ManagerId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.ManagerName ?? "--")</a>
-            }
-            else
-            {
-                <span style="font-weight:600">--</span>
-            }
-            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(manager)</span>
+                </EditTemplate>
+            </ClickToEditField>
 
-            <MudTooltip Text="Synced from Sage. Changes here may be overwritten on next data sync."
-                        Placement="Placement.Top" Arrow="true">
-                <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
-                         Style="color: #d97706; cursor: help; margin-left: 8px; vertical-align: middle; font-size: 14px" />
-            </MudTooltip>
+            @if (_isHrAdmin && IsEditMode)
+            {
+                <MudTooltip Text="Synced from Sage. Changes here may be overwritten on next data sync."
+                            Placement="Placement.Top" Arrow="true">
+                    <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                             Style="color: #d97706; cursor: help; margin-left: 8px; vertical-align: middle; font-size: 14px" />
+                </MudTooltip>
+            }
         </div>
 
         <div class="section-divider"></div>
@@ -236,53 +211,73 @@ else
         <div class="field-grid mb-4">
             <div>
                 <div class="field-label">Role</div>
-                @if (IsEditMode && _isHrAdmin)
-                {
-                    <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
-                               Label="Role" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-1"
-                               MultiSelectionTextFunc="@(selected => string.Join(", ", selected))">
-                        @foreach (var role in _allRoles)
-                        {
-                            <MudSelectItem T="string" Value="@role">@role</MudSelectItem>
-                        }
-                    </MudSelect>
-                }
-                else
-                {
-                    <div class="field-value d-flex flex-wrap gap-1 mt-1">
-                        @foreach (var role in ParseRoles(_employee.Role))
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@role</MudChip>
-                        }
-                    </div>
-                }
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_roleField"
+                                      Value="@_editRole" DisplayText="@_editRole"
+                                      ReadOnly="@(!_isHrAdmin || IsViewMode)"
+                                      IsEditing="@(_editingField == "role")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("role", editing))"
+                                      FieldOrder="3">
+                        <EditTemplate>
+                            <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
+                                       Margin="Margin.Dense" Variant="Variant.Outlined"
+                                       MultiSelectionTextFunc="@(selected => string.Join(", ", selected))"
+                                       Style="min-width:200px">
+                                @foreach (var role in _allRoles)
+                                {
+                                    <MudSelectItem T="string" Value="@role">@role</MudSelectItem>
+                                }
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                    @if (!(_editingField == "role") && IsViewMode)
+                    {
+                        <span class="d-flex flex-wrap gap-1 mt-1">
+                            @foreach (var role in ParseRoles(_employee.Role))
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@role</MudChip>
+                            }
+                        </span>
+                    }
+                </div>
             </div>
             <div>
                 <div class="field-label">Phone Number</div>
-                @if (IsEditMode && (_isHrAdmin || _isOwnProfile))
-                {
-                    <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
-                                  Variant="Variant.Outlined" Class="mt-1" Placeholder="+27..." />
-                }
-                else
-                {
-                    <div class="field-value">@(_employee.PhoneNumber ?? "—")</div>
-                }
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_phoneField"
+                                      Value="@_editPhoneNumber"
+                                      DisplayText="@(string.IsNullOrWhiteSpace(_editPhoneNumber) ? "—" : _editPhoneNumber)"
+                                      ReadOnly="@(IsViewMode || (!_isHrAdmin && !_isOwnProfile))"
+                                      IsEditing="@(_editingField == "phone")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("phone", editing))"
+                                      FieldOrder="4">
+                        <EditTemplate>
+                            <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
+                                          Variant="Variant.Outlined" Placeholder="+27..."
+                                          Style="min-width:180px" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
             </div>
             <div>
                 <div class="field-label">Preferred Channel</div>
-                @if (IsEditMode && (_isHrAdmin || _isOwnProfile))
-                {
-                    <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
-                               Variant="Variant.Outlined" Class="mt-1">
-                        <MudSelectItem Value="@("Web")">Web</MudSelectItem>
-                        <MudSelectItem Value="@("WhatsApp")">WhatsApp</MudSelectItem>
-                    </MudSelect>
-                }
-                else
-                {
-                    <div class="field-value">@_employee.PreferredChannel</div>
-                }
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_channelField"
+                                      Value="@_editPreferredChannel"
+                                      DisplayText="@_editPreferredChannel"
+                                      ReadOnly="@(IsViewMode || (!_isHrAdmin && !_isOwnProfile))"
+                                      IsEditing="@(_editingField == "channel")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("channel", editing))"
+                                      FieldOrder="5">
+                        <EditTemplate>
+                            <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
+                                       Variant="Variant.Outlined" Style="min-width:140px">
+                                <MudSelectItem Value="@("Web")">Web</MudSelectItem>
+                                <MudSelectItem Value="@("WhatsApp")">WhatsApp</MudSelectItem>
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
             </div>
         </div>
 
@@ -350,15 +345,34 @@ else
     private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
     private string _editPhoneNumber = "";
     private string _editPreferredChannel = "Web";
+    private string _editRole = "Employee";
 
-    // Inline click-to-edit for Organisation
-    private string? _editingField; // null, "department", or "manager"
+    // Original values for dirty tracking
+    private string _origRole = "";
+    private string _origPhoneNumber = "";
+    private string _origPreferredChannel = "";
+
+    // Inline click-to-edit tracking
+    private string? _editingField; // null, "department", "manager", "role", "phone", "channel"
     private MudAutocomplete<DepartmentSummaryModel>? _deptAutocomplete;
     private MudAutocomplete<EmployeeSummaryModel>? _mgrAutocomplete;
 
+    // ClickToEditField refs for dirty tracking
+    private ClickToEditField<string>? _roleField;
+    private ClickToEditField<string>? _phoneField;
+    private ClickToEditField<string>? _channelField;
+
     private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive"];
 
+    // Tab rotation field ordering
+    private readonly string[] _fieldOrder = ["department", "manager", "role", "phone", "channel"];
+
     private List<BreadcrumbItem> _breadcrumbs = [];
+
+    private bool HasDirtyFields =>
+        _editRole != _origRole ||
+        _editPhoneNumber != _origPhoneNumber ||
+        _editPreferredChannel != _origPreferredChannel;
 
     protected override void OnInitialized()
     {
@@ -430,8 +444,14 @@ else
     {
         if (_employee is null) return;
         _selectedRoles = ParseRoles(_employee.Role).ToHashSet();
+        _editRole = string.Join(", ", _selectedRoles);
         _editPhoneNumber = _employee.PhoneNumber ?? "";
         _editPreferredChannel = _employee.PreferredChannel;
+
+        // Store originals for dirty tracking
+        _origRole = _editRole;
+        _origPhoneNumber = _editPhoneNumber;
+        _origPreferredChannel = _editPreferredChannel;
     }
 
     private void EnterEditMode()
@@ -447,6 +467,7 @@ else
     {
         if (_employee is not null)
             PopulateEditFields();
+        _editingField = null;
         _mode = FormMode.View;
         UpdateBreadcrumbs();
         if (!Embedded)
@@ -458,9 +479,12 @@ else
         _saving = true;
         try
         {
+            // Sync role from multi-select
+            _editRole = string.Join(", ", _selectedRoles);
+
             var command = new UpdateEmployeeModel
             {
-                Role = string.Join(", ", _selectedRoles),
+                Role = _editRole,
                 PhoneNumber = _editPhoneNumber,
                 PreferredChannel = _editPreferredChannel
             };
@@ -470,6 +494,13 @@ else
             if (response.IsSuccessStatusCode)
             {
                 Snackbar.Add("Employee updated", Severity.Success);
+                _editingField = null;
+
+                // Mark all fields saved
+                _roleField?.MarkSaved();
+                _phoneField?.MarkSaved();
+                _channelField?.MarkSaved();
+
                 await LoadEmployee();
                 _mode = FormMode.View;
                 UpdateBreadcrumbs();
@@ -498,6 +529,59 @@ else
         "Active" => Color.Success,
         "Inactive" => Color.Default,
         _ => Color.Default
+    };
+
+    // ── ClickToEditField: field editing state management ──
+
+    private void OnFieldEditingChanged(string fieldName, bool editing)
+    {
+        _editingField = editing ? fieldName : null;
+        // Sync role display when closing role editor
+        if (!editing && fieldName == "role")
+            _editRole = string.Join(", ", _selectedRoles);
+    }
+
+    private void OnFormKeyDown(KeyboardEventArgs e)
+    {
+        if (_editingField is null) return;
+
+        if (e.Key == "Escape")
+        {
+            _editingField = null;
+            return;
+        }
+
+        if (e.Key == "Tab" && IsEditMode)
+        {
+            var currentIndex = Array.IndexOf(_fieldOrder, _editingField);
+            if (currentIndex < 0) return;
+
+            // Close current field
+            _editingField = null;
+
+            // Find next editable field
+            var direction = e.ShiftKey ? -1 : 1;
+            for (var i = 1; i <= _fieldOrder.Length; i++)
+            {
+                var nextIndex = (currentIndex + i * direction + _fieldOrder.Length) % _fieldOrder.Length;
+                var candidate = _fieldOrder[nextIndex];
+                if (IsFieldEditable(candidate))
+                {
+                    _editingField = candidate;
+                    break;
+                }
+            }
+        }
+    }
+
+    private bool IsFieldEditable(string fieldName) => fieldName switch
+    {
+        "department" => _isHrAdmin,
+        "manager" => _isHrAdmin,
+        "role" => _isHrAdmin,
+        "phone" => _isHrAdmin || _isOwnProfile,
+        "channel" => _isHrAdmin || _isOwnProfile,
+        _ => false
     };
 
     // ── LinkableCollection: Direct Reports ──
@@ -611,13 +695,7 @@ else
 
     private string GetManagerName(EmployeeSummaryModel emp) => emp.ManagerName ?? "nobody";
 
-    // ── Inline click-to-edit: Organisation ──
-
-    private void OnOrgKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape" && _editingField is not null)
-            _editingField = null;
-    }
+    // ── Inline click-to-edit: Organisation search/selection ──
 
     private async Task<IEnumerable<DepartmentSummaryModel>> SearchDepartmentsAsync(string text, CancellationToken ct)
     {

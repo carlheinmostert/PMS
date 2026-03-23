@@ -1,0 +1,50 @@
+@typeparam TItem
+@using MudBlazor
+
+@if (IsEditing)
+{
+    <span class="cte-editing">
+        @EditTemplate
+        <span class="cte-cancel" @onclick="Cancel" title="Cancel editing">&#x2715;</span>
+    </span>
+}
+else if (!ReadOnly)
+{
+    <span class="cte-editable" @onclick="StartEditing">
+        @if (NavigateUrl != null)
+        {
+            <a href="@NavigateUrl" @onclick:preventDefault @onclick:stopPropagation>@DisplayText</a>
+        }
+        else
+        {
+            @DisplayText
+        }
+        <svg class="cte-pencil" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+    </span>
+}
+else
+{
+    @if (NavigateUrl != null)
+    {
+        <a href="@NavigateUrl" style="font-weight:600;color:#2563eb;text-decoration:none">@DisplayText</a>
+    }
+    else
+    {
+        <span style="font-weight:600">@DisplayText</span>
+    }
+}
+@if (Label != null)
+{
+    <span class="cte-label">(@Label)</span>
+}
+@if (ShowSageTooltip)
+{
+    <MudTooltip Text="@SageTooltipText" Placement="Placement.Top" Arrow="true">
+        <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                 Style="color:#d97706;cursor:help;margin-left:4px;vertical-align:middle;font-size:14px" />
+    </MudTooltip>
+}
+@if (IsDirty)
+{
+    <span class="cte-dirty" title="Modified — unsaved">&#x25CF;</span>
+}
