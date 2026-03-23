@@ -6,17 +6,17 @@
 
 **Architecture:** Clean Architecture with four layers: Domain (entities, enums, interfaces), Application (use cases, DTOs, validators), Infrastructure (EF Core, Excel parsing, external services), and Presentation (Blazor WASM + MudBlazor frontend, ASP.NET Core Web API). All clients go through the OpenAPI contract — the Blazor app uses an NSwag-generated typed HTTP client.
 
-**Tech Stack:** .NET 9, Blazor WASM, MudBlazor, ASP.NET Core Web API, EF Core 9, PostgreSQL, FluentValidation, NSwag, Swashbuckle, xUnit, Testcontainers, bUnit
+**Tech Stack:** .NET 10, Blazor WASM, MudBlazor v9, ASP.NET Core Web API, EF Core 10, PostgreSQL, FluentValidation, Swashbuckle, xUnit, Testcontainers, ClosedXML, Hangfire
 
 ---
 
-## Phased Plan Structure
+## Phased Plan Structure [^](#table-of-contents)
 
 This is **Phase 1 of 5**. Each phase has its own plan:
 
 | Phase | Plan | Status |
 |-------|------|--------|
-| **1** | **Foundation + Goals & OKRs (this plan)** | **Current** |
+| **1** | **Foundation + Goals & OKRs (this plan)** | **In Progress** |
 | 2 | Performance Reviews | Pending |
 | 3 | Continuous Feedback + 360 | Pending |
 | 4 | Competencies + PIPs | Pending |
@@ -24,7 +24,7 @@ This is **Phase 1 of 5**. Each phase has its own plan:
 
 ---
 
-## File Structure
+## File Structure [^](#table-of-contents)
 
 ```
 PMS/
@@ -127,7 +127,9 @@ PMS/
 │   │   ├── Services/
 │   │   │   ├── CurrentUserService.cs        # Resolves user from HTTP context
 │   │   │   └── AuditLogger.cs               # Writes to AuditLog table
-│   │   └── DependencyInjection.cs           # Infrastructure service registration
+│   │   ├── Jobs/
+│   │   │   └── SageSyncJob.cs               # Scheduled Sage sync via Hangfire
+│   │   └── DependencyInjection.cs           # Infrastructure service registration (incl. Hangfire)
 │   │
 │   ├── PMS.Api/                             # ASP.NET Core Web API host
 │   │   ├── PMS.Api.csproj
@@ -215,7 +217,7 @@ PMS/
 
 ---
 
-## Task 1: Solution Scaffold & Docker Compose
+## Task 1: Solution Scaffold & Docker Compose [^](#table-of-contents)
 
 **Files:**
 - Create: `PMS.sln`
@@ -345,7 +347,7 @@ git commit -m "feat: scaffold Clean Architecture solution with all projects and 
 
 ---
 
-## Task 2: Domain Layer — Base Entity, Enums, Employee & Department
+## Task 2: Domain Layer — Base Entity, Enums, Employee & Department [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Domain/Common/BaseEntity.cs`
@@ -726,7 +728,7 @@ git commit -m "feat: add domain entities (Employee, Department, AuditLog), enums
 
 ---
 
-## Task 3: Infrastructure — EF Core DbContext & Migrations
+## Task 3: Infrastructure — EF Core DbContext & Migrations [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Persistence/PmsDbContext.cs`
@@ -1047,7 +1049,7 @@ git commit -m "feat: add EF Core DbContext, entity configs, generic repository w
 
 ---
 
-## Task 4: Domain — Goal & KeyResult Entities
+## Task 4: Domain — Goal & KeyResult Entities [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Domain/Entities/Goal.cs`
@@ -1268,7 +1270,7 @@ git commit -m "feat: add Goal and KeyResult entities with progress calculation"
 
 ---
 
-## Task 5: Application Layer — Goal Use Cases (Commands & Queries)
+## Task 5: Application Layer — Goal Use Cases (Commands & Queries) [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Application/Common/ICurrentUserService.cs`
@@ -1814,7 +1816,7 @@ git commit -m "feat: add Goal use cases — create, update, delete, progress tra
 
 ---
 
-## Task 6: Application Layer — Sync Engine
+## Task 6: Application Layer — Sync Engine [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Application/Sync/ISyncDataProvider.cs` (with DTOs)
@@ -2110,7 +2112,7 @@ git commit -m "feat: add sync engine with create/update/deactivate logic and ISy
 
 ---
 
-## Task 7: Infrastructure — Excel Sync Provider
+## Task 7: Infrastructure — Excel Sync Provider [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Sync/ExcelSyncProvider.cs`
@@ -2334,7 +2336,7 @@ git commit -m "feat: add ExcelSyncProvider — reads employee and department dat
 
 ---
 
-## Task 8: Infrastructure — JWT Auth & DI Registration
+## Task 8: Infrastructure — JWT Auth & DI Registration [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Auth/JwtTokenService.cs`
@@ -2536,7 +2538,7 @@ git commit -m "feat: add JWT auth, audit logger, current user service, and DI re
 
 ---
 
-## Task 9: API Layer — Controllers & Startup
+## Task 9: API Layer — Controllers & Startup [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Api/Program.cs`
@@ -3101,7 +3103,7 @@ git commit -m "feat: add API controllers for goals, employees, departments, sync
 
 ---
 
-## Task 10: Blazor WASM Frontend — Layout & Goal Pages
+## Task 10: Blazor WASM Frontend — Layout & Goal Pages [^](#table-of-contents)
 
 **Files:**
 - Modify: `src/PMS.Web/Program.cs`
@@ -3473,7 +3475,7 @@ git commit -m "feat: add Blazor WASM frontend with MudBlazor — dashboard, goal
 
 ---
 
-## Task 11: Admin — Excel Sync Upload Page
+## Task 11: Admin — Excel Sync Upload Page [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Web/Pages/Admin/SyncUpload.razor`
@@ -3602,7 +3604,7 @@ git commit -m "feat: add Excel sync upload page for HR Admin"
 
 ---
 
-## Task 12: End-to-End Verification & Seed Data
+## Task 12: End-to-End Verification & Seed Data [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Persistence/SeedData.cs`
@@ -3737,7 +3739,7 @@ git commit -m "feat: add seed data with realistic SA org structure and developme
 
 ---
 
-## Task 13: Final Verification & Cleanup
+## Task 13: Final Verification & Cleanup [^](#table-of-contents)
 
 - [ ] **Step 1: Run full build**
 
@@ -3776,7 +3778,7 @@ git commit -m "chore: add .gitignore and finalize Phase 1 scaffold"
 
 ---
 
-## Task 14: WhatsApp Webhook & Conversation Engine
+## Task 14: WhatsApp Webhook & Conversation Engine [^](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.WhatsApp/PMS.WhatsApp.csproj`
@@ -4074,7 +4076,1247 @@ git commit -m "feat: add WhatsApp webhook handler with conversation engine, main
 
 ---
 
-## Summary
+## Task 15: Background Job Engine (Hangfire) [^](#table-of-contents)
+
+**Files:**
+- Modify: `src/PMS.Infrastructure/PMS.Infrastructure.csproj` (add Hangfire packages)
+- Modify: `src/PMS.Infrastructure/DependencyInjection.cs` (register Hangfire services)
+- Create: `src/PMS.Infrastructure/Jobs/SageSyncJob.cs`
+- Modify: `src/PMS.Api/PMS.Api.csproj` (add Hangfire.AspNetCore)
+- Modify: `src/PMS.Api/Program.cs` (add Hangfire server + dashboard + recurring jobs)
+
+- [ ] **Step 1: Add Hangfire NuGet packages**
+
+```bash
+cd src/PMS.Infrastructure
+dotnet add package Hangfire.Core
+dotnet add package Hangfire.PostgreSql
+cd ../PMS.Api
+dotnet add package Hangfire.AspNetCore
+```
+
+- [ ] **Step 2: Create SageSyncJob**
+
+```csharp
+// src/PMS.Infrastructure/Jobs/SageSyncJob.cs
+using Hangfire;
+using Microsoft.Extensions.Logging;
+using PMS.Application.Sync.Services;
+
+namespace PMS.Infrastructure.Jobs;
+
+public class SageSyncJob
+{
+    private readonly SyncEngine _syncEngine;
+    private readonly ILogger<SageSyncJob> _logger;
+
+    public SageSyncJob(SyncEngine syncEngine, ILogger<SageSyncJob> logger)
+    {
+        _syncEngine = syncEngine;
+        _logger = logger;
+    }
+
+    [AutomaticRetry(Attempts = 3)]
+    public async Task ExecuteAsync(CancellationToken ct)
+    {
+        _logger.LogInformation("Starting scheduled Sage sync");
+        var result = await _syncEngine.RunAsync(ct);
+        _logger.LogInformation("Sage sync complete: {Created} created, {Updated} updated, {Deactivated} deactivated",
+            result.EmployeesCreated, result.EmployeesUpdated, result.EmployeesDeactivated);
+    }
+}
+```
+
+- [ ] **Step 3: Register Hangfire in DependencyInjection.cs**
+
+Add to the `AddInfrastructure` method in `src/PMS.Infrastructure/DependencyInjection.cs`:
+
+```csharp
+using Hangfire;
+using Hangfire.PostgreSql;
+
+// Inside AddInfrastructure method:
+services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(options =>
+        options.UseNpgsqlConnection(connectionString)));
+
+services.AddHangfireServer();
+services.AddScoped<SageSyncJob>();
+```
+
+- [ ] **Step 4: Configure Hangfire in API Program.cs**
+
+Add to `src/PMS.Api/Program.cs` after `app.MapControllers()`:
+
+```csharp
+using Hangfire;
+
+// Hangfire dashboard (development only, or behind auth in production)
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireDashboard("/hangfire");
+}
+
+// Register recurring jobs
+RecurringJob.AddOrUpdate<SageSyncJob>(
+    "sage-sync-daily",
+    job => job.ExecuteAsync(CancellationToken.None),
+    Cron.Daily(2, 0)); // 2:00 AM daily
+```
+
+- [ ] **Step 5: Verify build**
+
+Run: `dotnet build`
+Expected: Build succeeded with no errors
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/PMS.Infrastructure/Jobs/ src/PMS.Infrastructure/PMS.Infrastructure.csproj src/PMS.Infrastructure/DependencyInjection.cs src/PMS.Api/PMS.Api.csproj src/PMS.Api/Program.cs
+git commit -m "feat: add Hangfire background job engine with scheduled Sage sync"
+```
+
+---
+
+## Task 16: Domain — ConversationSession & MessageLog Entities [^](#table-of-contents)
+
+**Files:**
+- Create: `src/PMS.Domain/Entities/ConversationSession.cs`
+- Create: `src/PMS.Domain/Entities/MessageLog.cs`
+- Create: `src/PMS.Domain/Enums/SessionStatus.cs`
+- Create: `src/PMS.Domain/Enums/MessageDirection.cs`
+- Create: `src/PMS.Infrastructure/Persistence/Configurations/ConversationSessionConfiguration.cs`
+- Create: `src/PMS.Infrastructure/Persistence/Configurations/MessageLogConfiguration.cs`
+- Create: `tests/PMS.Domain.Tests/Entities/ConversationSessionTests.cs`
+- Modify: `src/PMS.Infrastructure/Persistence/PmsDbContext.cs` (add DbSets)
+
+- [ ] **Step 1: Create SessionStatus enum**
+
+```csharp
+// src/PMS.Domain/Enums/SessionStatus.cs
+namespace PMS.Domain.Enums;
+
+public enum SessionStatus
+{
+    Active,
+    Completed,
+    Expired
+}
+```
+
+- [ ] **Step 2: Create MessageDirection enum**
+
+```csharp
+// src/PMS.Domain/Enums/MessageDirection.cs
+namespace PMS.Domain.Enums;
+
+public enum MessageDirection
+{
+    Inbound,
+    Outbound
+}
+```
+
+- [ ] **Step 3: Create ConversationSession entity**
+
+```csharp
+// src/PMS.Domain/Entities/ConversationSession.cs
+using PMS.Domain.Common;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Entities;
+
+public class ConversationSession : BaseEntity
+{
+    public Guid EmployeeId { get; set; }
+    public Employee Employee { get; set; } = null!;
+    public string PhoneNumber { get; set; } = string.Empty;
+    public SessionStatus Status { get; set; } = SessionStatus.Active;
+    public string? CurrentFlowId { get; set; }
+    public string? FlowState { get; set; } // JSON blob for flow-specific state
+    public DateTime LastActivityAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<MessageLog> Messages { get; set; } = new List<MessageLog>();
+
+    public bool IsExpired(TimeSpan timeout)
+        => Status == SessionStatus.Active && DateTime.UtcNow - LastActivityAt > timeout;
+
+    public void Expire()
+    {
+        Status = SessionStatus.Expired;
+        CurrentFlowId = null;
+        FlowState = null;
+    }
+
+    public void Complete()
+    {
+        Status = SessionStatus.Completed;
+        CurrentFlowId = null;
+        FlowState = null;
+    }
+
+    public void RecordActivity()
+    {
+        LastActivityAt = DateTime.UtcNow;
+    }
+}
+```
+
+- [ ] **Step 4: Create MessageLog entity**
+
+```csharp
+// src/PMS.Domain/Entities/MessageLog.cs
+using PMS.Domain.Common;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Entities;
+
+public class MessageLog : BaseEntity
+{
+    public MessageDirection Direction { get; set; }
+    public string PhoneNumber { get; set; } = string.Empty;
+    public string MessageText { get; set; } = string.Empty;
+    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    public Guid? SessionId { get; set; }
+    public ConversationSession? Session { get; set; }
+}
+```
+
+- [ ] **Step 5: Create EF Core configuration for ConversationSession**
+
+```csharp
+// src/PMS.Infrastructure/Persistence/Configurations/ConversationSessionConfiguration.cs
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PMS.Domain.Entities;
+
+namespace PMS.Infrastructure.Persistence.Configurations;
+
+public class ConversationSessionConfiguration : IEntityTypeConfiguration<ConversationSession>
+{
+    public void Configure(EntityTypeBuilder<ConversationSession> builder)
+    {
+        builder.ToTable("ConversationSessions");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.PhoneNumber).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.CurrentFlowId).HasMaxLength(100);
+        builder.Property(x => x.FlowState).HasColumnType("jsonb");
+        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        builder.HasOne(x => x.Employee).WithMany().HasForeignKey(x => x.EmployeeId);
+        builder.HasMany(x => x.Messages).WithOne(x => x.Session).HasForeignKey(x => x.SessionId);
+        builder.HasIndex(x => x.PhoneNumber);
+        builder.HasIndex(x => new { x.Status, x.LastActivityAt });
+    }
+}
+```
+
+- [ ] **Step 6: Create EF Core configuration for MessageLog**
+
+```csharp
+// src/PMS.Infrastructure/Persistence/Configurations/MessageLogConfiguration.cs
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PMS.Domain.Entities;
+
+namespace PMS.Infrastructure.Persistence.Configurations;
+
+public class MessageLogConfiguration : IEntityTypeConfiguration<MessageLog>
+{
+    public void Configure(EntityTypeBuilder<MessageLog> builder)
+    {
+        builder.ToTable("MessageLogs");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.PhoneNumber).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.MessageText).IsRequired();
+        builder.Property(x => x.Direction).HasConversion<string>().HasMaxLength(10);
+        builder.HasIndex(x => x.PhoneNumber);
+        builder.HasIndex(x => x.Timestamp);
+    }
+}
+```
+
+- [ ] **Step 7: Add DbSets to PmsDbContext**
+
+Add to `src/PMS.Infrastructure/Persistence/PmsDbContext.cs`:
+
+```csharp
+public DbSet<ConversationSession> ConversationSessions => Set<ConversationSession>();
+public DbSet<MessageLog> MessageLogs => Set<MessageLog>();
+```
+
+- [ ] **Step 8: Create domain tests for ConversationSession**
+
+```csharp
+// tests/PMS.Domain.Tests/Entities/ConversationSessionTests.cs
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Tests.Entities;
+
+public class ConversationSessionTests
+{
+    [Fact]
+    public void New_session_defaults_to_Active()
+    {
+        var session = new ConversationSession();
+        Assert.Equal(SessionStatus.Active, session.Status);
+    }
+
+    [Fact]
+    public void IsExpired_returns_true_after_timeout()
+    {
+        var session = new ConversationSession
+        {
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-31)
+        };
+        Assert.True(session.IsExpired(TimeSpan.FromMinutes(30)));
+    }
+
+    [Fact]
+    public void IsExpired_returns_false_within_timeout()
+    {
+        var session = new ConversationSession
+        {
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-10)
+        };
+        Assert.False(session.IsExpired(TimeSpan.FromMinutes(30)));
+    }
+
+    [Fact]
+    public void Expire_sets_status_and_clears_flow()
+    {
+        var session = new ConversationSession
+        {
+            CurrentFlowId = "goal-progress",
+            FlowState = "{\"step\":2}"
+        };
+        session.Expire();
+
+        Assert.Equal(SessionStatus.Expired, session.Status);
+        Assert.Null(session.CurrentFlowId);
+        Assert.Null(session.FlowState);
+    }
+}
+```
+
+- [ ] **Step 9: Run tests**
+
+```bash
+dotnet test tests/PMS.Domain.Tests
+```
+
+Expected: All tests pass, including 4 new ConversationSession tests.
+
+- [ ] **Step 10: Commit**
+
+```bash
+git add src/PMS.Domain/Entities/ConversationSession.cs src/PMS.Domain/Entities/MessageLog.cs src/PMS.Domain/Enums/SessionStatus.cs src/PMS.Domain/Enums/MessageDirection.cs src/PMS.Infrastructure/Persistence/Configurations/ConversationSessionConfiguration.cs src/PMS.Infrastructure/Persistence/Configurations/MessageLogConfiguration.cs src/PMS.Infrastructure/Persistence/PmsDbContext.cs tests/PMS.Domain.Tests/Entities/ConversationSessionTests.cs
+git commit -m "feat: add ConversationSession and MessageLog entities with EF config and tests"
+```
+
+---
+
+## Task 17: Domain — Notification Entity & Infrastructure [^](#table-of-contents)
+
+**Files:**
+- Create: `src/PMS.Domain/Entities/Notification.cs`
+- Create: `src/PMS.Domain/Enums/NotificationStatus.cs`
+- Create: `src/PMS.Domain/Enums/NotificationChannel.cs`
+- Create: `src/PMS.Infrastructure/Persistence/Configurations/NotificationConfiguration.cs`
+- Create: `tests/PMS.Domain.Tests/Entities/NotificationTests.cs`
+- Modify: `src/PMS.Infrastructure/Persistence/PmsDbContext.cs` (add DbSet)
+
+- [ ] **Step 1: Create NotificationStatus enum**
+
+```csharp
+// src/PMS.Domain/Enums/NotificationStatus.cs
+namespace PMS.Domain.Enums;
+
+public enum NotificationStatus
+{
+    Pending,
+    Sent,
+    Delivered,
+    Failed
+}
+```
+
+- [ ] **Step 2: Create NotificationChannel enum**
+
+```csharp
+// src/PMS.Domain/Enums/NotificationChannel.cs
+namespace PMS.Domain.Enums;
+
+public enum NotificationChannel
+{
+    WhatsApp,
+    Email
+}
+```
+
+- [ ] **Step 3: Create Notification entity**
+
+```csharp
+// src/PMS.Domain/Entities/Notification.cs
+using PMS.Domain.Common;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Entities;
+
+public class Notification : BaseEntity
+{
+    public Guid RecipientEmployeeId { get; set; }
+    public Employee Recipient { get; set; } = null!;
+    public NotificationChannel Channel { get; set; }
+    public NotificationStatus Status { get; set; } = NotificationStatus.Pending;
+    public string Subject { get; set; } = string.Empty;
+    public string MessageContent { get; set; } = string.Empty;
+    public int RetryCount { get; set; } = 0;
+    public const int MaxRetries = 3;
+    public DateTime? SentAt { get; set; }
+    public DateTime? DeliveredAt { get; set; }
+    public string? FailureReason { get; set; }
+
+    public bool CanRetry => Status == NotificationStatus.Failed && RetryCount < MaxRetries;
+
+    public void MarkSent()
+    {
+        Status = NotificationStatus.Sent;
+        SentAt = DateTime.UtcNow;
+    }
+
+    public void MarkDelivered()
+    {
+        Status = NotificationStatus.Delivered;
+        DeliveredAt = DateTime.UtcNow;
+    }
+
+    public void MarkFailed(string reason)
+    {
+        Status = NotificationStatus.Failed;
+        FailureReason = reason;
+        RetryCount++;
+    }
+
+    public void ResetForRetry()
+    {
+        Status = NotificationStatus.Pending;
+    }
+}
+```
+
+- [ ] **Step 4: Create EF Core configuration for Notification**
+
+```csharp
+// src/PMS.Infrastructure/Persistence/Configurations/NotificationConfiguration.cs
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PMS.Domain.Entities;
+
+namespace PMS.Infrastructure.Persistence.Configurations;
+
+public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
+{
+    public void Configure(EntityTypeBuilder<Notification> builder)
+    {
+        builder.ToTable("Notifications");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Channel).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(x => x.Subject).HasMaxLength(200);
+        builder.Property(x => x.MessageContent).IsRequired();
+        builder.Property(x => x.FailureReason).HasMaxLength(500);
+        builder.HasOne(x => x.Recipient).WithMany().HasForeignKey(x => x.RecipientEmployeeId);
+        builder.HasIndex(x => x.Status); // For polling Pending notifications
+        builder.HasIndex(x => new { x.Status, x.RetryCount }); // For retry queries
+    }
+}
+```
+
+- [ ] **Step 5: Add DbSet to PmsDbContext**
+
+Add to `src/PMS.Infrastructure/Persistence/PmsDbContext.cs`:
+
+```csharp
+public DbSet<Notification> Notifications => Set<Notification>();
+```
+
+- [ ] **Step 6: Create domain tests for Notification**
+
+```csharp
+// tests/PMS.Domain.Tests/Entities/NotificationTests.cs
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Tests.Entities;
+
+public class NotificationTests
+{
+    [Fact]
+    public void New_notification_defaults_to_Pending()
+    {
+        var notification = new Notification();
+        Assert.Equal(NotificationStatus.Pending, notification.Status);
+    }
+
+    [Fact]
+    public void CanRetry_true_when_failed_under_max()
+    {
+        var notification = new Notification { Status = NotificationStatus.Failed, RetryCount = 2 };
+        Assert.True(notification.CanRetry);
+    }
+
+    [Fact]
+    public void CanRetry_false_when_max_retries_exceeded()
+    {
+        var notification = new Notification { Status = NotificationStatus.Failed, RetryCount = 3 };
+        Assert.False(notification.CanRetry);
+    }
+
+    [Fact]
+    public void MarkFailed_increments_retry_count()
+    {
+        var notification = new Notification();
+        notification.MarkFailed("Timeout");
+        Assert.Equal(NotificationStatus.Failed, notification.Status);
+        Assert.Equal(1, notification.RetryCount);
+        Assert.Equal("Timeout", notification.FailureReason);
+    }
+
+    [Fact]
+    public void MarkSent_sets_status_and_timestamp()
+    {
+        var notification = new Notification();
+        notification.MarkSent();
+        Assert.Equal(NotificationStatus.Sent, notification.Status);
+        Assert.NotNull(notification.SentAt);
+    }
+}
+```
+
+- [ ] **Step 7: Run tests**
+
+```bash
+dotnet test tests/PMS.Domain.Tests
+```
+
+Expected: All tests pass, including 5 new Notification tests.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add src/PMS.Domain/Entities/Notification.cs src/PMS.Domain/Enums/NotificationStatus.cs src/PMS.Domain/Enums/NotificationChannel.cs src/PMS.Infrastructure/Persistence/Configurations/NotificationConfiguration.cs src/PMS.Infrastructure/Persistence/PmsDbContext.cs tests/PMS.Domain.Tests/Entities/NotificationTests.cs
+git commit -m "feat: add Notification entity with status tracking and retry logic"
+```
+
+---
+
+## Task 18: Hangfire Jobs — Notifications, Goal Reminders, Session Expiry [^](#table-of-contents)
+
+**Files:**
+- Create: `src/PMS.Infrastructure/Jobs/NotificationDispatchJob.cs`
+- Create: `src/PMS.Infrastructure/Jobs/GoalDeadlineReminderJob.cs`
+- Create: `src/PMS.Infrastructure/Jobs/SessionExpiryJob.cs`
+- Modify: `src/PMS.Api/Program.cs` (register recurring jobs)
+- Create: `tests/PMS.Infrastructure.Tests/Jobs/NotificationDispatchJobTests.cs`
+- Create: `tests/PMS.Infrastructure.Tests/Jobs/GoalDeadlineReminderJobTests.cs`
+- Create: `tests/PMS.Infrastructure.Tests/Jobs/SessionExpiryJobTests.cs`
+
+- [ ] **Step 1: Create NotificationDispatchJob**
+
+```csharp
+// src/PMS.Infrastructure/Jobs/NotificationDispatchJob.cs
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Persistence;
+
+namespace PMS.Infrastructure.Jobs;
+
+public class NotificationDispatchJob
+{
+    private readonly PmsDbContext _db;
+    private readonly ILogger<NotificationDispatchJob> _logger;
+    // Inject WhatsAppApiClient / email sender as needed
+
+    public NotificationDispatchJob(PmsDbContext db, ILogger<NotificationDispatchJob> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    [AutomaticRetry(Attempts = 0)] // Job handles its own retry logic via Notification.RetryCount
+    public async Task ExecuteAsync(CancellationToken ct)
+    {
+        var pending = await _db.Notifications
+            .Where(n => n.Status == NotificationStatus.Pending)
+            .OrderBy(n => n.CreatedAt)
+            .Take(50) // Batch size
+            .ToListAsync(ct);
+
+        foreach (var notification in pending)
+        {
+            try
+            {
+                // TODO: Dispatch via WhatsAppApiClient or email service based on notification.Channel
+                notification.MarkSent();
+                _logger.LogInformation("Dispatched notification {Id} via {Channel}",
+                    notification.Id, notification.Channel);
+            }
+            catch (Exception ex)
+            {
+                notification.MarkFailed(ex.Message);
+                _logger.LogWarning(ex, "Failed to dispatch notification {Id}", notification.Id);
+
+                if (notification.CanRetry)
+                {
+                    notification.ResetForRetry();
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+}
+```
+
+- [ ] **Step 2: Create GoalDeadlineReminderJob**
+
+```csharp
+// src/PMS.Infrastructure/Jobs/GoalDeadlineReminderJob.cs
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Persistence;
+
+namespace PMS.Infrastructure.Jobs;
+
+public class GoalDeadlineReminderJob
+{
+    private readonly PmsDbContext _db;
+    private readonly ILogger<GoalDeadlineReminderJob> _logger;
+
+    public GoalDeadlineReminderJob(PmsDbContext db, ILogger<GoalDeadlineReminderJob> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    [AutomaticRetry(Attempts = 3)]
+    public async Task ExecuteAsync(CancellationToken ct)
+    {
+        var sevenDaysFromNow = DateTime.UtcNow.Date.AddDays(7);
+        var today = DateTime.UtcNow.Date;
+
+        var goalsDueSoon = await _db.Set<Goal>()
+            .Include(g => g.Employee)
+            .Where(g => g.Status == GoalStatus.Active
+                && g.DueDate.HasValue
+                && g.DueDate.Value.Date >= today
+                && g.DueDate.Value.Date <= sevenDaysFromNow)
+            .ToListAsync(ct);
+
+        var notificationsCreated = 0;
+
+        foreach (var goal in goalsDueSoon)
+        {
+            // Avoid duplicate reminders: check if we already sent one today for this goal
+            var alreadySent = await _db.Notifications
+                .AnyAsync(n => n.RecipientEmployeeId == goal.EmployeeId
+                    && n.Subject == $"Goal deadline reminder: {goal.Title}"
+                    && n.CreatedAt.Date == today, ct);
+
+            if (alreadySent) continue;
+
+            var channel = goal.Employee.PreferredChannel == PreferredChannel.WhatsApp
+                ? NotificationChannel.WhatsApp
+                : NotificationChannel.Email;
+
+            var notification = new Notification
+            {
+                RecipientEmployeeId = goal.EmployeeId,
+                Channel = channel,
+                Subject = $"Goal deadline reminder: {goal.Title}",
+                MessageContent = $"Your goal \"{goal.Title}\" is due on {goal.DueDate:dd MMM yyyy}. Current progress: {goal.Progress}%."
+            };
+
+            _db.Notifications.Add(notification);
+            notificationsCreated++;
+        }
+
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Goal deadline reminder job: {Count} reminders created", notificationsCreated);
+    }
+}
+```
+
+- [ ] **Step 3: Create SessionExpiryJob**
+
+```csharp
+// src/PMS.Infrastructure/Jobs/SessionExpiryJob.cs
+using Hangfire;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Persistence;
+
+namespace PMS.Infrastructure.Jobs;
+
+public class SessionExpiryJob
+{
+    private readonly PmsDbContext _db;
+    private readonly ILogger<SessionExpiryJob> _logger;
+    private static readonly TimeSpan SessionTimeout = TimeSpan.FromMinutes(30);
+
+    public SessionExpiryJob(PmsDbContext db, ILogger<SessionExpiryJob> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    [AutomaticRetry(Attempts = 3)]
+    public async Task ExecuteAsync(CancellationToken ct)
+    {
+        var cutoff = DateTime.UtcNow - SessionTimeout;
+
+        var expiredSessions = await _db.ConversationSessions
+            .Where(s => s.Status == SessionStatus.Active && s.LastActivityAt < cutoff)
+            .ToListAsync(ct);
+
+        foreach (var session in expiredSessions)
+        {
+            session.Expire();
+        }
+
+        await _db.SaveChangesAsync(ct);
+
+        if (expiredSessions.Count > 0)
+        {
+            _logger.LogInformation("Session expiry job: expired {Count} inactive sessions", expiredSessions.Count);
+        }
+    }
+}
+```
+
+- [ ] **Step 4: Register all jobs in Program.cs**
+
+Add to `src/PMS.Api/Program.cs` alongside existing SageSyncJob registration:
+
+```csharp
+using PMS.Infrastructure.Jobs;
+
+// Existing:
+RecurringJob.AddOrUpdate<SageSyncJob>(
+    "sage-sync-daily",
+    job => job.ExecuteAsync(CancellationToken.None),
+    Cron.Daily(2, 0));
+
+// New jobs:
+RecurringJob.AddOrUpdate<NotificationDispatchJob>(
+    "notification-dispatch",
+    job => job.ExecuteAsync(CancellationToken.None),
+    "*/30 * * * * *"); // Every 30 seconds
+
+RecurringJob.AddOrUpdate<GoalDeadlineReminderJob>(
+    "goal-deadline-reminders",
+    job => job.ExecuteAsync(CancellationToken.None),
+    Cron.Daily(8, 0)); // 08:00 AM daily
+
+RecurringJob.AddOrUpdate<SessionExpiryJob>(
+    "session-expiry",
+    job => job.ExecuteAsync(CancellationToken.None),
+    "*/5 * * * *"); // Every 5 minutes
+```
+
+- [ ] **Step 5: Create tests for NotificationDispatchJob**
+
+```csharp
+// tests/PMS.Infrastructure.Tests/Jobs/NotificationDispatchJobTests.cs
+using Microsoft.Extensions.Logging.Abstractions;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Jobs;
+
+namespace PMS.Infrastructure.Tests.Jobs;
+
+public class NotificationDispatchJobTests : IClassFixture<DatabaseFixture>
+{
+    private readonly DatabaseFixture _fixture;
+
+    public NotificationDispatchJobTests(DatabaseFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public async Task Dispatches_pending_notifications()
+    {
+        using var db = _fixture.CreateContext();
+        db.Notifications.Add(new Notification
+        {
+            RecipientEmployeeId = Guid.NewGuid(),
+            Channel = NotificationChannel.WhatsApp,
+            Subject = "Test",
+            MessageContent = "Hello"
+        });
+        await db.SaveChangesAsync();
+
+        var job = new NotificationDispatchJob(db, NullLogger<NotificationDispatchJob>.Instance);
+        await job.ExecuteAsync(CancellationToken.None);
+
+        var notification = await db.Notifications.FirstAsync();
+        Assert.Equal(NotificationStatus.Sent, notification.Status);
+    }
+}
+```
+
+- [ ] **Step 6: Create tests for GoalDeadlineReminderJob**
+
+```csharp
+// tests/PMS.Infrastructure.Tests/Jobs/GoalDeadlineReminderJobTests.cs
+using Microsoft.Extensions.Logging.Abstractions;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Jobs;
+
+namespace PMS.Infrastructure.Tests.Jobs;
+
+public class GoalDeadlineReminderJobTests : IClassFixture<DatabaseFixture>
+{
+    private readonly DatabaseFixture _fixture;
+
+    public GoalDeadlineReminderJobTests(DatabaseFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public async Task Creates_reminder_for_goals_due_in_7_days()
+    {
+        using var db = _fixture.CreateContext();
+        var employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" };
+        db.Set<Employee>().Add(employee);
+        var goal = new Goal
+        {
+            Title = "Q1 Target",
+            EmployeeId = employee.Id,
+            Status = GoalStatus.Active,
+            DueDate = DateTime.UtcNow.AddDays(5)
+        };
+        db.Set<Goal>().Add(goal);
+        await db.SaveChangesAsync();
+
+        var job = new GoalDeadlineReminderJob(db, NullLogger<GoalDeadlineReminderJob>.Instance);
+        await job.ExecuteAsync(CancellationToken.None);
+
+        var notifications = await db.Notifications.Where(n => n.RecipientEmployeeId == employee.Id).ToListAsync();
+        Assert.Single(notifications);
+        Assert.Contains("Q1 Target", notifications[0].Subject);
+    }
+
+    [Fact]
+    public async Task Does_not_create_duplicate_reminders()
+    {
+        using var db = _fixture.CreateContext();
+        var employee = new Employee { FirstName = "Test", LastName = "User2", Email = "test2@test.com" };
+        db.Set<Employee>().Add(employee);
+        var goal = new Goal
+        {
+            Title = "Q1 Target 2",
+            EmployeeId = employee.Id,
+            Status = GoalStatus.Active,
+            DueDate = DateTime.UtcNow.AddDays(3)
+        };
+        db.Set<Goal>().Add(goal);
+        await db.SaveChangesAsync();
+
+        var job = new GoalDeadlineReminderJob(db, NullLogger<GoalDeadlineReminderJob>.Instance);
+        await job.ExecuteAsync(CancellationToken.None);
+        await job.ExecuteAsync(CancellationToken.None); // Run twice
+
+        var notifications = await db.Notifications.Where(n => n.RecipientEmployeeId == employee.Id).ToListAsync();
+        Assert.Single(notifications); // Only one reminder, not two
+    }
+}
+```
+
+- [ ] **Step 7: Create tests for SessionExpiryJob**
+
+```csharp
+// tests/PMS.Infrastructure.Tests/Jobs/SessionExpiryJobTests.cs
+using Microsoft.Extensions.Logging.Abstractions;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.Infrastructure.Jobs;
+
+namespace PMS.Infrastructure.Tests.Jobs;
+
+public class SessionExpiryJobTests : IClassFixture<DatabaseFixture>
+{
+    private readonly DatabaseFixture _fixture;
+
+    public SessionExpiryJobTests(DatabaseFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public async Task Expires_sessions_inactive_for_30_minutes()
+    {
+        using var db = _fixture.CreateContext();
+        var session = new ConversationSession
+        {
+            EmployeeId = Guid.NewGuid(),
+            PhoneNumber = "+27821234567",
+            Status = SessionStatus.Active,
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-35),
+            CurrentFlowId = "main-menu"
+        };
+        db.ConversationSessions.Add(session);
+        await db.SaveChangesAsync();
+
+        var job = new SessionExpiryJob(db, NullLogger<SessionExpiryJob>.Instance);
+        await job.ExecuteAsync(CancellationToken.None);
+
+        var updated = await db.ConversationSessions.FindAsync(session.Id);
+        Assert.Equal(SessionStatus.Expired, updated!.Status);
+        Assert.Null(updated.CurrentFlowId);
+    }
+
+    [Fact]
+    public async Task Does_not_expire_recently_active_sessions()
+    {
+        using var db = _fixture.CreateContext();
+        var session = new ConversationSession
+        {
+            EmployeeId = Guid.NewGuid(),
+            PhoneNumber = "+27829876543",
+            Status = SessionStatus.Active,
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-10)
+        };
+        db.ConversationSessions.Add(session);
+        await db.SaveChangesAsync();
+
+        var job = new SessionExpiryJob(db, NullLogger<SessionExpiryJob>.Instance);
+        await job.ExecuteAsync(CancellationToken.None);
+
+        var updated = await db.ConversationSessions.FindAsync(session.Id);
+        Assert.Equal(SessionStatus.Active, updated!.Status);
+    }
+}
+```
+
+- [ ] **Step 8: Run tests**
+
+```bash
+dotnet test
+```
+
+Expected: All tests pass, including new job tests.
+
+- [ ] **Step 9: Commit**
+
+```bash
+git add src/PMS.Infrastructure/Jobs/ src/PMS.Api/Program.cs tests/PMS.Infrastructure.Tests/Jobs/
+git commit -m "feat: add Hangfire jobs for notification dispatch, goal reminders, and session expiry"
+```
+
+---
+
+## Task 19: WhatsApp — Complete Auth Flow & Session Management [^](#table-of-contents)
+
+**Files:**
+- Modify: `src/PMS.WhatsApp/Services/PinAuthService.cs` (complete implementation)
+- Modify: `src/PMS.WhatsApp/Controllers/WebhookController.cs` (phone lookup, session management)
+- Create: `src/PMS.Domain/Enums/PinSetupStatus.cs`
+- Modify: `src/PMS.Domain/Entities/Employee.cs` (add PinHash, PinSetupStatus, PinFailedAttempts, PinLockedUntil)
+- Create: `tests/PMS.Application.Tests/WhatsApp/PinAuthServiceTests.cs`
+
+- [ ] **Step 1: Add PIN fields to Employee entity**
+
+Add to `src/PMS.Domain/Entities/Employee.cs`:
+
+```csharp
+// WhatsApp PIN authentication
+public string? PinHash { get; set; }
+public bool HasPinSetup => PinHash != null;
+public int PinFailedAttempts { get; set; } = 0;
+public DateTime? PinLockedUntil { get; set; }
+public const int MaxPinAttempts = 3;
+
+public bool IsPinLocked => PinLockedUntil.HasValue && PinLockedUntil.Value > DateTime.UtcNow;
+
+public void LockPin()
+{
+    PinLockedUntil = DateTime.UtcNow.AddMinutes(15); // 15-minute lockout
+    PinFailedAttempts = 0;
+}
+
+public void ResetPinAttempts()
+{
+    PinFailedAttempts = 0;
+    PinLockedUntil = null;
+}
+```
+
+- [ ] **Step 2: Complete PinAuthService implementation**
+
+```csharp
+// src/PMS.WhatsApp/Services/PinAuthService.cs
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Cryptography.KeyDerivation;
+using Microsoft.EntityFrameworkCore;
+using PMS.Domain.Entities;
+using PMS.Infrastructure.Persistence;
+
+namespace PMS.WhatsApp.Services;
+
+public class PinAuthService
+{
+    private readonly PmsDbContext _db;
+
+    public PinAuthService(PmsDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<Employee?> FindEmployeeByPhoneAsync(string phoneNumber, CancellationToken ct)
+    {
+        return await _db.Set<Employee>()
+            .FirstOrDefaultAsync(e => e.PhoneNumber == phoneNumber && !e.IsDeleted, ct);
+    }
+
+    public string HashPin(string pin)
+    {
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        string hashed = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+            password: pin,
+            salt: salt,
+            prf: KeyDerivationPrf.HMACSHA256,
+            iterationCount: 100_000,
+            numBytesRequested: 32));
+
+        return $"{Convert.ToBase64String(salt)}:{hashed}";
+    }
+
+    public bool VerifyPin(string pin, string pinHash)
+    {
+        var parts = pinHash.Split(':');
+        if (parts.Length != 2) return false;
+
+        byte[] salt = Convert.FromBase64String(parts[0]);
+        string expectedHash = parts[1];
+
+        string actualHash = Convert.ToBase64String(KeyDerivation.Pbkdf2(
+            password: pin,
+            salt: salt,
+            prf: KeyDerivationPrf.HMACSHA256,
+            iterationCount: 100_000,
+            numBytesRequested: 32));
+
+        return CryptographicOperations.FixedTimeEquals(
+            Convert.FromBase64String(expectedHash),
+            Convert.FromBase64String(actualHash));
+    }
+
+    public async Task<(bool Success, string Message)> SetupPinAsync(
+        Guid employeeId, string pin, CancellationToken ct)
+    {
+        if (pin.Length != 4 || !pin.All(char.IsDigit))
+            return (false, "PIN must be exactly 4 digits.");
+
+        var employee = await _db.Set<Employee>().FindAsync([employeeId], ct);
+        if (employee == null) return (false, "Employee not found.");
+
+        employee.PinHash = HashPin(pin);
+        employee.ResetPinAttempts();
+        await _db.SaveChangesAsync(ct);
+
+        return (true, "PIN set up successfully. You can now use it for secure actions.");
+    }
+
+    public async Task<(bool Success, string Message)> VerifyPinAsync(
+        Guid employeeId, string pin, CancellationToken ct)
+    {
+        var employee = await _db.Set<Employee>().FindAsync([employeeId], ct);
+        if (employee == null) return (false, "Employee not found.");
+
+        if (employee.IsPinLocked)
+        {
+            var remaining = (employee.PinLockedUntil!.Value - DateTime.UtcNow).Minutes;
+            return (false, $"Too many failed attempts. Account locked for {remaining} more minutes.");
+        }
+
+        if (!employee.HasPinSetup)
+            return (false, "No PIN set up. Please set up your PIN first.");
+
+        if (VerifyPin(pin, employee.PinHash!))
+        {
+            employee.ResetPinAttempts();
+            await _db.SaveChangesAsync(ct);
+            return (true, "PIN verified.");
+        }
+
+        employee.PinFailedAttempts++;
+        if (employee.PinFailedAttempts >= Employee.MaxPinAttempts)
+        {
+            employee.LockPin();
+        }
+        await _db.SaveChangesAsync(ct);
+
+        var attemptsLeft = Employee.MaxPinAttempts - employee.PinFailedAttempts;
+        return (false, attemptsLeft > 0
+            ? $"Incorrect PIN. {attemptsLeft} attempt(s) remaining."
+            : "Too many failed attempts. Account locked for 15 minutes.");
+    }
+}
+```
+
+- [ ] **Step 3: Update WebhookController with phone lookup and session management**
+
+Add to `src/PMS.WhatsApp/Controllers/WebhookController.cs`:
+
+```csharp
+// In the message-handling method, after extracting the phone number and message text:
+
+// 1. Look up employee by phone number
+var employee = await _pinAuthService.FindEmployeeByPhoneAsync(phoneNumber, ct);
+if (employee == null)
+{
+    await _whatsAppClient.SendMessageAsync(phoneNumber,
+        "Sorry, your phone number is not registered in the system. Please contact HR.");
+    return Ok();
+}
+
+// 2. Upsert ConversationSession
+var session = await _db.ConversationSessions
+    .FirstOrDefaultAsync(s => s.PhoneNumber == phoneNumber && s.Status == SessionStatus.Active, ct);
+
+if (session == null)
+{
+    session = new ConversationSession
+    {
+        EmployeeId = employee.Id,
+        PhoneNumber = phoneNumber,
+        Status = SessionStatus.Active
+    };
+    _db.ConversationSessions.Add(session);
+}
+else
+{
+    session.RecordActivity();
+}
+
+// 3. Log every inbound message
+_db.MessageLogs.Add(new MessageLog
+{
+    Direction = MessageDirection.Inbound,
+    PhoneNumber = phoneNumber,
+    MessageText = messageText,
+    SessionId = session.Id
+});
+
+await _db.SaveChangesAsync(ct);
+
+// 4. PIN setup check for first-time users
+if (!employee.HasPinSetup)
+{
+    // Route to PIN setup flow
+    session.CurrentFlowId = "pin-setup";
+    await _db.SaveChangesAsync(ct);
+    await _whatsAppClient.SendMessageAsync(phoneNumber,
+        "Welcome! For security, please set up a 4-digit PIN. Reply with your chosen PIN:");
+    return Ok();
+}
+
+// 5. Route to conversation engine for flow handling
+```
+
+- [ ] **Step 4: Create PinAuthService tests**
+
+```csharp
+// tests/PMS.Application.Tests/WhatsApp/PinAuthServiceTests.cs
+using PMS.WhatsApp.Services;
+
+namespace PMS.Application.Tests.WhatsApp;
+
+public class PinAuthServiceTests
+{
+    [Fact]
+    public void HashPin_produces_different_hashes_for_same_pin()
+    {
+        var service = CreateService();
+        var hash1 = service.HashPin("1234");
+        var hash2 = service.HashPin("1234");
+        Assert.NotEqual(hash1, hash2); // Different salts
+    }
+
+    [Fact]
+    public void VerifyPin_returns_true_for_correct_pin()
+    {
+        var service = CreateService();
+        var hash = service.HashPin("5678");
+        Assert.True(service.VerifyPin("5678", hash));
+    }
+
+    [Fact]
+    public void VerifyPin_returns_false_for_wrong_pin()
+    {
+        var service = CreateService();
+        var hash = service.HashPin("5678");
+        Assert.False(service.VerifyPin("0000", hash));
+    }
+
+    [Fact]
+    public void VerifyPin_returns_false_for_malformed_hash()
+    {
+        var service = CreateService();
+        Assert.False(service.VerifyPin("1234", "not-a-valid-hash"));
+    }
+
+    private static PinAuthService CreateService()
+    {
+        // PinAuthService needs PmsDbContext but HashPin/VerifyPin are pure functions
+        return new PinAuthService(null!);
+    }
+}
+```
+
+- [ ] **Step 5: Run tests**
+
+```bash
+dotnet test
+```
+
+Expected: All tests pass, including 4 new PinAuthService tests.
+
+- [ ] **Step 6: Create EF migration for new fields**
+
+```bash
+cd src/PMS.Api
+dotnet ef migrations add AddWhatsAppSessionsAndNotifications -- --connection-string "Host=localhost;Database=pms;Username=pms;Password=pms"
+```
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/PMS.Domain/Entities/Employee.cs src/PMS.WhatsApp/Services/PinAuthService.cs src/PMS.WhatsApp/Controllers/WebhookController.cs tests/PMS.Application.Tests/WhatsApp/
+git commit -m "feat: complete WhatsApp PIN auth flow with session management and rate limiting"
+```
+
+---
+
+## Test Matrix & Acceptance Criteria [^](#table-of-contents)
+
+See **[Phase 1 Test & Acceptance Criteria](2026-03-19-pms-phase1-test-acceptance.md)** — a separate document tracking:
+- All 30 automated tests with pass/fail status
+- Test gaps and priorities
+- Manual acceptance criteria for Web App, API, and WhatsApp (with numbered IDs for easy reference)
+- Bugs & issues log
+- Task completion status
+
+When testing, just describe what you tried and what happened — Claude will update the status and log any bugs.
+
+---
+
+## Summary [^](#table-of-contents)
 
 Phase 1 delivers:
 - **Clean Architecture** solution with Domain, Application, Infrastructure, API, Web, and WhatsApp projects
@@ -4083,6 +5325,10 @@ Phase 1 delivers:
 - **JWT authentication** with role-based claims (flags enum)
 - **Blazor WASM** frontend with MudBlazor — dashboard, goal list/form, sync upload
 - **WhatsApp** webhook + conversation engine with main menu and goal progress flows
+- **WhatsApp session management** — ConversationSession tracking, MessageLog for all messages, automatic session expiry after 30 minutes of inactivity
+- **WhatsApp PIN authentication** — secure 4-digit PIN setup and verification with PBKDF2 hashing, rate limiting (3 attempts then 15-minute lockout)
+- **Notification system** — Notification entity with status lifecycle (Pending/Sent/Delivered/Failed), retry logic (up to 3 attempts), WhatsApp and Email channels
+- **Hangfire** background job engine with PostgreSQL storage — scheduled Sage sync, notification dispatch (every 30s), goal deadline reminders (daily at 08:00), session expiry cleanup (every 5 minutes)
 - **PostgreSQL** via Docker Compose with EF Core migrations
 - **Integration tests** with Testcontainers
 - **Seed data** with realistic South African names and org structure

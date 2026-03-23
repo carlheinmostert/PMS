@@ -32,13 +32,13 @@
 
 ---
 
-## Test Matrix
+## Test Matrix [^](#table-of-contents)
 
-### Automated Tests (50 tests across 4 projects)
+### Automated Tests (50 tests across 4 projects) [^](#table-of-contents)
 
 Run all tests: `dotnet test` from the solution root.
 
-#### Domain Tests (12 tests)
+#### Domain Tests (12 tests) [^](#table-of-contents)
 
 | Test | What it verifies | Status |
 |------|-----------------|--------|
@@ -55,7 +55,7 @@ Run all tests: `dotnet test` from the solution root.
 | `KeyResultTests.Progress_capped_at_100_percent` | 15/10 returns 100%, not 150% | Pass |
 | `KeyResultTests.Zero_target_returns_zero_progress` | Division by zero handled gracefully | Pass |
 
-#### Application Tests (9 tests)
+#### Application Tests (9 tests) [^](#table-of-contents)
 
 | Test | What it verifies | Status |
 |------|-----------------|--------|
@@ -69,7 +69,7 @@ Run all tests: `dotnet test` from the solution root.
 | `GetOrganogramQueryHandlerTests.Handle_ReturnsEmployeeAndDepartmentNodes` | Organogram returns both employee and department nodes with correct parent links | Pass |
 | `GetOrganogramQueryHandlerTests.Handle_SetsIsDepartmentHead_WhenEmployeeIsHead` | Department head flag set correctly from Department.HeadId | Pass |
 
-#### Infrastructure Tests (6 tests)
+#### Infrastructure Tests (6 tests) [^](#table-of-contents)
 
 | Test | What it verifies | Status |
 |------|-----------------|--------|
@@ -80,14 +80,14 @@ Run all tests: `dotnet test` from the solution root.
 | `ExcelSyncProviderTests.Reads_departments_from_Excel` | ClosedXML parses department rows correctly | Pass |
 | `ExcelSyncProviderTests.Throws_on_missing_required_columns` | Bad Excel files rejected with clear error | Pass |
 
-#### API Integration Tests (2 tests)
+#### API Integration Tests (2 tests) [^](#table-of-contents)
 
 | Test | What it verifies | Status |
 |------|-----------------|--------|
 | `GoalsControllerTests.Create_goal_returns_201` | POST /api/v1/goals → 201 Created | Pass |
 | `GoalsControllerTests.Get_nonexistent_goal_returns_404` | GET /api/v1/goals/{bad-id} → 404 | Pass |
 
-### Test Gaps (not yet covered)
+### Test Gaps (not yet covered) [^](#table-of-contents)
 
 | Area | What's missing | Priority |
 |------|---------------|----------|
@@ -101,16 +101,16 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Acceptance Criteria — Web App
+## Acceptance Criteria — Web App [^](#table-of-contents)
 
-### Dashboard (`/`)
+### Dashboard (`/`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | D1 | See KPI cards: Active Goals, Pending Reviews, Feedback Given, Action Items | Pass | |
 | D2 | Cards show placeholder values (data wiring comes in later phases) | Fail | Shows dashes (—) instead of meaningful placeholder values |
 
-### Goals (`/goals`, `/goals/new`, `/goals/{id}`, `/goals/{id}/edit`)
+### Goals (`/goals`, `/goals/new`, `/goals/{id}`, `/goals/{id}/edit`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -122,7 +122,7 @@ Run all tests: `dotnet test` from the solution root.
 | G6 | New goals default to Draft status | Pass | |
 | G7 | Logged-in user only sees goals scoped to them (own goals, or direct reports if manager) | Fail | BUG-3: all goals visible to all users |
 
-### Employee Directory (`/employees`, `/employees/{id}`)
+### Employee Directory (`/employees`, `/employees/{id}`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -131,7 +131,7 @@ Run all tests: `dotnet test` from the solution root.
 | E3 | Edit PMS-owned fields: Role (multi-select), Phone, Preferred Channel | Not tested | |
 | E4 | See employee's direct reports and goal summary | Not tested | |
 
-### Departments (`/departments`, `/departments/{id}`)
+### Departments (`/departments`, `/departments/{id}`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -139,7 +139,7 @@ Run all tests: `dotnet test` from the solution root.
 | DEP2 | See department employees and head assignment | Not tested | |
 | DEP3 | Edit department head assignment | Not tested | |
 
-### Data Sync (`/admin/sync`)
+### Data Sync (`/admin/sync`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -148,21 +148,21 @@ Run all tests: `dotnet test` from the solution root.
 | S3 | View sync history with timestamps and change counts | Not tested | |
 | S4 | Auto-detect file type (Sage vs PMS Bulk Edit) on upload | Not tested | |
 
-### Login (`/login`)
+### Login (`/login`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | L1 | Enter email, receive JWT token, stored in localStorage | Pass | Tested with lerato.khumalo@company.co.za |
 | L2 | Auth token attached to all subsequent API requests | Pass | App loads after login |
 
-### Navigation
+### Navigation [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
 | N1 | Sidebar shows grouped links: Dashboard, Goals, Directory, Data Sync | Not tested | |
 | N2 | Role-based filtering: non-admin users don't see Admin section | Not tested | |
 
-### Organogram (`/organogram`)
+### Organogram (`/organogram`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -197,7 +197,7 @@ Run all tests: `dotnet test` from the solution root.
 | O29 | Works in Safari -- no foreignObject positioning bugs on click, select, expand | Not tested | |
 | O30 | Works in Chrome -- all features functional | Not tested | |
 
-#### HR Admin Only
+#### HR Admin Only [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -207,7 +207,7 @@ Run all tests: `dotnet test` from the solution root.
 | OA4 | Drag-and-drop enabled for HR Admin (disabled for other roles) | Not tested | |
 | OA5 | Successful reassignment refreshes the chart | Not tested | |
 
-### Employee Directory Enhancements (`/employees`)
+### Employee Directory Enhancements (`/employees`) [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -224,7 +224,7 @@ Run all tests: `dotnet test` from the solution root.
 | ED11 | Status defaults to Active filter | Not tested | |
 | ED12 | "View in Organogram" navigates to /organogram?highlight={id} and highlights the employee | Not tested | |
 
-### CRUD Entity Form Standard
+### CRUD Entity Form Standard [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -241,7 +241,7 @@ Run all tests: `dotnet test` from the solution root.
 | FS11 | Department Head uses EntitySelector with search (replaces MudSelect dropdown) | Not tested | |
 | FS12 | KeyResults use InlineChildEditor with per-column IsReadOnly for status-dependent editability | Not tested | |
 
-### ERD Updates
+### ERD Updates [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -251,7 +251,7 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Acceptance Criteria — API
+## Acceptance Criteria — API [^](#table-of-contents)
 
 | # | Endpoint | Criteria | Status | Notes |
 |---|----------|---------|--------|-------|
@@ -277,7 +277,7 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Acceptance Criteria — WhatsApp
+## Acceptance Criteria — WhatsApp [^](#table-of-contents)
 
 | # | Flow | Criteria | Status | Notes |
 |---|------|---------|--------|-------|
@@ -286,7 +286,7 @@ Run all tests: `dotnet test` from the solution root.
 | W3 | PIN Auth | Phone number + 4-digit PIN → authenticates employee | Not tested | |
 | W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake works | Not tested | |
 
-### WhatsApp Session Management
+### WhatsApp Session Management [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -297,7 +297,7 @@ Run all tests: `dotnet test` from the solution root.
 | WS5 | PIN required for sensitive actions (viewing goals, updating progress) | Not tested | |
 | WS6 | Rate limiting on PIN attempts (lock after 3 failures for 15 minutes) | Not tested | |
 
-### Notifications
+### Notifications [^](#table-of-contents)
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
@@ -308,7 +308,7 @@ Run all tests: `dotnet test` from the solution root.
 
 ---
 
-## Bugs & Issues
+## Bugs & Issues [^](#table-of-contents)
 
 _No bugs reported yet. When testing, describe what you tried and what happened — Claude will log issues here._
 
@@ -321,7 +321,7 @@ _No bugs reported yet. When testing, describe what you tried and what happened �
 
 ---
 
-## Task Status
+## Task Status [^](#table-of-contents)
 
 | Task | Description | Status |
 |------|------------|--------|
