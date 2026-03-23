@@ -8,6 +8,7 @@
 | 1.0 | 2026-03-21 | Initial spec: combined view, semantic zoom, d3-org-chart integration, access control, context menu, search, drag-and-drop management |
 | 2.0 | 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
 | 2.1 | 2026-03-22 | Safari compatibility and UI refinements: foreignObject DOM mutation rule (never modify after initial render); SVG rect glow for selection instead of border overlay; three SVG hover action icons (magnifier, tree, chevron) replacing always-visible icons; hidden built-in expand/collapse button; double-click to toggle next level; d3 zoom transform for centering; ResizeObserver only updates SVG dimensions; node templates simplified (no position:absolute, no inline SVGs, text glyphs for badges) |
+| 2.2 | 2026-03-23 | Document silent data refresh behaviour (expansion/zoom state preservation on panel close); add department head movement warning for cross-department reassignment |
 
 ## Table of Contents
 
@@ -22,6 +23,7 @@
   - [Tech Stack](#tech-stack)
   - [Component Structure](#component-structure)
   - [Data Flow](#data-flow)
+  - [Silent Data Refresh](#silent-data-refresh)
 - [Organogram Views](#organogram-views)
   - [Zoomed-Out View (Departments)](#zoomed-out-view-departments)
   - [Zoomed-In View (Employees)](#zoomed-in-view-employees)
@@ -40,6 +42,7 @@
   - [Floating Action Icons](#floating-action-icons)
   - [Drag-and-Drop Management (HR Admin)](#drag-and-drop-management-hr-admin)
   - [Search](#search)
+  - [Department Head Movement Warning](#department-head-movement-warning)
 - [Navigation Integration](#navigation-integration)
   - [Sidebar Placement](#sidebar-placement)
   - [My Team Dashboard Widget](#my-team-dashboard-widget)
@@ -178,6 +181,29 @@ HR Admin drags node onto another
   -> Blazor calls PUT /api/v1/employees/{id} to update ManagerId or DepartmentId
   -> on success, JS updates chart data and re-renders
 ```
+
+### Silent Data Refresh
+[^ toc](#table-of-contents)
+
+When the detail panel is closed (after a potential edit), the organogram refreshes its data silently -- no loading spinner, no chart destruction. Data is updated in-place via the JS `updateData()` method.
+
+The `updateData()` method performs these steps:
+
+1. Captures current expansion state (which nodes are expanded/collapsed) by reading `_expanded` flags from allNodes
+2. Captures current zoom/pan transform
+3. Runs tree unification on the new data (department head re-parenting, cross-department fixes, virtual root)
+4. Sets `_expanded` flags on new data objects matching previously expanded nodes
+5. Calls `chart.data(data).render()` which preserves expansion state
+6. Restores zoom/pan transform
+7. Re-adds SVG action icons
+
+Additional details:
+
+- A cache-busting query parameter (`?_=timestamp`) is appended to the API call to ensure fresh data from the server
+- Focus path (breadcrumbs) are preserved in Blazor state and re-applied after refresh
+- The same silent refresh applies when navigating to `/organogram` from other pages
+
+**Why this matters:** Users can edit entities in the detail panel and see changes reflected immediately in the organogram without losing their drill-down state, expanded nodes, or zoom position. The previous approach (full reload) destroyed the chart and reset to the default 2-level expansion.
 
 ## Organogram Views
 [^ toc](#table-of-contents)
@@ -371,6 +397,15 @@ Drag-and-drop is disabled for non-HR Admin roles.
   - Department results: "Department Name (N employees)"
 - Selecting a result zooms/pans to the node with a highlight pulse animation
 - **Navigate from Employee Directory:** Clicking "View in Organogram" from the Employee Directory navigates to `/organogram?highlight={id}` which auto-selects the employee, expands ancestors, and centers the view on their node
+
+### Department Head Movement Warning
+[^ toc](#table-of-contents)
+
+When an HR Admin changes an employee's department and that employee is the head of their current department, a confirmation dialog warns:
+
+> "This employee is currently the head of {Department}. Moving them will leave it without a head."
+
+The same warning appears when unlinking a department head from their department via the LinkableCollection component. The user can cancel or proceed.
 
 ## Navigation Integration
 [^ toc](#table-of-contents)
