@@ -56,8 +56,8 @@
     else
     {
         <div style="flex: 1; display: flex; gap: 12px; min-height: 0">
-            @* Chart area *@
-            <div id="chart-wrapper" style="flex: 1; min-height: 0; background: white; border-radius: 4px; overflow: hidden; position: relative; border: 1px solid #e0e0e0">
+            @* Chart area — click on background closes unpinned panel *@
+            <div id="chart-wrapper" @onclick="OnChartAreaClicked" style="flex: 1; min-height: 0; background: white; border-radius: 4px; overflow: hidden; position: relative; border: 1px solid #e0e0e0">
                 <PmsOrganogram @ref="_chart"
                                Data="_nodes"
                                EnableDragDrop="_isHrAdmin"
@@ -113,7 +113,7 @@
                     </div>
 
                     @* Entity detail content *@
-                    <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative">
+                    <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative; padding: 16px">
                         @if (_selectedNode.NodeType == "employee")
                         {
                             <PMS.Web.Pages.Employees.EmployeeDetail @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" Embedded="true" />
@@ -187,8 +187,9 @@
     // Resizable panel + pin
     private ElementReference _panelRef;
     private int _panelWidth = 600;
-    private bool _isPinned;
+    private bool _isPinned = false;
     private bool _isDragging;
+    private bool _nodeJustClicked;
     private const int PanelMinWidth = 400;
     private const int PanelMaxWidth = 800;
     private const int PanelDefaultWidth = 600;
@@ -231,10 +232,16 @@
             _isHrAdmin = Auth.IsHrAdmin();
 
             // Load pin state and panel width from localStorage
+            // Default to unpinned; only pin if explicitly saved as "true"
             try
             {
                 var pinnedVal = await JS.InvokeAsync<string?>("localStorage.getItem", "pms-panel-pinned");
                 _isPinned = pinnedVal == "true";
+                // Clear any stale pinned state — default experience is unpinned
+                if (pinnedVal is null)
+                {
+                    await JS.InvokeVoidAsync("localStorage.setItem", "pms-panel-pinned", "false");
+                }
 
                 if (_isPinned)
                 {
@@ -370,8 +377,24 @@
         }
     }
 
+    private async Task OnChartAreaClicked()
+    {
+        // Node clicks (from JS interop) set this flag; skip close if a node was just clicked
+        if (_nodeJustClicked)
+        {
+            _nodeJustClicked = false;
+            return;
+        }
+        // Only auto-retract if unpinned and panel is open
+        if (!_isPinned && _panelOpen)
+        {
+            await ClosePanel();
+        }
+    }
+
     private async Task HandleNodeClicked((Guid Id, string NodeType) args)
     {
+        _nodeJustClicked = true;
         // Toggle: clicking the same node again deselects
         if (_selectedNode != null && _selectedNode.Id == args.Id)
         {
