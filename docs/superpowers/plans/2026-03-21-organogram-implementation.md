@@ -12,6 +12,33 @@
 
 ---
 
+## Table of Contents
+
+- [File Structure](#file-structure)
+  - [New Files](#new-files)
+  - [Modified Files](#modified-files)
+- [Task 1: Organogram DTO and Query Handler](#task-1-organogram-dto-and-query-handler)
+- [Task 2: API Endpoint](#task-2-api-endpoint)
+- [Task 3: JS Interop Layer](#task-3-js-interop-layer)
+- [Task 4: Blazor Client Models](#task-4-blazor-client-models)
+- [Task 5: PmsOrganogram Wrapper Component](#task-5-pmsorganogram-wrapper-component)
+- [Task 6: Organogram Page](#task-6-organogram-page)
+- [Task 7: Navigation Integration](#task-7-navigation-integration)
+- [Task 8: My Team Dashboard Widget](#task-8-my-team-dashboard-widget)
+- [Task 9: Integration Testing](#task-9-integration-testing)
+- [Task 10: d3-flextree Dependency and Unified Tree](#task-10-d3-flextree-dependency-and-unified-tree)
+- [Task 11: Focus Drill-Down with Accumulating Breadcrumbs](#task-11-focus-drill-down-with-accumulating-breadcrumbs)
+- [Task 12: Collapsible Detail Panel with Embedded Entity Forms](#task-12-collapsible-detail-panel-with-embedded-entity-forms)
+- [Task 13: Node Icons, Selection Highlight, and Floating Action Buttons](#task-13-node-icons-selection-highlight-and-floating-action-buttons)
+- [Task 14: In-Place Editing via Embedded Parameter](#task-14-in-place-editing-via-embedded-parameter)
+- [Task 15: Colour Palette Customisation](#task-15-colour-palette-customisation)
+- [Task 16: Employee Directory Grid Enhancements](#task-16-employee-directory-grid-enhancements)
+- [Task 17: Excel-Style Column Filters and Organogram Highlight Navigation](#task-17-excel-style-column-filters-and-organogram-highlight-navigation)
+- [Task 18: Safari Compatibility Fixes](#task-18-safari-compatibility-fixes)
+- [Task 19: SVG Hover Action Icons](#task-19-svg-hover-action-icons)
+- [Summary](#summary)
+
+
 ## File Structure
 [^ toc](#table-of-contents)
 

@@ -25,6 +25,8 @@
 - [Task 8: Refactor DepartmentDetail.razor](#task-8-refactor-departmentdetailrazor)
 - [Task 9: Refactor GoalDetail.razor](#task-9-refactor-goaldetailrazor)
 - [Task 10: Integration Testing](#task-10-integration-testing)
+- [Dependency Graph](#dependency-graph)
+- [Key Design Decisions](#key-design-decisions)
 
 ---
 

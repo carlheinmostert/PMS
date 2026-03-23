@@ -10,6 +10,33 @@
 
 ---
 
+## Table of Contents
+
+- [Phased Plan Structure](#phased-plan-structure)
+- [File Structure](#file-structure)
+- [Task 1: Solution Scaffold & Docker Compose](#task-1-solution-scaffold-docker-compose)
+- [Task 2: Domain Layer — Base Entity, Enums, Employee & Department](#task-2-domain-layer-base-entity-enums-employee-department)
+- [Task 3: Infrastructure — EF Core DbContext & Migrations](#task-3-infrastructure-ef-core-dbcontext-migrations)
+- [Task 4: Domain — Goal & KeyResult Entities](#task-4-domain-goal-keyresult-entities)
+- [Task 5: Application Layer — Goal Use Cases (Commands & Queries)](#task-5-application-layer-goal-use-cases-commands-queries)
+- [Task 6: Application Layer — Sync Engine](#task-6-application-layer-sync-engine)
+- [Task 7: Infrastructure — Excel Sync Provider](#task-7-infrastructure-excel-sync-provider)
+- [Task 8: Infrastructure — JWT Auth & DI Registration](#task-8-infrastructure-jwt-auth-di-registration)
+- [Task 9: API Layer — Controllers & Startup](#task-9-api-layer-controllers-startup)
+- [Task 10: Blazor WASM Frontend — Layout & Goal Pages](#task-10-blazor-wasm-frontend-layout-goal-pages)
+- [Task 11: Admin — Excel Sync Upload Page](#task-11-admin-excel-sync-upload-page)
+- [Task 12: End-to-End Verification & Seed Data](#task-12-end-to-end-verification-seed-data)
+- [Task 13: Final Verification & Cleanup](#task-13-final-verification-cleanup)
+- [Task 14: WhatsApp Webhook & Conversation Engine](#task-14-whatsapp-webhook-conversation-engine)
+- [Task 15: Background Job Engine (Hangfire)](#task-15-background-job-engine-hangfire)
+- [Task 16: Domain — ConversationSession & MessageLog Entities](#task-16-domain-conversationsession-messagelog-entities)
+- [Task 17: Domain — Notification Entity & Infrastructure](#task-17-domain-notification-entity-infrastructure)
+- [Task 18: Hangfire Jobs — Notifications, Goal Reminders, Session Expiry](#task-18-hangfire-jobs-notifications-goal-reminders-session-expiry)
+- [Task 19: WhatsApp — Complete Auth Flow & Session Management](#task-19-whatsapp-complete-auth-flow-session-management)
+- [Test Matrix & Acceptance Criteria](#test-matrix-acceptance-criteria)
+- [Summary](#summary)
+
+
 ## Phased Plan Structure
 [^ toc](#table-of-contents)
 

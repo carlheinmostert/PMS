@@ -57,7 +57,7 @@
   - [Blazor Wrapper Component](#blazor-wrapper-component)
   - [Safari Compatibility Rules](#safari-compatibility-rules)
   - [Selection and Centering](#selection-and-centering)
-- [Audit & Security](#audit--security)
+- [Audit & Security](#audit-security)
 - [States and Error Handling](#states-and-error-handling)
 - [Design Decisions](#design-decisions)
   - [Graduating Department Hierarchy from Parking Lot](#graduating-department-hierarchy-from-parking-lot)
