@@ -6,6 +6,7 @@
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject IDialogService Dialog
 @inject AuthService Auth
 
 <PageTitle>@PageTitle — PMS</PageTitle>
@@ -349,6 +350,20 @@ else
     {
         try
         {
+            // Warn if removing the department head
+            if (_department?.HeadId == emp.Id)
+            {
+                var confirmed = await Dialog.ShowMessageBoxAsync(
+                    "Department Head Warning",
+                    $"This employee is currently the head of {_department.Name}. " +
+                    "Removing them will leave the department without a head. " +
+                    "You should assign a new department head after this change.",
+                    yesText: "Proceed Anyway",
+                    cancelText: "Cancel");
+                if (confirmed != true)
+                    return;
+            }
+
             var command = new UpdateEmployeeModel { ClearDepartment = true };
             var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
             if (response.IsSuccessStatusCode)

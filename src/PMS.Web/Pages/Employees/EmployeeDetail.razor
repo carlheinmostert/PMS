@@ -6,6 +6,7 @@
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject IDialogService Dialog
 @inject AuthService Auth
 
 <PageTitle>@PageTitle — PMS</PageTitle>
@@ -387,6 +388,29 @@ else
         _saving = true;
         try
         {
+            // Warn if moving a department head to a different department
+            if (_isHrAdmin && _editDepartmentId.HasValue && _editDepartmentId != _employee!.DepartmentId
+                && _employee.DepartmentId.HasValue)
+            {
+                var currentDept = await Http.GetFromJsonAsync<DepartmentDetailModel>(
+                    $"api/v1/departments/{_employee.DepartmentId}");
+                if (currentDept?.HeadId == EmployeeId)
+                {
+                    var confirmed = await Dialog.ShowMessageBoxAsync(
+                        "Department Head Warning",
+                        $"This employee is currently the head of {currentDept.Name}. " +
+                        "Moving them to a different department will leave it without a head. " +
+                        "You should assign a new department head after this change.",
+                        yesText: "Proceed Anyway",
+                        cancelText: "Cancel");
+                    if (confirmed != true)
+                    {
+                        _saving = false;
+                        return;
+                    }
+                }
+            }
+
             var command = new UpdateEmployeeModel
             {
                 Role = string.Join(", ", _selectedRoles),
