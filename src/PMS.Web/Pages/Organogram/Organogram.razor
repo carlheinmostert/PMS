@@ -248,8 +248,8 @@
             _panelOpen = false;
             if (_chart != null)
                 await _chart.ClearSelection();
-            // Reload data in case the embedded form saved changes
-            await LoadData();
+            // Reload data in case the embedded form saved changes, restore focus state
+            await ReloadAndRestoreState();
             return;
         }
 
@@ -271,8 +271,30 @@
         _panelOpen = false;
         if (_chart != null)
             await _chart.ClearSelection();
-        // Reload data in case the embedded form saved changes
+        // Reload data in case the embedded form saved changes, then restore focus state
+        await ReloadAndRestoreState();
+    }
+
+    private async Task ReloadAndRestoreState()
+    {
+        // Remember current focus path
+        var savedFocusPath = _focusPath.ToList();
+
         await LoadData();
+
+        // After data reloads and chart re-initializes, restore the focus if we were drilled in
+        if (savedFocusPath.Count > 0 && _chart != null)
+        {
+            // Wait for chart to initialize
+            await Task.Delay(500);
+            // Re-apply the last focus
+            var lastFocus = savedFocusPath[^1];
+            await _chart.FocusNode(lastFocus.Id);
+            // Restore the full breadcrumb path
+            _focusPath = savedFocusPath;
+            RebuildBreadcrumbs();
+            StateHasChanged();
+        }
     }
 
     private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
