@@ -227,7 +227,9 @@
 
         try
         {
-            _nodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>("api/v1/organogram");
+            // Add cache-busting query parameter to ensure fresh data on every load
+            var cacheBuster = DateTime.UtcNow.Ticks;
+            _nodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>($"api/v1/organogram?_={cacheBuster}");
             _loading = false;
         }
         catch
