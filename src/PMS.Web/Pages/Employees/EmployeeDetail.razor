@@ -67,49 +67,49 @@ else
             <div>
                 <div class="field-label">
                     First Name
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@_employee.FirstName</div>
             </div>
             <div>
                 <div class="field-label">
                     Last Name
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@_employee.LastName</div>
             </div>
             <div>
                 <div class="field-label">
                     Email
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@_employee.Email</div>
             </div>
             <div>
                 <div class="field-label">
                     Job Title
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@(_employee.Title ?? "—")</div>
             </div>
             <div>
                 <div class="field-label">
                     Job Level
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@(_employee.JobLevel ?? "—")</div>
             </div>
             <div>
                 <div class="field-label">
                     Hire Date
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">@(_employee.HireDate?.ToString("d MMM yyyy") ?? "—")</div>
             </div>
             <div>
                 <div class="field-label">
                     Status
-                    @if (IsEditMode) { <span class="sage-label"> — Synced from Sage</span> }
+                    <span class="sage-label"> — Synced from Sage</span>
                 </div>
                 <div class="field-value">
                     <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)">@_employee.Status</MudChip>
