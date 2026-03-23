@@ -124,39 +124,73 @@ else
         @* ── Organisation (Sage-owned) ── *@
         <div class="section-header">Organisation</div>
 
-        <div class="field-grid mb-4">
-            <div>
-                @* HR Admin can override; all other roles see read-only + Sage label *@
-                <EntitySelector TItem="DepartmentSummaryModel"
-                                Label="Department"
-                                Value="_editDepartmentId"
-                                ValueChanged="@(id => _editDepartmentId = id)"
-                                ReadOnly="@(!IsEditMode || !_isHrAdmin)"
-                                SageLabel="@(!_isHrAdmin)"
-                                ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
-                                InitialDisplayText="@_employee.DepartmentName"
-                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<DepartmentSummaryModel>>($"api/v1/departments?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                DisplayFunc="@(d => d.Name)"
-                                DetailFunc="@(d => d.HeadName ?? "")"
-                                NavigateUrl="@(d => $"/departments/{d.Id}")"
-                                IdFunc="@(d => d.Id)" />
-            </div>
-            <div>
-                @* HR Admin can override; all other roles see read-only + Sage label *@
-                <EntitySelector TItem="EmployeeSummaryModel"
-                                Label="Manager"
-                                Value="_editManagerId"
-                                ValueChanged="@(id => _editManagerId = id)"
-                                ReadOnly="@(!IsEditMode || !_isHrAdmin)"
-                                SageLabel="@(!_isHrAdmin)"
-                                ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
-                                InitialDisplayText="@_employee.ManagerName"
-                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<EmployeeSummaryModel>>($"api/v1/employees?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                DisplayFunc="@(e => e.FullName)"
-                                DetailFunc="@(e => e.Title ?? "")"
-                                NavigateUrl="@(e => $"/employees/{e.Id}")"
-                                IdFunc="@(e => e.Id)" />
-            </div>
+        <div style="font-size:15px;color:#374151;line-height:2.2">
+            @if (IsViewMode || !_isHrAdmin)
+            {
+                <a href="#" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.Title ?? "No title")</a>
+                <span style="color:#9ca3af;font-size:12px">(job title)</span>
+                @: in
+                @if (_employee.DepartmentId.HasValue)
+                {
+                    <a href="/departments/@_employee.DepartmentId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.DepartmentName ?? "--")</a>
+                }
+                else
+                {
+                    <span style="font-weight:600">--</span>
+                }
+                <span style="color:#9ca3af;font-size:12px">(department)</span>
+                <br />
+                @: reports to
+                @if (_employee.ManagerId.HasValue)
+                {
+                    <a href="/employees/@_employee.ManagerId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.ManagerName ?? "--")</a>
+                }
+                else
+                {
+                    <span style="font-weight:600">--</span>
+                }
+                <span style="color:#9ca3af;font-size:12px">(manager)</span>
+                <span style="font-size:9px;color:#d97706;font-style:italic;margin-left:8px">Synced from Sage</span>
+            }
+            else
+            {
+                @* Edit mode for HR Admin *@
+                <span style="font-weight:600;color:#2563eb">@(_employee.Title ?? "No title")</span>
+                <span style="color:#9ca3af;font-size:12px">(job title)</span>
+                @: in
+                <span style="display:inline-block;vertical-align:baseline;min-width:200px">
+                    <EntitySelector TItem="DepartmentSummaryModel"
+                                    Label=""
+                                    Value="_editDepartmentId"
+                                    ValueChanged="@(id => _editDepartmentId = id)"
+                                    ReadOnly="false"
+                                    ShowOverrideWarning="true"
+                                    InitialDisplayText="@_employee.DepartmentName"
+                                    SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<DepartmentSummaryModel>>($"api/v1/departments?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                    DisplayFunc="@(d => d.Name)"
+                                    DetailFunc="@(d => d.HeadName ?? "")"
+                                    NavigateUrl="@(d => $"/departments/{d.Id}")"
+                                    IdFunc="@(d => d.Id)" />
+                </span>
+                <span style="color:#9ca3af;font-size:12px">(department)</span>
+                <br />
+                @: reports to
+                <span style="display:inline-block;vertical-align:baseline;min-width:200px">
+                    <EntitySelector TItem="EmployeeSummaryModel"
+                                    Label=""
+                                    Value="_editManagerId"
+                                    ValueChanged="@(id => _editManagerId = id)"
+                                    ReadOnly="false"
+                                    ShowOverrideWarning="true"
+                                    InitialDisplayText="@_employee.ManagerName"
+                                    SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<EmployeeSummaryModel>>($"api/v1/employees?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                    DisplayFunc="@(e => e.FullName)"
+                                    DetailFunc="@(e => e.Title ?? "")"
+                                    NavigateUrl="@(e => $"/employees/{e.Id}")"
+                                    IdFunc="@(e => e.Id)" />
+                </span>
+                <span style="color:#9ca3af;font-size:12px">(manager)</span>
+            }
         </div>
 
         <div class="section-divider"></div>
