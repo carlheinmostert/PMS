@@ -130,9 +130,9 @@ else
             <span style="color:#9ca3af;font-size:12px;margin-left:4px">(job title)</span>
             <text> in </text>
             @* Department — inline editable for HR Admin *@
-            @if (_editingField == "department")
+            @if (_editingField == "department" && IsEditMode)
             {
-                <span style="display:inline-flex;align-items:center;vertical-align:baseline">
+                <span style="display:inline-flex;align-items:center;vertical-align:middle">
                     <MudAutocomplete T="DepartmentSummaryModel"
                                      @ref="_deptAutocomplete"
                                      SearchFunc="SearchDepartmentsAsync"
@@ -157,7 +157,7 @@ else
                           @onclick="@(() => _editingField = null)">&#x2715;</span>
                 </span>
             }
-            else if (_isHrAdmin)
+            else if (_isHrAdmin && IsEditMode)
             {
                 <span class="org-editable" @onclick="@(() => _editingField = "department")">
                     @(_employee.DepartmentName ?? "--")
@@ -177,9 +177,9 @@ else
             <br />
             <text>reports to </text>
             @* Manager — inline editable for HR Admin *@
-            @if (_editingField == "manager")
+            @if (_editingField == "manager" && IsEditMode)
             {
-                <span style="display:inline-flex;align-items:center;vertical-align:baseline">
+                <span style="display:inline-flex;align-items:center;vertical-align:middle">
                     <MudAutocomplete T="EmployeeSummaryModel"
                                      @ref="_mgrAutocomplete"
                                      SearchFunc="SearchManagersAsync"
@@ -204,7 +204,7 @@ else
                           @onclick="@(() => _editingField = null)">&#x2715;</span>
                 </span>
             }
-            else if (_isHrAdmin)
+            else if (_isHrAdmin && IsEditMode)
             {
                 <span class="org-editable" @onclick="@(() => _editingField = "manager")">
                     @(_employee.ManagerName ?? "--")
