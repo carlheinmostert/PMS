@@ -7,6 +7,7 @@
 |---------|------|---------|
 | 1.0 | 2026-03-22 | Initial spec: three relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, form styling standard, per-entity application matrix |
 | 1.1 | 2026-03-22 | Renamed from "Relationship Editing & Form Standards" to "CRUD Entity Form Standard" to reflect broader scope as the central reference for all entity form conventions |
+| 1.2 | 2026-03-23 | Added Pattern 4: LinkableCollection for editable inverse collections (search-to-link, X-to-unlink). Updated Employee, Department, Goal entity tables. |
 
 ## Table of Contents
 
@@ -18,6 +19,7 @@
   - [Pattern 1: EntitySelector (Zero-to-One)](#pattern-1-entityselector-zero-to-one)
   - [Pattern 2: InlineChildEditor (One-to-Many Owned)](#pattern-2-inlinechildeditor-one-to-many-owned)
   - [Pattern 3: RelatedCollection (Read-Only Inverse)](#pattern-3-relatedcollection-read-only-inverse)
+  - [Pattern 4: LinkableCollection (Editable Inverse Collection)](#pattern-4-linkablecollection-editable-inverse-collection)
 - [Sage Override UX](#sage-override-ux)
 - [Application to Entities](#application-to-entities)
   - [Employee Form](#employee-form)
@@ -34,7 +36,7 @@
 ## Overview
 [^ toc](#table-of-contents)
 
-Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Three reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
+Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Four reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
 
 Currently, each entity page implements its own ad-hoc approach to relationship editing -- some use MudSelect dropdowns, some use bespoke inline forms, and some hide relationships entirely. Form layouts vary in spacing, label style, and density. This spec establishes a single set of patterns that all entity pages must follow, starting with the three Phase 1 entities (Employee, Department, Goal) and extending to all future phases.
 
@@ -58,7 +60,7 @@ Currently, each entity page implements its own ad-hoc approach to relationship e
 ## Relationship Editing Patterns
 [^ toc](#table-of-contents)
 
-Three patterns cover every entity relationship in the PMS data model. Each pattern maps to a single reusable Blazor component.
+Four patterns cover every entity relationship in the PMS data model. Each pattern maps to a single reusable Blazor component.
 
 ### Pattern 1: EntitySelector (Zero-to-One)
 [^ toc](#table-of-contents)
@@ -182,6 +184,45 @@ Three patterns cover every entity relationship in the PMS data model. Each patte
 | NavigateUrl | Func | Returns the navigation URL per item |
 | DefaultExpanded | bool | Whether to start expanded (default: false) |
 
+### Pattern 4: LinkableCollection (Editable Inverse Collection)
+[^ toc](#table-of-contents)
+
+**Purpose:** For inverse collections where the FK lives on the OTHER entity, but you want to be able to link/unlink existing entities from the current form. This modifies the child entity's FK to point to (or away from) the current entity.
+
+**Examples:** Employee.DirectReports (updates child's ManagerId), Employee.Goals (updates child's EmployeeId), Department.Employees (updates child's DepartmentId)
+
+**View mode:**
+- Same as RelatedCollection: expandable section with count badge, collapsed by default, clickable list
+
+**Edit mode:**
+- Same expandable section but with a search bar at the top
+- Search finds existing entities and shows them with their current assignment (e.g., "currently reports to James Nkosi")
+- Clicking + on a search result links it (sets child.FK = currentEntity.Id)
+- Each linked item has an X (unlink) button that clears the child's FK
+- For Sage-owned FKs: HR Admin only, with amber warning banner
+
+**Sage-owned considerations:**
+- DirectReports modifies Employee.ManagerId (Sage-owned) -- HR Admin only with warning
+- Goals modifies Goal.EmployeeId (not Sage-owned) -- available to all authorized users
+
+**Component parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| TItem | type param | The related entity type |
+| Items | IEnumerable | Current linked items |
+| Label | string | Section header text |
+| SearchFunc | Func | Async search function returning candidate entities |
+| DisplayFunc | Func | Returns primary display text per item |
+| DetailFunc | Func | Returns detail text per item (optional) |
+| CurrentAssignmentFunc | Func | Returns current assignment text shown in search results (optional) |
+| NavigateUrl | Func | Returns the navigation URL per item |
+| OnLink | EventCallback | Fires when a search result is linked (sets child.FK = currentEntity.Id) |
+| OnUnlink | EventCallback | Fires when a linked item is unlinked (clears child.FK) |
+| ReadOnly | bool | Disables editing -- renders as RelatedCollection (view mode only) |
+| ShowOverrideWarning | bool | Shows the Sage override amber warning |
+| DefaultExpanded | bool | Whether to start expanded (default: false) |
+
 ## Sage Override UX
 [^ toc](#table-of-contents)
 
@@ -219,8 +260,8 @@ Sage-owned fields require special handling because Sage is the system of record.
 |-------|---------|-----------|-------|
 | Manager | EntitySelector | EntitySelector of Employee | Sage-owned. Read-only for non-HR-Admin. HR Admin: selector with override warning |
 | Department | EntitySelector | EntitySelector of Department | Sage-owned. Read-only for non-HR-Admin. HR Admin: selector with override warning |
-| Direct Reports | RelatedCollection | RelatedCollection of Employee | Shows name + job title. Collapsed by default |
-| Goals | RelatedCollection | RelatedCollection of Goal | Shows title + status badge. Collapsed by default |
+| Direct Reports | LinkableCollection | LinkableCollection of Employee | Sage-owned (modifies child ManagerId). HR Admin: search-to-link with override warning. Others: read-only. Shows name + job title |
+| Goals | LinkableCollection | LinkableCollection of Goal | Search-to-link/unlink. Shows title + status badge. Available to all authorized users |
 
 ### Department Form
 [^ toc](#table-of-contents)
@@ -229,7 +270,7 @@ Sage-owned fields require special handling because Sage is the system of record.
 |-------|---------|-----------|-------|
 | Head | EntitySelector | EntitySelector of Employee | Replaces current MudSelect dropdown. Searchable with rich preview |
 | Parent Department | EntitySelector | EntitySelector of Department | Sage-owned. Read-only for non-HR-Admin. HR Admin: future override capability |
-| Employees | RelatedCollection | RelatedCollection of Employee | Shows name + job title. Collapsed by default |
+| Employees | LinkableCollection | LinkableCollection of Employee | Sage-owned (modifies child DepartmentId). HR Admin: search-to-link with override warning. Others: read-only. Shows name + job title |
 | Child Departments | RelatedCollection | RelatedCollection of Department | Shows name + head name. Collapsed by default |
 
 ### Goal Form
@@ -254,7 +295,7 @@ All entity detail/edit pages must use the `.pms-form` CSS class to ensure visual
 - Sections separated by subtle 1px dividers (`#e5e7eb`) with 20px top and bottom margin
 - Section headers: 13px font size, semibold (600 weight), `#374151` colour
 - Overall form max-width: 900px or container-appropriate
-- RelatedCollection sections appear after all editable fields, grouped at the bottom
+- RelatedCollection and LinkableCollection sections appear after all editable fields, grouped at the bottom
 
 ### Field Styling
 [^ toc](#table-of-contents)
@@ -326,6 +367,8 @@ src/PMS.Web/Components/
   InlineChildEditor.razor.cs      -- Code-behind with column rendering and add/delete
   RelatedCollection.razor         -- Read-only inverse collection with expand/collapse
   RelatedCollection.razor.cs      -- Code-behind with expand state and navigation
+  LinkableCollection.razor        -- Editable inverse collection with search-to-link, X-to-unlink
+  LinkableCollection.razor.cs     -- Code-behind with search, link/unlink callbacks
 ```
 
 Each component is a generic Blazor component (`@typeparam TItem`) placed in the shared `Components` folder so all entity pages can reference them. No per-entity copies -- one component serves all use cases via parameters.
@@ -346,3 +389,6 @@ Each component is a generic Blazor component (`@typeparam TItem`) placed in the 
 | Key Results editing | Bespoke inline form per goal page | InlineChildEditor (generic, reusable) |
 | Form styling | Inconsistent MudBlazor defaults | `.pms-form` standard with compact layout |
 | Sage-owned field editing | Not possible | HR Admin override with amber warning |
+| Employee.DirectReports | Read-only list (RelatedCollection) | LinkableCollection -- HR Admin can search-to-link/unlink with Sage warning |
+| Employee.Goals | Read-only list (RelatedCollection) | LinkableCollection -- search-to-link/unlink goals |
+| Department.Employees | Read-only list (RelatedCollection) | LinkableCollection -- HR Admin can search-to-link/unlink with Sage warning |
