@@ -417,7 +417,7 @@ window.pmsOrganogram = {
             expandGroup.appendChild(expandIcon);
 
             var expandTitle = document.createElementNS(svgNS, 'title');
-            expandTitle.textContent = 'Expand hierarchy';
+            expandTitle.textContent = 'Expand Full Hierarchy';
             expandGroup.appendChild(expandTitle);
 
             var expandFills = [topRect, leftRect, rightRect];
@@ -465,7 +465,7 @@ window.pmsOrganogram = {
             toggleGroup.appendChild(chevron);
 
             var toggleTitle = document.createElementNS(svgNS, 'title');
-            toggleTitle.textContent = 'Toggle next level (or double-click card)';
+            toggleTitle.textContent = 'Expand Next Level (or double-click card)';
             toggleGroup.appendChild(toggleTitle);
 
             toggleGroup.addEventListener('mouseenter', function () {
@@ -856,17 +856,55 @@ window.pmsOrganogram = {
             var target = state.allNodes.filter(function (n) { return String(n.data.id) === id; })[0];
             if (!target) return;
 
-            if (target.children) {
-                // Collapse: hide children
-                target._children = target.children;
-                target.children = null;
-                target.data._expanded = false;
-            } else if (target._children) {
-                // Expand: show children (one level only)
+            if (!target.children && target._children) {
+                // Node is collapsed — expand first level
                 target.children = target._children;
                 target._children = null;
                 target.data._expanded = true;
-                target.children.forEach(function (c) { c.data._expanded = true; });
+                if (target.children) {
+                    target.children.forEach(function (c) { c.data._expanded = true; });
+                }
+            } else if (target.children) {
+                // Node is expanded — find the deepest expanded frontier and expand one more level
+                var expandedOneMore = false;
+
+                function findAndExpandFrontier(node) {
+                    if (!node.children) return;
+                    node.children.forEach(function (child) {
+                        if (child._children && !child.children) {
+                            // This is a frontier node (has hidden children) — expand it
+                            child.children = child._children;
+                            child._children = null;
+                            child.data._expanded = true;
+                            if (child.children) {
+                                child.children.forEach(function (gc) { gc.data._expanded = true; });
+                            }
+                            expandedOneMore = true;
+                        } else if (child.children) {
+                            // Already expanded — recurse deeper
+                            findAndExpandFrontier(child);
+                        }
+                    });
+                }
+
+                findAndExpandFrontier(target);
+
+                if (!expandedOneMore) {
+                    // Fully expanded — collapse back to just direct children
+                    function collapseAllDescendants(node) {
+                        if (node.children) {
+                            node.children.forEach(function (child) {
+                                collapseAllDescendants(child);
+                                if (child.children) {
+                                    child._children = child.children;
+                                    child.children = null;
+                                    child.data._expanded = false;
+                                }
+                            });
+                        }
+                    }
+                    collapseAllDescendants(target);
+                }
             }
 
             this._chart.render();
