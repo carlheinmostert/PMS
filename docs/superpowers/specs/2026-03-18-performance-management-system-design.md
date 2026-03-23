@@ -23,6 +23,7 @@
 | 2.5 | 2026-03-22 | **Feature Specifications:** Added [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) spec -- three reusable relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, and `.pms-form` styling standard. |
 | 2.6 | 2026-03-22 | **CRUD Entity Form Standard Implementation:** All 10 tasks completed -- `.pms-form` CSS standard, three reusable components (EntitySelector, InlineChildEditor, RelatedCollection), API search enhancements (`?search=` on employees/departments/goals), expanded DTOs (GoalSummaryDto, DepartmentSummaryDto, ChildDepartments, ChildGoals, ParentGoal), refactored Employee/Department/Goal detail pages. **ERD Playground:** Sage-synced fields marked with `<<sage>>` stereotype in amber, minimap viewport navigator added (drag, click-to-navigate, scroll-to-zoom). |
 | 2.8 | 2026-03-23 | **Navigation Properties in Entity Tables:** Added navigation properties and inverse collection rows to all 20 entity attribute tables in [Data Model](#data-model). Each entity table now shows resolved FK navigations (e.g., Employee from EmployeeId) and inverse collections (e.g., DirectReports as inverse of Employee.ManagerId). Covers: [Employee](#employee), [Department](#department), [SageSync](#sagesync), [AuditLog](#auditlog), [Goal](#goal), [Key Result](#key-result), [ReviewCycle](#reviewcycle), [Review](#review), [Review Question](#review-question), [Review Response](#review-response), [Peer Nomination](#peer-nomination), [Feedback](#feedback), [Feedback Request](#feedback-request), [Competency](#competency), [JobTitle](#jobtitle), [Role Competency](#role-competency), [Competency Assessment](#competency-assessment), [PIP](#pip), [PIP Goal](#pip-goal), [PIP Check-In](#pip-check-in), [Conversation Session](#conversation-session), [Message Log](#message-log), [Notification](#notification). |
+| 2.9 | 2026-03-23 | **Read Only & Edit Patterns:** Added "Read Only Pattern" and "Edit Pattern" columns to all 23 entity attribute tables in [Data Model](#data-model). Defines how each field renders in view mode (field-value, EntitySelector link, MudChip, collections) and edit mode (MudTextField, MudSelect, MudDatePicker, EntitySelector search, InlineChildEditor, etc.). Sage-owned fields marked with sage-label in read mode and Read-only (Sage) in edit mode. Navigation properties show EntitySelector (link) for read and -- (via FK) for edit. Immutable system entities (AuditLog, SageSync, MessageLog, ConversationSession, Notification) use N/A for edit patterns. |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -431,90 +432,90 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 #### Employee
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Active | Inactive | Business Rules |
-|-----------|------|----------|---------|--------|----------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | |
-| SageEmployeeId | string | Yes | -- | Read-only | Read-only | Synced from Sage, maps to Sage record |
-| Email | string | Yes | -- | Read-only | Read-only | Synced from Sage |
-| FirstName | string | Yes | -- | Read-only | Read-only | Synced from Sage |
-| LastName | string | Yes | -- | Read-only | Read-only | Synced from Sage |
-| Title | string | No | -- | Read-only | Read-only | Synced from Sage, mapped to [JobTitle](#competency-frameworks) during sync |
-| JobLevel | string | No | -- | Read-only | Read-only | Synced from Sage |
-| ManagerId | FK -> Employee | No | -- | Read-only | Read-only | Synced from Sage, self-referencing |
-| DepartmentId | FK -> [Department](#department) | Yes | -- | Read-only | Read-only | Synced from Sage |
-| JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Editable | Read-only | Mapped from Title during sync, links to competency framework |
-| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | Flags enum -- supports multiple roles |
-| PhoneNumber | string | No | -- | Editable | Read-only | Used for WhatsApp channel identification |
-| PinHash | string | No | null | Editable | Read-only | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
-| PinFailedAttempts | int | Yes | 0 | Editable | Read-only | Tracks consecutive failed PIN attempts |
-| PinLockedUntil | DateTime | No | null | Editable | Read-only | Set to 15 minutes from lockout when max attempts (3) reached |
-| PreferredChannel | [Web, WhatsApp] | Yes | Web | Editable | Read-only | |
-| HireDate | DateTime | No | -- | Read-only | Read-only | Synced from Sage |
-| Status | [Active, Inactive] | Yes | Active | Editable | Editable | Synced from Sage |
-| | | | | **Navigation Properties** | | |
-| Department | [Department](#department)? | -- | -- | -- | -- | Resolved from DepartmentId |
-| Manager | [Employee](#employee)? | -- | -- | -- | -- | Resolved from ManagerId |
-| DirectReports | Collection<[Employee](#employee)> | -- | -- | -- | -- | Inverse of Employee.ManagerId |
-| Goals | Collection<[Goal](#goal)> | -- | -- | -- | -- | Inverse of Goal.EmployeeId |
+| Attribute | Type | Required | Default | Active | Inactive | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|--------|----------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | field-value | N/A | |
+| SageEmployeeId | string | Yes | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage, maps to Sage record |
+| Email | string | Yes | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| FirstName | string | Yes | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| LastName | string | Yes | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| Title | string | No | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage, mapped to [JobTitle](#competency-frameworks) during sync |
+| JobLevel | string | No | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| ManagerId | FK -> Employee | No | -- | Read-only | Read-only | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage, self-referencing |
+| DepartmentId | FK -> [Department](#department) | Yes | -- | Read-only | Read-only | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage |
+| JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Editable | Read-only | EntitySelector (link) | EntitySelector (search + preview) | Mapped from Title during sync, links to competency framework |
+| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Editable | Read-only | MudChip | MudSelect (multi, Flags) | Flags enum -- supports multiple roles |
+| PhoneNumber | string | No | -- | Editable | Read-only | field-value | MudTextField | Used for WhatsApp channel identification |
+| PinHash | string | No | null | Editable | Read-only | N/A (hidden) | N/A (hidden) | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
+| PinFailedAttempts | int | Yes | 0 | Editable | Read-only | N/A (hidden) | N/A (hidden) | Tracks consecutive failed PIN attempts |
+| PinLockedUntil | DateTime | No | null | Editable | Read-only | N/A (hidden) | N/A (hidden) | Set to 15 minutes from lockout when max attempts (3) reached |
+| PreferredChannel | [Web, WhatsApp] | Yes | Web | Editable | Read-only | field-value | MudSelect | |
+| HireDate | DateTime | No | -- | Read-only | Read-only | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| Status | [Active, Inactive] | Yes | Active | Editable | Editable | MudChip | Read-only (Sage) | Synced from Sage |
+| | | | | **Navigation Properties** | | | | |
+| Department | [Department](#department)? | -- | -- | -- | -- | EntitySelector (link) | -- (via DepartmentId) | Resolved from DepartmentId |
+| Manager | [Employee](#employee)? | -- | -- | -- | -- | EntitySelector (link) | -- (via ManagerId) | Resolved from ManagerId |
+| DirectReports | Collection<[Employee](#employee)> | -- | -- | -- | -- | LinkableCollection (expandable list) | LinkableCollection (search + link/unlink, HR Admin) | Inverse of Employee.ManagerId |
+| Goals | Collection<[Goal](#goal)> | -- | -- | -- | -- | LinkableCollection (expandable list) | LinkableCollection (search + link/unlink) | Inverse of Goal.EmployeeId |
 
 > **Sage-sourced fields** (Email, FirstName, LastName, Title, JobLevel, ManagerId, DepartmentId, HireDate, Status) are read-only in the PMS -- they are overwritten on each sync.
 
 #### Department
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| SageDepartmentId | string | Yes | -- | Synced from Sage, maps to Sage record |
-| Name | string | Yes | -- | Synced from Sage |
-| ParentDepartmentId | FK -> Department | No | null | **Deferred** -- see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
-| HeadId | FK -> [Employee](#employee) | No | null | |
-| | | | | **Navigation Properties** |
-| Head | [Employee](#employee)? | -- | -- | Resolved from HeadId |
-| ParentDepartment | [Department](#department)? | -- | -- | Resolved from ParentDepartmentId |
-| Employees | Collection<[Employee](#employee)> | -- | -- | Inverse of Employee.DepartmentId |
-| ChildDepartments | Collection<[Department](#department)> | -- | -- | Inverse of Department.ParentDepartmentId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| SageDepartmentId | string | Yes | -- | field-value + sage-label | Read-only (Sage) | Synced from Sage, maps to Sage record |
+| Name | string | Yes | -- | field-value + sage-label | Read-only (Sage) | Synced from Sage |
+| ParentDepartmentId | FK -> Department | No | null | EntitySelector (link) + sage-label | Read-only (Sage) | **Deferred** -- see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
+| HeadId | FK -> [Employee](#employee) | No | null | EntitySelector (link) | EntitySelector (search + preview) | |
+| | | | | **Navigation Properties** | | |
+| Head | [Employee](#employee)? | -- | -- | EntitySelector (link) | -- (via HeadId) | Resolved from HeadId |
+| ParentDepartment | [Department](#department)? | -- | -- | EntitySelector (link) | -- (via ParentDepartmentId) | Resolved from ParentDepartmentId |
+| Employees | Collection<[Employee](#employee)> | -- | -- | LinkableCollection (expandable list) | LinkableCollection (search + link/unlink, HR Admin) | Inverse of Employee.DepartmentId |
+| ChildDepartments | Collection<[Department](#department)> | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Department.ParentDepartmentId |
 
 > Department records are synced from Sage. Fields are read-only in the PMS.
 
 #### SageSync
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| SyncedAt | DateTime | Yes | Now | |
-| Status | [Pending, Completed, Failed] | Yes | Pending | String field, not enum |
-| EmployeesProcessed | int | Yes | 0 | |
-| DepartmentsProcessed | int | Yes | 0 | |
-| EmployeesCreated | int | Yes | 0 | |
-| EmployeesUpdated | int | Yes | 0 | |
-| EmployeesDeactivated | int | Yes | 0 | |
-| DepartmentsCreated | int | Yes | 0 | |
-| DepartmentsUpdated | int | Yes | 0 | |
-| Errors | JSON | No | null | Structured error log for failed records |
-| TriggeredById | FK -> [Employee](#employee) | No | null | Employee who triggered manual sync |
-| | | | | **Navigation Properties** |
-| TriggeredBy | [Employee](#employee)? | -- | -- | Resolved from TriggeredById |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| SyncedAt | DateTime | Yes | Now | field-value | N/A | |
+| Status | [Pending, Completed, Failed] | Yes | Pending | MudChip | N/A | String field, not enum |
+| EmployeesProcessed | int | Yes | 0 | field-value | N/A | |
+| DepartmentsProcessed | int | Yes | 0 | field-value | N/A | |
+| EmployeesCreated | int | Yes | 0 | field-value | N/A | |
+| EmployeesUpdated | int | Yes | 0 | field-value | N/A | |
+| EmployeesDeactivated | int | Yes | 0 | field-value | N/A | |
+| DepartmentsCreated | int | Yes | 0 | field-value | N/A | |
+| DepartmentsUpdated | int | Yes | 0 | field-value | N/A | |
+| Errors | JSON | No | null | field-value | N/A | Structured error log for failed records |
+| TriggeredById | FK -> [Employee](#employee) | No | null | EntitySelector (link) | N/A | Employee who triggered manual sync |
+| | | | | **Navigation Properties** | | |
+| TriggeredBy | [Employee](#employee)? | -- | -- | EntitySelector (link) | -- (via TriggeredById) | Resolved from TriggeredById |
 
 > Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)).
 
 #### AuditLog
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| EntityType | string | Yes | -- | e.g. "Review", "PIP", "Goal" |
-| EntityId | Guid | Yes | -- | |
-| Action | [Created, Updated, Deleted, StateChanged] | Yes | -- | |
-| ChangedById | FK -> [Employee](#employee) | No | null | nullable -- system-initiated changes may not have a user |
-| Channel | [Web, WhatsApp, MCP, System] | Yes | -- | Tracks which channel initiated the change |
-| OldValues | JSON | No | null | Previous state of changed fields |
-| NewValues | JSON | No | null | New state of changed fields |
-| Timestamp | DateTime | Yes | Now | |
-| | | | | **Navigation Properties** |
-| ChangedBy | [Employee](#employee)? | -- | -- | Resolved from ChangedById |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| EntityType | string | Yes | -- | field-value | N/A | e.g. "Review", "PIP", "Goal" |
+| EntityId | Guid | Yes | -- | field-value | N/A | |
+| Action | [Created, Updated, Deleted, StateChanged] | Yes | -- | MudChip | N/A | |
+| ChangedById | FK -> [Employee](#employee) | No | null | EntitySelector (link) | N/A | nullable -- system-initiated changes may not have a user |
+| Channel | [Web, WhatsApp, MCP, System] | Yes | -- | MudChip | N/A | Tracks which channel initiated the change |
+| OldValues | JSON | No | null | field-value | N/A | Previous state of changed fields |
+| NewValues | JSON | No | null | field-value | N/A | New state of changed fields |
+| Timestamp | DateTime | Yes | Now | field-value | N/A | |
+| | | | | **Navigation Properties** | | |
+| ChangedBy | [Employee](#employee)? | -- | -- | EntitySelector (link) | -- (via ChangedById) | Resolved from ChangedById |
 
 > Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance -- PIP data may surface in labor disputes. AuditLog records are immutable -- never updated or deleted.
 
@@ -530,25 +531,25 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 #### Goal
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Draft | Active | Completed | Cancelled | Business Rules |
-|-----------|------|----------|---------|-------|--------|-----------|-----------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set on creation, cannot change |
-| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Max 200 characters |
-| Description | string | No | -- | Editable | Editable | Read-only | Read-only | |
-| Type | [Individual, Team, Organization] | Yes | Individual | Editable | Read-only | Read-only | Read-only | **Deferred** -- Team/Organization types only meaningful with [Goal Cascading](#goal-cascading). MVP: always Individual. |
-| ParentGoalId | FK -> Goal | No | null | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Cascading](#goal-cascading). Field exists in schema but not exposed in UI. |
-| PeriodStart | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
-| PeriodEnd | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
-| Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Editable | Editable | Editable | Editable | See status transitions below |
-| DueDate | DateTime | No | -- | Editable | Editable | Read-only | Read-only | Must be future date on creation |
-| Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | 0-100. All of an employee's goals should sum to 100% |
-| ManualProgress | int | -- | 0 | Read-only | Editable | Read-only | Read-only | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
-| KeyResults | Collection of [KeyResult](#key-result) | No | -- | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | Current values editable while Active. 0-5 per goal |
-| | | | | **Navigation Properties** | | | | |
-| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
-| ParentGoal | [Goal](#goal)? | -- | -- | -- | -- | -- | -- | Resolved from ParentGoalId |
-| ChildGoals | Collection<[Goal](#goal)> | -- | -- | -- | -- | -- | -- | Inverse of Goal.ParentGoalId |
+| Attribute | Type | Required | Default | Draft | Active | Completed | Cancelled | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------|--------|-----------|-----------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | Set on creation, cannot change |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | field-value | MudTextField | Max 200 characters |
+| Description | string | No | -- | Editable | Editable | Read-only | Read-only | field-value | MudTextField | |
+| Type | [Individual, Team, Organization] | Yes | Individual | Editable | Read-only | Read-only | Read-only | MudChip | MudSelect | **Deferred** -- Team/Organization types only meaningful with [Goal Cascading](#goal-cascading). MVP: always Individual. |
+| ParentGoalId | FK -> Goal | No | null | Editable | Read-only | Read-only | Read-only | EntitySelector (link) | EntitySelector (Draft only) | **Deferred** -- see [Goal Cascading](#goal-cascading). Field exists in schema but not exposed in UI. |
+| PeriodStart | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | field-value | MudDatePicker | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
+| PeriodEnd | DateTime | No | -- | Editable | Read-only | Read-only | Read-only | field-value | MudDatePicker | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
+| Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Editable | Editable | Editable | Editable | MudChip | MudSelect | See status transitions below |
+| DueDate | DateTime | No | -- | Editable | Editable | Read-only | Read-only | field-value | MudDatePicker | Must be future date on creation |
+| Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | field-value | MudNumericField | 0-100. All of an employee's goals should sum to 100% |
+| ManualProgress | int | -- | 0 | Read-only | Editable | Read-only | Read-only | field-value (computed) | MudNumericField | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
+| KeyResults | Collection of [KeyResult](#key-result) | No | -- | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | Current values editable while Active. 0-5 per goal |
+| | | | | **Navigation Properties** | | | | | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| ParentGoal | [Goal](#goal)? | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via ParentGoalId) | Resolved from ParentGoalId |
+| ChildGoals | Collection<[Goal](#goal)> | -- | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Goal.ParentGoalId |
 
 **State Diagram**
 
@@ -575,17 +576,17 @@ stateDiagram-v2
 #### Key Result
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Completed (parent) | Cancelled (parent) | Business Rules |
-|-----------|------|----------|---------|----------------|-----------------|--------------------|--------------------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| GoalId | FK -> [Goal](#goal) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set on creation |
-| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | |
-| TargetValue | decimal | Yes | 100 | Editable | Editable | Read-only | Read-only | For Boolean unit, always 1 |
-| CurrentValue | decimal | Yes | 0 | Read-only | Editable | Read-only | Read-only | Updated via progress tracking |
-| Unit | [Percentage, Number, Currency, Boolean] | Yes | Percentage | Editable | Read-only | Read-only | Read-only | Determines input type in UI |
-| Status | [OnTrack, AtRisk, Behind] | Yes | OnTrack | Read-only | Calculated | Read-only | Read-only | Derived from CurrentValue vs TargetValue and DueDate |
-| | | | | **Navigation Properties** | | | | |
-| Goal | [Goal](#goal) | -- | -- | -- | -- | -- | -- | Resolved from GoalId |
+| Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Completed (parent) | Cancelled (parent) | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|----------------|-----------------|--------------------|--------------------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| GoalId | FK -> [Goal](#goal) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | Set on creation |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | field-value | MudTextField | |
+| TargetValue | decimal | Yes | 100 | Editable | Editable | Read-only | Read-only | field-value | MudNumericField | For Boolean unit, always 1 |
+| CurrentValue | decimal | Yes | 0 | Read-only | Editable | Read-only | Read-only | field-value | MudNumericField | Updated via progress tracking |
+| Unit | [Percentage, Number, Currency, Boolean] | Yes | Percentage | Editable | Read-only | Read-only | Read-only | field-value | MudSelect | Determines input type in UI |
+| Status | [OnTrack, AtRisk, Behind] | Yes | OnTrack | Read-only | Calculated | Read-only | Read-only | MudChip | N/A | Derived from CurrentValue vs TargetValue and DueDate |
+| | | | | **Navigation Properties** | | | | | | |
+| Goal | [Goal](#goal) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via GoalId) | Resolved from GoalId |
 
 > Each Goal has 0-5 measurable Key Results. Goals can cascade (ParentGoalId) from org-level down to individual. When a Goal has Key Results, Progress is calculated as the weighted average of Key Result completion percentages.
 
@@ -601,20 +602,20 @@ stateDiagram-v2
 #### ReviewCycle
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Setup | Open | InProgress | Calibration | Closed | Business Rules |
-|-----------|------|----------|---------|-------|------|------------|-------------|--------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| Name | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | e.g. "Q1 2026 Review" |
-| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
-| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Configurable per cycle |
-| DepartmentScope | JSON array of DepartmentIds | No | null | Editable | Read-only | Read-only | Read-only | Read-only | null = org-wide |
-| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
-| EndDate | DateTime | Yes | -- | Editable | Editable | Read-only | Read-only | Read-only | Can extend deadline while Open |
-| Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Editable | Editable | Editable | Editable | Read-only | See status transitions below |
-| Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
-| Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
-| | | | | **Navigation** | | | | | **Properties** |
-| Reviews | Collection<[Review](#review)> | -- | -- | -- | -- | -- | -- | -- | Inverse of Review.CycleId |
+| Attribute | Type | Required | Default | Setup | Open | InProgress | Calibration | Closed | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------|------|------------|-------------|--------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| Name | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudTextField | e.g. "Q1 2026 Review" |
+| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | MudChip | MudSelect | |
+| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | MudChip | MudSelect (multi) | Configurable per cycle |
+| DepartmentScope | JSON array of DepartmentIds | No | null | Editable | Read-only | Read-only | Read-only | Read-only | LinkableCollection (expandable list) | EntitySelector (search + preview, multi) | null = org-wide |
+| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudDatePicker | |
+| EndDate | DateTime | Yes | -- | Editable | Editable | Read-only | Read-only | Read-only | field-value | MudDatePicker | Can extend deadline while Open |
+| Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Editable | Editable | Editable | Editable | Read-only | MudChip | MudSelect | See status transitions below |
+| Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| | | | | **Navigation** | | | | | **Properties** | | |
+| Reviews | Collection<[Review](#review)> | -- | -- | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Review.CycleId |
 
 **State Diagram**
 
@@ -645,22 +646,22 @@ stateDiagram-v2
 #### Review
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | NotStarted | InProgress | Submitted | Acknowledged | Business Rules |
-|-----------|------|----------|---------|------------|------------|-----------|--------------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | The person being reviewed |
-| ReviewerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | The person giving the review |
-| Type | [Self, Manager, Peer, DirectReport] | Yes | -- | Read-only | Read-only | Read-only | Read-only | Set during generation |
-| Status | [NotStarted, InProgress, Submitted, Acknowledged] | Yes | NotStarted | Editable | Editable | Editable | Read-only | See status transitions below |
-| OverallRating | int (1-5) | No | null | Hidden | Editable | Read-only | Read-only | Editable by HR during Calibration phase |
-| SubmittedAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set automatically on submission |
-| Responses | Collection of [ReviewResponse](#review-response) | No | -- | Hidden | Editable | Read-only | Read-only | |
-| | | | | **Navigation** | **Properties** | | | |
-| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | -- | Resolved from CycleId |
-| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
-| Reviewer | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from ReviewerId |
-| PeerNominations | Collection<[PeerNomination](#peer-nomination)> | -- | -- | -- | -- | -- | -- | Nominations for this review |
+| Attribute | Type | Required | Default | NotStarted | InProgress | Submitted | Acknowledged | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|------------|------------|-----------|--------------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | The person being reviewed |
+| ReviewerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | The person giving the review |
+| Type | [Self, Manager, Peer, DirectReport] | Yes | -- | Read-only | Read-only | Read-only | Read-only | MudChip | N/A | Set during generation |
+| Status | [NotStarted, InProgress, Submitted, Acknowledged] | Yes | NotStarted | Editable | Editable | Editable | Read-only | MudChip | MudSelect | See status transitions below |
+| OverallRating | int (1-5) | No | null | Hidden | Editable | Read-only | Read-only | field-value | MudNumericField | Editable by HR during Calibration phase |
+| SubmittedAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | field-value | N/A | Set automatically on submission |
+| Responses | Collection of [ReviewResponse](#review-response) | No | -- | Hidden | Editable | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| | | | | **Navigation** | **Properties** | | | | | |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via CycleId) | Resolved from CycleId |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| Reviewer | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via ReviewerId) | Resolved from ReviewerId |
+| PeerNominations | Collection<[PeerNomination](#peer-nomination)> | -- | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Nominations for this review |
 
 **State Diagram**
 
@@ -681,50 +682,50 @@ stateDiagram-v2
 #### Review Question
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | |
-| Text | string | Yes | -- | The question text |
-| Category | string | No | -- | For grouping in the UI |
-| Type | [Rating, Text, Both] | Yes | -- | Determines expected response format |
-| SortOrder | int | Yes | 0 | Display order within the review form |
-| | | | | **Navigation Properties** |
-| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | Resolved from CycleId |
-| Responses | Collection<[ReviewResponse](#review-response)> | -- | -- | Inverse of ReviewResponse.QuestionId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | |
+| Text | string | Yes | -- | field-value | MudTextField | The question text |
+| Category | string | No | -- | field-value | MudTextField | For grouping in the UI |
+| Type | [Rating, Text, Both] | Yes | -- | MudChip | MudSelect | Determines expected response format |
+| SortOrder | int | Yes | 0 | field-value | MudNumericField | Display order within the review form |
+| | | | | **Navigation Properties** | | |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | EntitySelector (link) | -- (via CycleId) | Resolved from CycleId |
+| Responses | Collection<[ReviewResponse](#review-response)> | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of ReviewResponse.QuestionId |
 
 > Review questions are defined during the Setup phase of a ReviewCycle and are immutable once the cycle moves to Open.
 
 #### Review Response
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| ReviewId | FK -> [Review](#review) | Yes | -- | |
-| QuestionId | FK -> [ReviewQuestion](#review-question) | Yes | -- | |
-| Rating | int (1-5) | No | null | Required when question Type is Rating or Both |
-| Comment | string | No | null | Required when question Type is Text or Both |
-| | | | | **Navigation Properties** |
-| Review | [Review](#review) | -- | -- | Resolved from ReviewId |
-| Question | [ReviewQuestion](#review-question) | -- | -- | Resolved from QuestionId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| ReviewId | FK -> [Review](#review) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | |
+| QuestionId | FK -> [ReviewQuestion](#review-question) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | |
+| Rating | int (1-5) | No | null | field-value | MudNumericField | Required when question Type is Rating or Both |
+| Comment | string | No | null | field-value | MudTextField | Required when question Type is Text or Both |
+| | | | | **Navigation Properties** | | |
+| Review | [Review](#review) | -- | -- | EntitySelector (link) | -- (via ReviewId) | Resolved from ReviewId |
+| Question | [ReviewQuestion](#review-question) | -- | -- | EntitySelector (link) | -- (via QuestionId) | Resolved from QuestionId |
 
 #### Peer Nomination
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Pending | Approved | Rejected | Business Rules |
-|-----------|------|----------|---------|---------|----------|----------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | |
-| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The person being reviewed |
-| NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The nominated peer reviewer |
-| NominatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The manager who nominated |
-| Status | [Pending, Approved, Rejected] | Yes | Pending | Editable | Read-only | Read-only | HR Admin approves/rejects |
-| | | | | **Navigation** | **Properties** | | |
-| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | Resolved from CycleId |
-| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from EmployeeId |
-| NominatedPeer | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from NominatedPeerId |
-| NominatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from NominatedById |
+| Attribute | Type | Required | Default | Pending | Approved | Rejected | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|---------|----------|----------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | field-value | N/A | |
+| CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | The person being reviewed |
+| NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | EntitySelector (link) | EntitySelector (search + preview) | The nominated peer reviewer |
+| NominatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | The manager who nominated |
+| Status | [Pending, Approved, Rejected] | Yes | Pending | Editable | Read-only | Read-only | MudChip | MudSelect | HR Admin approves/rejects |
+| | | | | **Navigation** | **Properties** | | | | |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via CycleId) | Resolved from CycleId |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| NominatedPeer | [Employee](#employee) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via NominatedPeerId) | Resolved from NominatedPeerId |
+| NominatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via NominatedById) | Resolved from NominatedById |
 
 > During Setup, managers nominate 2-3 peers per direct report. HR Admin can approve, reject, or override nominations. When the cycle transitions to Open, approved nominations generate Peer-type [Review](#review) records.
 
@@ -790,37 +791,37 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 #### Feedback
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| FromId | FK -> [Employee](#employee) | Yes | -- | The sender |
-| ToId | FK -> [Employee](#employee) | Yes | -- | The recipient |
-| Content | string | Yes | -- | |
-| Type | [Praise, Constructive] | Yes | -- | |
-| Visibility | [Public, Private, ManagerOnly] | Yes | Private | Controls who can see beyond sender and recipient |
-| RequestId | FK -> [FeedbackRequest](#feedback-request) | No | null | Links to the request if this feedback was solicited |
-| CreatedAt | DateTime | Yes | Now | |
-| | | | | **Navigation Properties** |
-| From | [Employee](#employee) | -- | -- | Resolved from FromId |
-| To | [Employee](#employee) | -- | -- | Resolved from ToId |
-| Request | [FeedbackRequest](#feedback-request)? | -- | -- | Resolved from RequestId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| FromId | FK -> [Employee](#employee) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | The sender |
+| ToId | FK -> [Employee](#employee) | Yes | -- | EntitySelector (link) | EntitySelector (search + preview) | The recipient |
+| Content | string | Yes | -- | field-value | MudTextField | |
+| Type | [Praise, Constructive] | Yes | -- | MudChip | MudSelect | |
+| Visibility | [Public, Private, ManagerOnly] | Yes | Private | field-value | MudSelect | Controls who can see beyond sender and recipient |
+| RequestId | FK -> [FeedbackRequest](#feedback-request) | No | null | EntitySelector (link) | Read-only (immutable after creation) | Links to the request if this feedback was solicited |
+| CreatedAt | DateTime | Yes | Now | field-value | N/A | |
+| | | | | **Navigation Properties** | | |
+| From | [Employee](#employee) | -- | -- | EntitySelector (link) | -- (via FromId) | Resolved from FromId |
+| To | [Employee](#employee) | -- | -- | EntitySelector (link) | -- (via ToId) | Resolved from ToId |
+| Request | [FeedbackRequest](#feedback-request)? | -- | -- | EntitySelector (link) | -- (via RequestId) | Resolved from RequestId |
 
 > Feedback is immutable once created -- it cannot be edited or deleted by the sender. Feedback can be spontaneous or in response to a [FeedbackRequest](#feedback-request).
 
 #### Feedback Request
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Pending | Completed | Declined | Expired | Business Rules |
-|-----------|------|----------|---------|---------|-----------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| RequesterId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| ResponderId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| Message | string | No | null | Read-only | Read-only | Read-only | Read-only | Optional context for the responder |
-| Status | [Pending, Completed, Declined, Expired] | Yes | Pending | Editable | Read-only | Read-only | Read-only | See status transitions below |
-| | | | | **Navigation** | **Properties** | | | |
-| Requester | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from RequesterId |
-| Responder | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from ResponderId |
-| Feedback | [Feedback](#feedback)? | -- | -- | -- | -- | -- | -- | Inverse of Feedback.RequestId |
+| Attribute | Type | Required | Default | Pending | Completed | Declined | Expired | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|---------|-----------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| RequesterId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| ResponderId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | EntitySelector (search + preview) | |
+| Message | string | No | null | Read-only | Read-only | Read-only | Read-only | field-value | MudTextField | Optional context for the responder |
+| Status | [Pending, Completed, Declined, Expired] | Yes | Pending | Editable | Read-only | Read-only | Read-only | MudChip | MudSelect | See status transitions below |
+| | | | | **Navigation** | **Properties** | | | | | |
+| Requester | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via RequesterId) | Resolved from RequesterId |
+| Responder | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via ResponderId) | Resolved from ResponderId |
+| Feedback | [Feedback](#feedback)? | -- | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Feedback.RequestId |
 
 > Visibility controls who can see the feedback beyond the sender and recipient. Feedback requests expire after 14 days (configurable).
 
@@ -852,65 +853,65 @@ stateDiagram-v2
 #### Competency
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| Name | string | Yes | -- | e.g. "Leadership", "Safety Compliance" |
-| Description | string | No | -- | |
-| Category | string | No | -- | For grouping in the UI |
-| | | | | **Navigation Properties** |
-| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | Inverse of RoleCompetency.CompetencyId |
-| Assessments | Collection<[CompetencyAssessment](#competency-assessment)> | -- | -- | Inverse of CompetencyAssessment.CompetencyId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| Name | string | Yes | -- | field-value | MudTextField | e.g. "Leadership", "Safety Compliance" |
+| Description | string | No | -- | field-value | MudTextField | |
+| Category | string | No | -- | field-value | MudTextField | For grouping in the UI |
+| | | | | **Navigation Properties** | | |
+| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | InlineChildEditor (table) | InlineChildEditor (editable table) | Inverse of RoleCompetency.CompetencyId |
+| Assessments | Collection<[CompetencyAssessment](#competency-assessment)> | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of CompetencyAssessment.CompetencyId |
 
 > Competencies are defined by HR Admin and are shared across the organisation. They are linked to specific job titles via [RoleCompetency](#role-competency).
 
 #### JobTitle
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| Name | string | Yes | -- | Normalised title, e.g. "Senior Engineer" |
-| SageTitle | string | Yes | -- | Raw title from Sage, for mapping |
-| JobLevel | string | No | null | |
-| | | | | **Navigation Properties** |
-| Employees | Collection<[Employee](#employee)> | -- | -- | Inverse of Employee.JobTitleId |
-| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | Inverse of RoleCompetency.JobTitleId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| Name | string | Yes | -- | field-value | MudTextField | Normalised title, e.g. "Senior Engineer" |
+| SageTitle | string | Yes | -- | field-value + sage-label | Read-only (Sage) | Raw title from Sage, for mapping |
+| JobLevel | string | No | null | field-value | MudTextField | |
+| | | | | **Navigation Properties** | | |
+| Employees | Collection<[Employee](#employee)> | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Employee.JobTitleId |
+| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | InlineChildEditor (table) | InlineChildEditor (editable table) | Inverse of RoleCompetency.JobTitleId |
 
 > [Employee](#employee).Title is mapped to a JobTitle record during Sage sync. New unique titles from Sage are auto-created as JobTitle records; HR Admin then maps them to competency profiles.
 
 #### Role Competency
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | |
-| CompetencyId | FK -> [Competency](#competency) | Yes | -- | |
-| ExpectedLevel | int (1-5) | Yes | -- | The proficiency level expected for this role |
-| | | | | **Navigation Properties** |
-| JobTitle | [JobTitle](#job-title) | -- | -- | Resolved from JobTitleId |
-| Competency | [Competency](#competency) | -- | -- | Resolved from CompetencyId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | EntitySelector (link) | EntitySelector (search + preview) | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | EntitySelector (link) | EntitySelector (search + preview) | |
+| ExpectedLevel | int (1-5) | Yes | -- | field-value | MudNumericField | The proficiency level expected for this role |
+| | | | | **Navigation Properties** | | |
+| JobTitle | [JobTitle](#job-title) | -- | -- | EntitySelector (link) | -- (via JobTitleId) | Resolved from JobTitleId |
+| Competency | [Competency](#competency) | -- | -- | EntitySelector (link) | -- (via CompetencyId) | Resolved from CompetencyId |
 
 > Links competencies to job titles with expected proficiency levels. Managed by HR Admin.
 
 #### Competency Assessment
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | |
-| CompetencyId | FK -> [Competency](#competency) | Yes | -- | |
-| Level | int (1-5) | Yes | -- | Assessed proficiency level |
-| AssessedById | FK -> [Employee](#employee) | Yes | -- | |
-| ReviewId | FK -> [Review](#review) | No | null | Can be linked to a formal review |
-| AssessedAt | DateTime | Yes | Now | |
-| | | | | **Navigation Properties** |
-| Employee | [Employee](#employee) | -- | -- | Resolved from EmployeeId |
-| Competency | [Competency](#competency) | -- | -- | Resolved from CompetencyId |
-| AssessedBy | [Employee](#employee) | -- | -- | Resolved from AssessedById |
-| Review | [Review](#review)? | -- | -- | Resolved from ReviewId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | EntitySelector (link) | EntitySelector (search + preview) | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | EntitySelector (link) | EntitySelector (search + preview) | |
+| Level | int (1-5) | Yes | -- | field-value | MudNumericField | Assessed proficiency level |
+| AssessedById | FK -> [Employee](#employee) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | |
+| ReviewId | FK -> [Review](#review) | No | null | EntitySelector (link) | EntitySelector (search + preview) | Can be linked to a formal review |
+| AssessedAt | DateTime | Yes | Now | field-value | N/A | |
+| | | | | **Navigation Properties** | | |
+| Employee | [Employee](#employee) | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| Competency | [Competency](#competency) | -- | -- | EntitySelector (link) | -- (via CompetencyId) | Resolved from CompetencyId |
+| AssessedBy | [Employee](#employee) | -- | -- | EntitySelector (link) | -- (via AssessedById) | Resolved from AssessedById |
+| Review | [Review](#review)? | -- | -- | EntitySelector (link) | -- (via ReviewId) | Resolved from ReviewId |
 
 > Assessments can happen during reviews or independently. Immutable once created -- a new assessment supersedes the old one. Tracked in [AuditLog](#audit-log).
 
@@ -926,20 +927,20 @@ stateDiagram-v2
 #### PIP
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Draft | Active | Extended | Completed | Terminated | Business Rules |
-|-----------|------|----------|---------|-------|--------|----------|-----------|------------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | Set on creation |
-| InitiatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | Manager or HR who created it |
-| Reason | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Justification for the PIP |
-| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
-| EndDate | DateTime | Yes | -- | Editable | Editable | Editable | Read-only | Read-only | Can be extended |
-| Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Editable | Editable | Editable | Read-only | Read-only | See status transitions below |
-| Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Add/Edit/Remove | Editable | Editable | Read-only | Read-only | At least 1 required |
-| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Add | Add | Read-only | Read-only | |
-| | | | | **Navigation** | **Properties** | | | | |
-| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
-| InitiatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | Resolved from InitiatedById |
+| Attribute | Type | Required | Default | Draft | Active | Extended | Completed | Terminated | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------|--------|----------|-----------|------------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | Set on creation |
+| InitiatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | Manager or HR who created it |
+| Reason | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudTextField | Justification for the PIP |
+| StartDate | DateTime | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudDatePicker | |
+| EndDate | DateTime | Yes | -- | Editable | Editable | Editable | Read-only | Read-only | field-value | MudDatePicker | Can be extended |
+| Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Editable | Editable | Editable | Read-only | Read-only | MudChip | MudSelect | See status transitions below |
+| Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Add/Edit/Remove | Editable | Editable | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | At least 1 required |
+| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Add | Add | Read-only | Read-only | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| | | | | **Navigation** | **Properties** | | | | | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| InitiatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via InitiatedById) | Resolved from InitiatedById |
 
 > PIP data may surface in labor disputes. Every change is tracked in [AuditLog](#audit-log). PIP records are never deleted.
 
@@ -968,31 +969,31 @@ stateDiagram-v2
 #### PIP Goal
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Extended (parent) | Completed (parent) | Terminated (parent) | Business Rules |
-|-----------|------|----------|---------|----------------|-----------------|-------------------|--------------------|--------------------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| PIPId | FK -> [PIP](#pip) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | |
-| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | |
-| Target | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Measurable success criteria |
-| Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Editable | Editable | Editable | Read-only | Read-only | Individual status changes tracked in AuditLog |
-| SortOrder | int | Yes | 0 | Editable | Editable | Editable | Read-only | Read-only | |
-| | | | | **Navigation** | **Properties** | | | | |
-| PIP | [PIP](#pip) | -- | -- | -- | -- | -- | -- | -- | Resolved from PIPId |
+| Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Extended (parent) | Completed (parent) | Terminated (parent) | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|----------------|-----------------|-------------------|--------------------|--------------------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| PIPId | FK -> [PIP](#pip) | Yes | -- | Read-only | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| Title | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudTextField | |
+| Target | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | field-value | MudTextField | Measurable success criteria |
+| Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Editable | Editable | Editable | Read-only | Read-only | MudChip | MudSelect | Individual status changes tracked in AuditLog |
+| SortOrder | int | Yes | 0 | Editable | Editable | Editable | Read-only | Read-only | field-value | MudNumericField | |
+| | | | | **Navigation** | **Properties** | | | | | | |
+| PIP | [PIP](#pip) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via PIPId) | Resolved from PIPId |
 
 > Each PIP has 1+ goals as separate records for proper audit trail -- individual goal status changes are tracked in [AuditLog](#audit-log).
 
 #### PIP Check-In
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| PIPId | FK -> [PIP](#pip) | Yes | -- | |
-| Date | DateTime | Yes | Now | |
-| Notes | string | Yes | -- | |
-| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | |
-| | | | | **Navigation Properties** |
-| PIP | [PIP](#pip) | -- | -- | Resolved from PIPId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| PIPId | FK -> [PIP](#pip) | Yes | -- | EntitySelector (link) | Read-only (immutable after creation) | |
+| Date | DateTime | Yes | Now | field-value | MudDatePicker | |
+| Notes | string | Yes | -- | field-value | MudTextField | |
+| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | MudChip | MudSelect | |
+| | | | | **Navigation Properties** | | |
+| PIP | [PIP](#pip) | -- | -- | EntitySelector (link) | -- (via PIPId) | Resolved from PIPId |
 
 > Check-ins are immutable once created. They serve as a timestamped record of progress during the PIP. Scheduled via `PIPCheckInReminderJob` (see [Background Job Engine](#background-job-engine)).
 
@@ -1008,18 +1009,18 @@ stateDiagram-v2
 #### Conversation Session
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Active | Completed | Expired | Business Rules |
-|-----------|------|----------|---------|--------|-----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | |
-| PhoneNumber | string | Yes | -- | Read-only | Read-only | Read-only | WhatsApp phone number |
-| Status | [Active, Completed, Expired] | Yes | Active | Editable | Read-only | Read-only | |
-| CurrentFlowId | string | No | null | Editable | Read-only | Read-only | Identifies the active conversation flow |
-| FlowState | JSON string | No | null | Editable | Read-only | Read-only | Flow-specific state blob, cleared on complete/expire |
-| LastActivityAt | DateTime | Yes | Now | Editable | Read-only | Read-only | Updated on each interaction |
-| | | | | **Navigation** | **Properties** | | |
-| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from EmployeeId |
-| Messages | Collection<[MessageLog](#message-log)> | -- | -- | -- | -- | -- | Inverse of MessageLog.SessionId |
+| Attribute | Type | Required | Default | Active | Completed | Expired | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|--------|-----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | field-value | N/A | |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| PhoneNumber | string | Yes | -- | Read-only | Read-only | Read-only | field-value | Read-only (immutable after creation) | WhatsApp phone number |
+| Status | [Active, Completed, Expired] | Yes | Active | Editable | Read-only | Read-only | MudChip | N/A | |
+| CurrentFlowId | string | No | null | Editable | Read-only | Read-only | field-value | N/A | Identifies the active conversation flow |
+| FlowState | JSON string | No | null | Editable | Read-only | Read-only | field-value | N/A | Flow-specific state blob, cleared on complete/expire |
+| LastActivityAt | DateTime | Yes | Now | Editable | Read-only | Read-only | field-value | N/A | Updated on each interaction |
+| | | | | **Navigation** | **Properties** | | | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
+| Messages | Collection<[MessageLog](#message-log)> | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of MessageLog.SessionId |
 
 > Sessions automatically expire after 30 minutes of inactivity via the `SessionExpiryJob` (see [Background Job Engine](#background-job-engine)). Only one Active session per employee at a time.
 
@@ -1037,16 +1038,16 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 #### Message Log
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Business Rules |
-|-----------|------|----------|---------|----------------|
-| Id | Guid (PK) | Yes | Auto | |
-| Direction | [Inbound, Outbound] | Yes | -- | |
-| PhoneNumber | string | Yes | -- | WhatsApp phone number |
-| MessageText | string | Yes | -- | Message content |
-| Timestamp | DateTime | Yes | Now | |
-| SessionId | FK -> [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
-| | | | | **Navigation Properties** |
-| Session | [ConversationSession](#conversation-session)? | -- | -- | Resolved from SessionId |
+| Attribute | Type | Required | Default | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | field-value | N/A | |
+| Direction | [Inbound, Outbound] | Yes | -- | MudChip | N/A | |
+| PhoneNumber | string | Yes | -- | field-value | N/A | WhatsApp phone number |
+| MessageText | string | Yes | -- | field-value | N/A | Message content |
+| Timestamp | DateTime | Yes | Now | field-value | N/A | |
+| SessionId | FK -> [ConversationSession](#conversation-session) | No | null | EntitySelector (link) | N/A | null for messages outside a session |
+| | | | | **Navigation Properties** | | |
+| Session | [ConversationSession](#conversation-session)? | -- | -- | EntitySelector (link) | -- (via SessionId) | Resolved from SessionId |
 
 > Message logs are immutable -- they serve as a complete record of all WhatsApp communication.
 
@@ -1062,20 +1063,20 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 #### Notification
 [^ toc](#table-of-contents)
 
-| Attribute | Type | Required | Default | Pending | Sent | Delivered | Failed | Business Rules |
-|-----------|------|----------|---------|---------|------|-----------|--------|----------------|
-| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | |
-| RecipientEmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| Channel | [WhatsApp, Email] | Yes | -- | Read-only | Read-only | Read-only | Read-only | Based on employee's PreferredChannel |
-| Status | [Pending, Sent, Delivered, Failed] | Yes | Pending | Editable | Editable | Read-only | Editable | Failed can be retried |
-| Subject | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| MessageContent | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
-| RetryCount | int | Yes | 0 | Read-only | Read-only | Read-only | Editable | Max 3 retries |
-| SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | Set when sent |
-| DeliveredAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set when delivered |
-| FailureReason | string | No | null | Hidden | Hidden | Hidden | Read-only | Reason for last failure |
-| | | | | **Navigation** | **Properties** | | | |
-| Recipient | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from RecipientEmployeeId |
+| Attribute | Type | Required | Default | Pending | Sent | Delivered | Failed | Read Only Pattern | Edit Pattern | Business Rules |
+|-----------|------|----------|---------|---------|------|-----------|--------|-------------------|--------------|----------------|
+| Id | Guid (PK) | Yes | Auto | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| RecipientEmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | EntitySelector (link) | Read-only (immutable after creation) | |
+| Channel | [WhatsApp, Email] | Yes | -- | Read-only | Read-only | Read-only | Read-only | MudChip | N/A | Based on employee's PreferredChannel |
+| Status | [Pending, Sent, Delivered, Failed] | Yes | Pending | Editable | Editable | Read-only | Editable | MudChip | MudSelect | Failed can be retried |
+| Subject | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| MessageContent | string | Yes | -- | Read-only | Read-only | Read-only | Read-only | field-value | N/A | |
+| RetryCount | int | Yes | 0 | Read-only | Read-only | Read-only | Editable | field-value | N/A | Max 3 retries |
+| SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | field-value | N/A | Set when sent |
+| DeliveredAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | field-value | N/A | Set when delivered |
+| FailureReason | string | No | null | Hidden | Hidden | Hidden | Read-only | field-value | N/A | Reason for last failure |
+| | | | | **Navigation** | **Properties** | | | | | |
+| Recipient | [Employee](#employee) | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via RecipientEmployeeId) | Resolved from RecipientEmployeeId |
 
 > Notifications are created by the system (never manually). Failed deliveries are automatically retried up to 3 times via the `NotificationRetryJob` (see [Background Job Engine](#background-job-engine)).
 
