@@ -96,6 +96,22 @@
                             }
                         </div>
                         <div style="display: flex; align-items: center; gap: 2px; flex-shrink: 0">
+                            @if (_embeddedForm != null && _embeddedForm.IsViewMode)
+                            {
+                                <button class="pms-panel-icon" @onclick="OnPanelEditClick" title="Edit">
+                                    <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" />
+                                </button>
+                            }
+                            @if (_embeddedForm != null && _embeddedForm.IsEditMode)
+                            {
+                                <button class="pms-panel-icon" @onclick="OnPanelSaveClick"
+                                        disabled="@(!_embeddedForm.HasDirtyFields || _embeddedForm.IsSaving)" title="Save">
+                                    <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Style="color: #10b981" />
+                                </button>
+                                <button class="pms-panel-icon" @onclick="OnPanelCancelClick" title="Cancel">
+                                    <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" Style="color: #ef4444" />
+                                </button>
+                            }
                             <button class="pms-panel-icon @(_isPinned ? "pinned" : "")" @onclick="TogglePin" title="@(_isPinned ? "Unpin — width won't be saved" : "Pin — save width for next visit")">
                                 @if (_isPinned)
                                 {
@@ -116,11 +132,11 @@
                     <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative; padding: 16px">
                         @if (_selectedNode.NodeType == "employee")
                         {
-                            <PMS.Web.Pages.Employees.EmployeeDetail @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" Embedded="true" />
+                            <PMS.Web.Pages.Employees.EmployeeDetail @ref="_empDetailRef" @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" Embedded="true" />
                         }
                         else
                         {
-                            <PMS.Web.Pages.Departments.DepartmentDetail @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" Embedded="true" />
+                            <PMS.Web.Pages.Departments.DepartmentDetail @ref="_deptDetailRef" @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" Embedded="true" />
                         }
                     </div>
                 </div>
@@ -197,6 +213,11 @@
     // Breadcrumbs — accumulating focus path
     private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
     private List<(Guid Id, string Name)> _focusPath = new();
+
+    // Embedded form refs
+    private PMS.Web.Pages.Employees.EmployeeDetail? _empDetailRef;
+    private PMS.Web.Pages.Departments.DepartmentDetail? _deptDetailRef;
+    private IEmbeddedForm? _embeddedForm;
 
     // HR Admin dialogs
     private bool _showReassignDialog;
@@ -297,6 +318,23 @@
             catch { /* localStorage not available — use defaults */ }
 
             StateHasChanged();
+        }
+
+        // Resolve embedded form ref after render (refs are set during render)
+        if (_panelOpen && _selectedNode != null)
+        {
+            var newRef = _selectedNode.NodeType == "employee"
+                ? _empDetailRef as IEmbeddedForm
+                : _deptDetailRef as IEmbeddedForm;
+            if (newRef != _embeddedForm)
+            {
+                _embeddedForm = newRef;
+                StateHasChanged();
+            }
+        }
+        else if (_embeddedForm != null)
+        {
+            _embeddedForm = null;
         }
 
         // Highlight logic (existing)
@@ -419,10 +457,37 @@
         }
     }
 
+    private async Task OnPanelEditClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.EnterEditMode();
+        await Task.Delay(50); // Let child render its new state
+        StateHasChanged();
+    }
+
+    private async Task OnPanelSaveClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.Save();
+        await Task.Delay(50);
+        StateHasChanged();
+    }
+
+    private async Task OnPanelCancelClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.CancelEdit();
+        await Task.Delay(50);
+        StateHasChanged();
+    }
+
     private async Task ClosePanel()
     {
         _selectedNode = null;
         _panelOpen = false;
+        _embeddedForm = null;
+        _empDetailRef = null;
+        _deptDetailRef = null;
         if (_chart != null)
             await _chart.ClearSelection();
         // Reload data in case the embedded form saved changes, then restore focus state
