@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 780" width="1060" height="780" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1060" height="780" rx="8" fill="#0d1117"/>
+
+  <defs>
+    <marker id="f-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#3b82f6" stroke-width="1"/></marker>
+  </defs>
+
+  <!-- Module grouping box -->
+  <rect x="15" y="10" width="1030" height="720" rx="12" fill="#3b82f608" stroke="#3b82f6" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="530" y="30" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="600">Foundation Entities</text>
+
+  <!-- ==================== Employee ==================== -->
+  <!-- 18 fields + FullName computed + enum rows: Role(5vals), EmployeeStatus(2vals), PreferredChannel(2vals) = 18 fields + 3 enum rows -->
+  <!-- h = 30 header + 18*18 fields + 3*12 enum rows + 8 pad = 30+324+36+8 = 398 -->
+  <rect x="30" y="45" width="310" height="468" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="30" y="45" width="310" height="28" rx="6" fill="#3b82f620"/>
+  <text x="185" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Employee</text>
+  <line x1="30" y1="73" x2="340" y2="73" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Fields: y starts at 73+16=89, each 18px apart; enum sub-rows 12px -->
+  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="40" y="107" fill="#d97706" font-family="monospace" font-size="10">FirstName : string  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="125" fill="#d97706" font-family="monospace" font-size="10">LastName : string  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="143" fill="#d97706" font-family="monospace" font-size="10">Email : string  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="161" fill="#d97706" font-family="monospace" font-size="10">Title : string?  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="179" fill="#d97706" font-family="monospace" font-size="10">JobLevel : string?  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="197" fill="#c9d1d9" font-family="monospace" font-size="10">PhoneNumber : string?</text>
+  <text x="40" y="215" fill="#d97706" font-family="monospace" font-size="10">HireDate : DateTime?  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="233" fill="#d97706" font-family="monospace" font-size="10">SageEmployeeId : string?  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="251" fill="#f0883e" font-family="monospace" font-size="10">ManagerId : Guid?  FK  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="269" fill="#f0883e" font-family="monospace" font-size="10">DepartmentId : Guid?  FK  &lt;&lt;sage&gt;&gt;</text>
+  <text x="40" y="287" fill="#c9d1d9" font-family="monospace" font-size="10">Role : Role [Flags]</text>
+  <text x="50" y="299" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Employee | Manager | DeptHead | HRAdmin | Executive }</text>
+  <text x="40" y="317" fill="#c9d1d9" font-family="monospace" font-size="10">Status : EmployeeStatus</text>
+  <text x="50" y="329" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Active | Inactive }</text>
+  <text x="40" y="347" fill="#c9d1d9" font-family="monospace" font-size="10">PreferredChannel : PreferredChannel</text>
+  <text x="50" y="359" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Web | WhatsApp }</text>
+  <text x="40" y="377" fill="#c9d1d9" font-family="monospace" font-size="10">WhatsAppPinHash : string?</text>
+  <text x="40" y="395" fill="#c9d1d9" font-family="monospace" font-size="10">PinFailedAttempts : int</text>
+  <text x="40" y="413" fill="#c9d1d9" font-family="monospace" font-size="10">PinLockedUntil : DateTime?</text>
+  <text x="40" y="431" fill="#a371f7" font-family="monospace" font-size="10" font-style="italic">FullName : string  computed</text>
+
+  <!-- ==================== Department ==================== -->
+  <!-- 5 fields + ParentDepartmentId deferred -->
+  <rect x="400" y="45" width="280" height="148" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="400" y="45" width="280" height="28" rx="6" fill="#3b82f620"/>
+  <text x="540" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Department</text>
+  <line x1="400" y1="73" x2="680" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="410" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="410" y="107" fill="#d97706" font-family="monospace" font-size="10">Name : string  &lt;&lt;sage&gt;&gt;</text>
+  <text x="410" y="125" fill="#d97706" font-family="monospace" font-size="10">SageDepartmentId : string?  &lt;&lt;sage&gt;&gt;</text>
+  <text x="410" y="143" fill="#6e7681" font-family="monospace" font-size="10" font-style="italic">ParentDepartmentId : Guid?  FK  &lt;&lt;deferred&gt;&gt;</text>
+  <text x="410" y="161" fill="#f0883e" font-family="monospace" font-size="10">HeadId : Guid?  FK</text>
+
+  <!-- ==================== SageSync ==================== -->
+  <rect x="400" y="230" width="280" height="274" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="400" y="230" width="280" height="28" rx="6" fill="#3b82f620"/>
+  <text x="540" y="249" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">SageSync</text>
+  <line x1="400" y1="258" x2="680" y2="258" stroke="#30363d" stroke-width="1"/>
+  <text x="410" y="274" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="410" y="292" fill="#c9d1d9" font-family="monospace" font-size="10">SyncedAt : DateTime</text>
+  <text x="410" y="310" fill="#c9d1d9" font-family="monospace" font-size="10">Status : string</text>
+  <text x="410" y="328" fill="#c9d1d9" font-family="monospace" font-size="10">EmployeesProcessed : int</text>
+  <text x="410" y="346" fill="#c9d1d9" font-family="monospace" font-size="10">DepartmentsProcessed : int</text>
+  <text x="410" y="364" fill="#c9d1d9" font-family="monospace" font-size="10">EmployeesCreated : int</text>
+  <text x="410" y="382" fill="#c9d1d9" font-family="monospace" font-size="10">EmployeesUpdated : int</text>
+  <text x="410" y="400" fill="#c9d1d9" font-family="monospace" font-size="10">EmployeesDeactivated : int</text>
+  <text x="410" y="418" fill="#c9d1d9" font-family="monospace" font-size="10">DepartmentsCreated : int</text>
+  <text x="410" y="436" fill="#c9d1d9" font-family="monospace" font-size="10">DepartmentsUpdated : int</text>
+  <text x="410" y="454" fill="#c9d1d9" font-family="monospace" font-size="10">Errors : string? (JSON)</text>
+  <text x="410" y="472" fill="#f0883e" font-family="monospace" font-size="10">TriggeredById : Guid?  FK</text>
+
+  <!-- ==================== AuditLog ==================== -->
+  <rect x="740" y="45" width="290" height="238" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="740" y="45" width="290" height="28" rx="6" fill="#3b82f620"/>
+  <text x="885" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">AuditLog</text>
+  <line x1="740" y1="73" x2="1030" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="750" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="750" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Action : AuditAction</text>
+  <text x="760" y="119" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Create | Update | Delete }</text>
+  <text x="750" y="137" fill="#c9d1d9" font-family="monospace" font-size="10">EntityType : string</text>
+  <text x="750" y="155" fill="#c9d1d9" font-family="monospace" font-size="10">EntityId : Guid</text>
+  <text x="750" y="173" fill="#c9d1d9" font-family="monospace" font-size="10">Channel : Channel</text>
+  <text x="760" y="185" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Web | WhatsApp | MCP | System }</text>
+  <text x="750" y="203" fill="#c9d1d9" font-family="monospace" font-size="10">Timestamp : DateTime</text>
+  <text x="750" y="221" fill="#f0883e" font-family="monospace" font-size="10">ChangedById : Guid?  FK</text>
+  <text x="750" y="239" fill="#c9d1d9" font-family="monospace" font-size="10">OldValues : string? (JSON)</text>
+  <text x="750" y="257" fill="#c9d1d9" font-family="monospace" font-size="10">NewValues : string? (JSON)</text>
+
+  <!-- ==================== RELATIONSHIP LINES ==================== -->
+
+  <!-- Employee.DepartmentId -> Department.Id : orthogonal route right then up -->
+  <path d="M340,269 L370,269 L370,89 L400,89" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#f-arr)"/>
+  <text x="350" y="265" fill="#3b82f6" font-size="8">employees *</text>
+  <text x="370" y="100" fill="#3b82f6" font-size="8">department 0..1</text>
+
+  <!-- Employee self-ref: ManagerId -> Id (left-side bezier) -->
+  <path d="M30,251 L12,251 L12,89 L30,89" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#f-arr)"/>
+  <text x="0" y="248" fill="#3b82f6" font-size="8">directReports *</text>
+  <text x="0" y="100" fill="#3b82f6" font-size="8">manager 0..1</text>
+
+  <!-- Department self-ref: ParentDepartmentId -> Id (right-side) -->
+  <path d="M680,143 L700,143 L700,89 L680,89" fill="none" stroke="#6e7681" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="704" y="140" fill="#6e7681" font-size="8">children *</text>
+  <text x="704" y="100" fill="#6e7681" font-size="8">parent 0..1</text>
+
+  <!-- Department.HeadId -> Employee.Id : orthogonal route left -->
+  <path d="M400,161 L370,161 L370,89 L340,89" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#f-arr)"/>
+  <text x="378" y="157" fill="#3b82f6" font-size="8">department 1</text>
+  <text x="344" y="85" fill="#3b82f6" font-size="8">head 0..1</text>
+
+  <!-- SageSync.TriggeredById -> Employee.Id : orthogonal route left then up -->
+  <path d="M400,472 L360,472 L360,89 L340,89" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#f-arr)"/>
+  <text x="365" y="468" fill="#3b82f6" font-size="8">syncs *</text>
+  <text x="344" y="96" fill="#3b82f6" font-size="8">triggeredBy 0..1</text>
+
+  <!-- AuditLog.ChangedById -> Employee.Id : orthogonal route down then left then up -->
+  <path d="M740,221 L720,221 L720,520 L170,520 L170,513" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#f-arr)"/>
+  <text x="724" y="217" fill="#3b82f6" font-size="8">auditLogs *</text>
+  <text x="175" y="518" fill="#3b82f6" font-size="8">changedBy 0..1</text>
+
+  <!-- ==================== LEGEND ==================== -->
+  <rect x="30" y="740" width="1000" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="748" width="12" height="12" rx="2" fill="#3b82f6"/>
+  <text x="67" y="759" fill="#e6edf3" font-size="10">Foundation</text>
+  <text x="160" y="759" fill="#3fb950" font-size="10">PK</text>
+  <text x="185" y="759" fill="#f0883e" font-size="10">FK</text>
+  <text x="210" y="759" fill="#c9d1d9" font-size="10">Regular</text>
+  <text x="270" y="759" fill="#a371f7" font-size="10" font-style="italic">Computed</text>
+  <text x="345" y="759" fill="#d97706" font-size="10">&lt;&lt;sage&gt;&gt;</text>
+  <text x="420" y="759" fill="#6e7681" font-size="10" font-style="italic">&lt;&lt;deferred&gt;&gt;</text>
+  <text x="530" y="759" fill="#67e8f9" font-size="10">{ Enum values }</text>
+</svg>

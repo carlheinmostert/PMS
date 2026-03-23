@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 480" width="1060" height="480" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1060" height="480" rx="8" fill="#0d1117"/>
+
+  <defs>
+    <marker id="p-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f59e0b" stroke-width="1"/></marker>
+    <marker id="p-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+  </defs>
+
+  <!-- Module grouping box -->
+  <rect x="15" y="10" width="730" height="420" rx="12" fill="#f59e0b08" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="380" y="30" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Performance Improvement Plans</text>
+
+  <!-- ==================== PIP ==================== -->
+  <rect x="30" y="45" width="300" height="210" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="30" y="45" width="300" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="180" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">PIP</text>
+  <line x1="30" y1="73" x2="330" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="40" y="107" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
+  <text x="40" y="125" fill="#f0883e" font-family="monospace" font-size="10">InitiatedById : Guid  FK</text>
+  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Reason : text</text>
+  <text x="40" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">StartDate : DateTime</text>
+  <text x="40" y="179" fill="#c9d1d9" font-family="monospace" font-size="10">EndDate : DateTime</text>
+  <text x="40" y="197" fill="#c9d1d9" font-family="monospace" font-size="10">Status : PIPStatusEnum</text>
+  <text x="50" y="209" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Draft | Active | Extended | Completed | Terminated }</text>
+
+  <!-- ==================== PIPGoal ==================== -->
+  <rect x="400" y="45" width="300" height="190" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="400" y="45" width="300" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="550" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">PIPGoal</text>
+  <line x1="400" y1="73" x2="700" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="410" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="410" y="107" fill="#f0883e" font-family="monospace" font-size="10">PIPId : Guid  FK</text>
+  <text x="410" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Title : string</text>
+  <text x="410" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Target : string</text>
+  <text x="410" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">Status : PIPGoalStatusEnum</text>
+  <text x="420" y="173" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ NotStarted | InProgress | Met | NotMet }</text>
+  <text x="410" y="191" fill="#c9d1d9" font-family="monospace" font-size="10">SortOrder : int</text>
+
+  <!-- ==================== PIPCheckIn ==================== -->
+  <rect x="400" y="270" width="300" height="156" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="400" y="270" width="300" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="550" y="289" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">PIPCheckIn</text>
+  <line x1="400" y1="298" x2="700" y2="298" stroke="#30363d" stroke-width="1"/>
+  <text x="410" y="314" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="410" y="332" fill="#f0883e" font-family="monospace" font-size="10">PIPId : Guid  FK</text>
+  <text x="410" y="350" fill="#c9d1d9" font-family="monospace" font-size="10">Date : DateTime</text>
+  <text x="410" y="368" fill="#c9d1d9" font-family="monospace" font-size="10">Notes : text</text>
+  <text x="410" y="386" fill="#c9d1d9" font-family="monospace" font-size="10">Progress : ProgressEnum</text>
+  <text x="420" y="398" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ OnTrack | NeedsImprovement | Insufficient }</text>
+
+  <!-- Stub: Employee -->
+  <rect x="800" y="100" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="885" y="121" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+
+  <!-- RELATIONSHIPS -->
+
+  <!-- PIPGoal.PIPId -> PIP.Id -->
+  <path d="M400,107 L365,107 L365,89 L330,89" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#p-arr)"/>
+  <text x="334" y="85" fill="#f59e0b" font-size="8">pip 1</text>
+  <text x="369" y="104" fill="#f59e0b" font-size="8">goals 1..*</text>
+
+  <!-- PIPCheckIn.PIPId -> PIP.Id -->
+  <path d="M400,332 L350,332 L350,89 L330,89" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#p-arr)"/>
+  <text x="334" y="96" fill="#f59e0b" font-size="8">checkIns *</text>
+  <text x="354" y="328" fill="#f59e0b" font-size="8">pip 1</text>
+
+  <!-- PIP.EmployeeId -> Employee stub -->
+  <path d="M330,107 L760,107 L760,112 L800,112" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#p-arr-gray)"/>
+  <text x="758" y="108" fill="#484f58" font-size="8">employee 1</text>
+
+  <!-- PIP.InitiatedById -> Employee stub (offset) -->
+  <path d="M330,125 L770,125 L770,120 L800,120" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#p-arr-gray)"/>
+  <text x="758" y="130" fill="#484f58" font-size="8">initiatedBy 1</text>
+
+  <!-- LEGEND -->
+  <rect x="30" y="440" width="1000" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="448" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="67" y="459" fill="#e6edf3" font-size="10">Performance Improvement Plans</text>
+  <rect x="270" y="448" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="287" y="459" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="430" y="459" fill="#3fb950" font-size="10">PK</text>
+  <text x="455" y="459" fill="#f0883e" font-size="10">FK</text>
+  <text x="480" y="459" fill="#67e8f9" font-size="10">{ Enum values }</text>
+</svg>

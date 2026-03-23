@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 560" width="1060" height="560" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1060" height="560" rx="8" fill="#0d1117"/>
+
+  <defs>
+    <marker id="g-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#10b981" stroke-width="1"/></marker>
+    <marker id="g-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+  </defs>
+
+  <!-- Module grouping box -->
+  <rect x="15" y="10" width="760" height="500" rx="12" fill="#10b98108" stroke="#10b981" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="395" y="30" text-anchor="middle" fill="#10b981" font-size="12" font-weight="600">Goals &amp; OKRs</text>
+
+  <!-- ==================== Goal ==================== -->
+  <!-- 12 fields + CalculatedProgress computed + enum rows: GoalStatus(4), GoalType(4) = 13 fields + 2 enum rows -->
+  <rect x="30" y="45" width="340" height="420" rx="6" fill="#161b22" stroke="#10b981" stroke-width="2"/>
+  <rect x="30" y="45" width="340" height="28" rx="6" fill="#10b98120"/>
+  <text x="200" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Goal</text>
+  <line x1="30" y1="73" x2="370" y2="73" stroke="#30363d" stroke-width="1"/>
+
+  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="40" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Title : string</text>
+  <text x="40" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Description : string?</text>
+  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Status : GoalStatus</text>
+  <text x="50" y="155" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Draft | Active | Completed | Cancelled }</text>
+  <text x="40" y="173" fill="#6e7681" font-family="monospace" font-size="10" font-style="italic">Type : GoalType  &lt;&lt;deferred&gt;&gt;</text>
+  <text x="50" y="185" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Individual | Team | Department | Company }</text>
+  <text x="40" y="203" fill="#c9d1d9" font-family="monospace" font-size="10">Weight : int  (0-100, default 100)</text>
+  <text x="40" y="221" fill="#c9d1d9" font-family="monospace" font-size="10">ManualProgress : int  (0-100)</text>
+  <text x="40" y="239" fill="#c9d1d9" font-family="monospace" font-size="10">DueDate : DateTime?</text>
+  <text x="40" y="257" fill="#6e7681" font-family="monospace" font-size="10" font-style="italic">PeriodStart : DateTime?  &lt;&lt;deferred&gt;&gt;</text>
+  <text x="40" y="275" fill="#6e7681" font-family="monospace" font-size="10" font-style="italic">PeriodEnd : DateTime?  &lt;&lt;deferred&gt;&gt;</text>
+  <text x="40" y="293" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
+  <text x="40" y="311" fill="#6e7681" font-family="monospace" font-size="10" font-style="italic">ParentGoalId : Guid?  FK  &lt;&lt;deferred&gt;&gt;</text>
+  <text x="40" y="329" fill="#a371f7" font-family="monospace" font-size="10" font-style="italic">CalculatedProgress : int  computed</text>
+
+  <!-- ==================== KeyResult ==================== -->
+  <rect x="430" y="45" width="330" height="290" rx="6" fill="#161b22" stroke="#10b981" stroke-width="2"/>
+  <rect x="430" y="45" width="330" height="28" rx="6" fill="#10b98120"/>
+  <text x="595" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">KeyResult</text>
+  <line x1="430" y1="73" x2="760" y2="73" stroke="#30363d" stroke-width="1"/>
+
+  <text x="440" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="440" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Title : string</text>
+  <text x="440" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Unit : KeyResultUnit</text>
+  <text x="450" y="137" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Percentage | Number | Currency | Boolean }</text>
+  <text x="440" y="155" fill="#c9d1d9" font-family="monospace" font-size="10">Status : KeyResultStatus</text>
+  <text x="450" y="167" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ NotStarted | InProgress | Completed }</text>
+  <text x="440" y="185" fill="#c9d1d9" font-family="monospace" font-size="10">TargetValue : decimal</text>
+  <text x="440" y="203" fill="#c9d1d9" font-family="monospace" font-size="10">CurrentValue : decimal</text>
+  <text x="440" y="221" fill="#f0883e" font-family="monospace" font-size="10">GoalId : Guid  FK</text>
+  <text x="440" y="239" fill="#a371f7" font-family="monospace" font-size="10" font-style="italic">ProgressPercentage : int  computed</text>
+
+  <!-- Stub: Employee -->
+  <rect x="840" y="250" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="925" y="271" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+
+  <!-- RELATIONSHIPS -->
+
+  <!-- KeyResult.GoalId -> Goal.Id : orthogonal left -->
+  <path d="M430,221 L400,221 L400,89 L370,89" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#g-arr)"/>
+  <text x="404" y="218" fill="#10b981" font-size="8">keyResults *</text>
+  <text x="374" y="85" fill="#10b981" font-size="8">goal 1</text>
+
+  <!-- Goal self-ref: ParentGoalId -> Id (left-side) -->
+  <path d="M30,311 L12,311 L12,89 L30,89" fill="none" stroke="#6e7681" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="0" y="308" fill="#6e7681" font-size="8">childGoals *</text>
+  <text x="0" y="100" fill="#6e7681" font-size="8">parentGoal 0..1</text>
+
+  <!-- Goal.EmployeeId -> Employee stub : orthogonal right then down -->
+  <path d="M370,293 L810,293 L810,266 L840,266" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#g-arr-gray)"/>
+  <text x="374" y="289" fill="#484f58" font-size="8">goals *</text>
+  <text x="810" y="262" fill="#484f58" font-size="8">owner 1</text>
+
+  <!-- LEGEND -->
+  <rect x="30" y="520" width="1000" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="528" width="12" height="12" rx="2" fill="#10b981"/>
+  <text x="67" y="539" fill="#e6edf3" font-size="10">Goals &amp; OKRs</text>
+  <rect x="170" y="528" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="187" y="539" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="330" y="539" fill="#3fb950" font-size="10">PK</text>
+  <text x="355" y="539" fill="#f0883e" font-size="10">FK</text>
+  <text x="380" y="539" fill="#a371f7" font-size="10" font-style="italic">Computed</text>
+  <text x="450" y="539" fill="#6e7681" font-size="10" font-style="italic">&lt;&lt;deferred&gt;&gt;</text>
+  <text x="560" y="539" fill="#67e8f9" font-size="10">{ Enum values }</text>
+</svg>

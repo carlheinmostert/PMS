@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 480" width="1060" height="480" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1060" height="480" rx="8" fill="#0d1117"/>
+
+  <defs>
+    <marker id="c-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f59e0b" stroke-width="1"/></marker>
+    <marker id="c-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+  </defs>
+
+  <!-- Module grouping box -->
+  <rect x="15" y="10" width="730" height="420" rx="12" fill="#f59e0b08" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6,3"/>
+  <text x="380" y="30" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Competency Frameworks</text>
+
+  <!-- ==================== Competency ==================== -->
+  <rect x="30" y="45" width="260" height="120" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="30" y="45" width="260" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="160" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Competency</text>
+  <line x1="30" y1="73" x2="290" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="40" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Name : string</text>
+  <text x="40" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Description : string</text>
+  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Category : string</text>
+
+  <!-- ==================== JobTitle ==================== -->
+  <rect x="30" y="200" width="260" height="120" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="30" y="200" width="260" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="160" y="219" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">JobTitle</text>
+  <line x1="30" y1="228" x2="290" y2="228" stroke="#30363d" stroke-width="1"/>
+  <text x="40" y="244" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="40" y="262" fill="#c9d1d9" font-family="monospace" font-size="10">Name : string</text>
+  <text x="40" y="280" fill="#c9d1d9" font-family="monospace" font-size="10">SageTitle : string</text>
+  <text x="40" y="298" fill="#c9d1d9" font-family="monospace" font-size="10">JobLevel : string?</text>
+
+  <!-- ==================== RoleCompetency ==================== -->
+  <rect x="370" y="45" width="260" height="120" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="370" y="45" width="260" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="500" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">RoleCompetency</text>
+  <line x1="370" y1="73" x2="630" y2="73" stroke="#30363d" stroke-width="1"/>
+  <text x="380" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="380" y="107" fill="#f0883e" font-family="monospace" font-size="10">JobTitleId : Guid  FK</text>
+  <text x="380" y="125" fill="#f0883e" font-family="monospace" font-size="10">CompetencyId : Guid  FK</text>
+  <text x="380" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">ExpectedLevel : int  (1-5)</text>
+
+  <!-- ==================== CompetencyAssessment ==================== -->
+  <rect x="370" y="200" width="330" height="192" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="370" y="200" width="330" height="28" rx="6" fill="#f59e0b20"/>
+  <text x="535" y="219" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">CompetencyAssessment</text>
+  <line x1="370" y1="228" x2="700" y2="228" stroke="#30363d" stroke-width="1"/>
+  <text x="380" y="244" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
+  <text x="380" y="262" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
+  <text x="380" y="280" fill="#f0883e" font-family="monospace" font-size="10">CompetencyId : Guid  FK</text>
+  <text x="380" y="298" fill="#c9d1d9" font-family="monospace" font-size="10">Level : int  (1-5)</text>
+  <text x="380" y="316" fill="#f0883e" font-family="monospace" font-size="10">AssessedById : Guid  FK</text>
+  <text x="380" y="334" fill="#f0883e" font-family="monospace" font-size="10">ReviewId : Guid?  FK</text>
+  <text x="380" y="352" fill="#c9d1d9" font-family="monospace" font-size="10">AssessedAt : DateTime</text>
+
+  <!-- Stub: Employee -->
+  <rect x="790" y="230" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="875" y="251" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+
+  <!-- Stub: Review -->
+  <rect x="790" y="300" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="875" y="321" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Review (stub)</text>
+
+  <!-- RELATIONSHIPS -->
+
+  <!-- RoleCompetency.CompetencyId -> Competency.Id -->
+  <path d="M370,125 L340,125 L340,89 L290,89" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#c-arr)"/>
+  <text x="296" y="85" fill="#f59e0b" font-size="8">competency 1</text>
+  <text x="344" y="122" fill="#f59e0b" font-size="8">roles *</text>
+
+  <!-- RoleCompetency.JobTitleId -> JobTitle.Id -->
+  <path d="M370,107 L330,107 L330,244 L290,244" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#c-arr)"/>
+  <text x="296" y="240" fill="#f59e0b" font-size="8">jobTitle 1</text>
+  <text x="334" y="104" fill="#f59e0b" font-size="8">roles *</text>
+
+  <!-- CompetencyAssessment.CompetencyId -> Competency.Id -->
+  <path d="M370,280 L320,280 L320,89 L290,89" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#c-arr)"/>
+  <text x="296" y="96" fill="#f59e0b" font-size="8">assessments *</text>
+
+  <!-- CompetencyAssessment.EmployeeId -> Employee stub -->
+  <path d="M700,262 L750,262 L750,242 L790,242" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#c-arr-gray)"/>
+  <text x="754" y="238" fill="#484f58" font-size="8">employee 1</text>
+
+  <!-- CompetencyAssessment.AssessedById -> Employee stub (offset) -->
+  <path d="M700,316 L760,316 L760,250 L790,250" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#c-arr-gray)"/>
+  <text x="754" y="256" fill="#484f58" font-size="8">assessedBy 1</text>
+
+  <!-- CompetencyAssessment.ReviewId -> Review stub -->
+  <path d="M700,334 L750,334 L750,316 L790,316" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#c-arr-gray)"/>
+  <text x="754" y="312" fill="#484f58" font-size="8">review 0..1</text>
+
+  <!-- LEGEND -->
+  <rect x="30" y="440" width="1000" height="28" rx="6" fill="#161b22"/>
+  <rect x="50" y="448" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="67" y="459" fill="#e6edf3" font-size="10">Competency Frameworks</text>
+  <rect x="230" y="448" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
+  <text x="247" y="459" fill="#8b949e" font-size="10">Stub (other module)</text>
+  <text x="390" y="459" fill="#3fb950" font-size="10">PK</text>
+  <text x="415" y="459" fill="#f0883e" font-size="10">FK</text>
+  <text x="440" y="459" fill="#c9d1d9" font-size="10">Regular</text>
+</svg>

@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" width="1120" height="740" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <!-- Background -->
+  <rect width="1120" height="740" rx="8" fill="#0d1117"/>
+
+  <defs>
+    <marker id="m-arrow-blue" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#3b82f6" stroke-width="1"/></marker>
+    <marker id="m-arrow-green" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#10b981" stroke-width="1"/></marker>
+    <marker id="m-arrow-purple" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#a855f7" stroke-width="1"/></marker>
+    <marker id="m-arrow-teal" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#14b8a6" stroke-width="1"/></marker>
+    <marker id="m-arrow-amber" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f59e0b" stroke-width="1"/></marker>
+    <marker id="m-arrow-orange" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f97316" stroke-width="1"/></marker>
+    <marker id="m-arrow-red" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#ef4444" stroke-width="1"/></marker>
+    <marker id="m-arrow-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+  </defs>
+
+  <!-- MODULE GROUP BOXES -->
+  <!-- Foundation (Blue) -->
+  <rect x="30" y="160" width="280" height="310" rx="12" fill="#3b82f610" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="170" y="185" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="600">Foundation</text>
+
+  <!-- Goals & OKRs (Green) -->
+  <rect x="370" y="290" width="200" height="180" rx="12" fill="#10b98110" stroke="#10b981" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="470" y="315" text-anchor="middle" fill="#10b981" font-size="12" font-weight="600">Goals &amp; OKRs</text>
+
+  <!-- Performance Reviews (Purple) -->
+  <rect x="370" y="30" width="370" height="240" rx="12" fill="#a855f710" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="555" y="55" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">Performance Reviews</text>
+
+  <!-- Continuous Feedback (Teal) -->
+  <rect x="620" y="290" width="200" height="140" rx="12" fill="#14b8a610" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="720" y="315" text-anchor="middle" fill="#14b8a6" font-size="12" font-weight="600">Continuous Feedback</text>
+
+  <!-- Competencies & PIPs (Amber) -->
+  <rect x="860" y="30" width="220" height="420" rx="12" fill="#f59e0b10" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="970" y="55" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Competencies &amp; PIPs</text>
+
+  <!-- WhatsApp (Orange) -->
+  <rect x="30" y="500" width="280" height="130" rx="12" fill="#f9731610" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="170" y="525" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">WhatsApp</text>
+
+  <!-- Notifications (Red) -->
+  <rect x="370" y="500" width="200" height="100" rx="12" fill="#ef444410" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="470" y="525" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="600">Notifications</text>
+
+  <!-- ENTITY BOXES -->
+  <!-- Foundation -->
+  <rect x="85" y="200" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="221" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="600">Employee</text>
+  <rect x="85" y="250" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="271" text-anchor="middle" fill="#e6edf3" font-size="13">Department</text>
+  <rect x="85" y="300" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="321" text-anchor="middle" fill="#e6edf3" font-size="13">SageSync</text>
+  <rect x="85" y="350" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="371" text-anchor="middle" fill="#e6edf3" font-size="13">AuditLog</text>
+  <rect x="85" y="400" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="150" y="421" text-anchor="middle" fill="#e6edf3" font-size="13">JobTitle</text>
+
+  <!-- Goals & OKRs -->
+  <rect x="405" y="335" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
+  <text x="470" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Goal</text>
+  <rect x="405" y="385" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
+  <text x="470" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">KeyResult</text>
+
+  <!-- Performance Reviews -->
+  <rect x="390" y="70" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="455" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewCycle</text>
+  <rect x="390" y="120" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="455" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">Review</text>
+  <rect x="560" y="70" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="635" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewQuestion</text>
+  <rect x="560" y="120" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="635" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewResponse</text>
+  <rect x="460" y="175" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
+  <text x="535" y="196" text-anchor="middle" fill="#e6edf3" font-size="13">PeerNomination</text>
+
+  <!-- Continuous Feedback -->
+  <rect x="650" y="335" width="140" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
+  <text x="720" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Feedback</text>
+  <rect x="640" y="385" width="160" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
+  <text x="720" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">FeedbackRequest</text>
+
+  <!-- Competencies & PIPs -->
+  <rect x="885" y="75" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="96" text-anchor="middle" fill="#e6edf3" font-size="13">Competency</text>
+  <rect x="885" y="125" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="146" text-anchor="middle" fill="#e6edf3" font-size="13">RoleCompetency</text>
+  <rect x="870" y="185" width="200" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="206" text-anchor="middle" fill="#e6edf3" font-size="12">CompetencyAssessment</text>
+  <rect x="905" y="260" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="281" text-anchor="middle" fill="#e6edf3" font-size="13">PIP</text>
+  <rect x="905" y="310" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="331" text-anchor="middle" fill="#e6edf3" font-size="13">PIPGoal</text>
+  <rect x="905" y="360" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="970" y="381" text-anchor="middle" fill="#e6edf3" font-size="13">PIPCheckIn</text>
+
+  <!-- WhatsApp -->
+  <rect x="50" y="545" width="180" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
+  <text x="140" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">ConversationSession</text>
+  <rect x="80" y="590" width="130" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
+  <text x="145" y="611" text-anchor="middle" fill="#e6edf3" font-size="13">MessageLog</text>
+
+  <!-- Notifications -->
+  <rect x="405" y="545" width="130" height="32" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="1.2"/>
+  <text x="470" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">Notification</text>
+
+  <!-- WITHIN-MODULE RELATIONSHIPS (solid, module color) -->
+  <!-- Foundation: Employee <-> Department -->
+  <line x1="150" y1="232" x2="150" y2="250" stroke="#3b82f680" stroke-width="1.2" marker-end="url(#m-arrow-blue)"/>
+  <text x="160" y="245" fill="#3b82f6" font-size="8">* .. 0..1</text>
+
+  <!-- Foundation: Employee self-ref -->
+  <path d="M215,210 Q240,210 240,230 Q240,216 215,216" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="245" y="222" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Foundation: Department self-ref -->
+  <path d="M215,260 Q240,260 240,280 Q240,266 215,266" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="245" y="272" fill="#3b82f6" font-size="8">self</text>
+
+  <!-- Foundation: Employee -> SageSync -->
+  <line x1="150" y1="282" x2="150" y2="300" stroke="#3b82f680" stroke-width="1"/>
+
+  <!-- Foundation: Employee -> AuditLog -->
+  <line x1="150" y1="332" x2="150" y2="350" stroke="#3b82f680" stroke-width="1" marker-end="url(#m-arrow-blue)"/>
+  <text x="160" y="345" fill="#3b82f6" font-size="8">0..1 .. *</text>
+
+  <!-- Foundation: Employee -> JobTitle -->
+  <line x1="150" y1="382" x2="150" y2="400" stroke="#3b82f680" stroke-width="1" marker-end="url(#m-arrow-blue)"/>
+  <text x="160" y="395" fill="#3b82f6" font-size="8">* .. 1</text>
+
+  <!-- Goals: Goal <-> KeyResult -->
+  <line x1="470" y1="367" x2="470" y2="385" stroke="#10b98180" stroke-width="1.2" marker-end="url(#m-arrow-green)"/>
+  <text x="480" y="380" fill="#10b981" font-size="8">1 .. *</text>
+
+  <!-- Goals: Goal self-ref -->
+  <path d="M535,345 Q555,345 555,365 Q555,351 535,351" fill="none" stroke="#10b98180" stroke-width="1.2"/>
+  <text x="560" y="357" fill="#10b981" font-size="8">self</text>
+
+  <!-- Reviews: ReviewCycle -> Review -->
+  <line x1="455" y1="102" x2="455" y2="120" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
+  <text x="462" y="115" fill="#a855f7" font-size="8">1 .. *</text>
+
+  <!-- Reviews: ReviewCycle -> ReviewQuestion -->
+  <line x1="520" y1="86" x2="560" y2="86" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
+  <text x="535" y="82" fill="#a855f7" font-size="8">1 .. *</text>
+
+  <!-- Reviews: Review -> ReviewResponse -->
+  <line x1="520" y1="136" x2="560" y2="136" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
+  <text x="535" y="132" fill="#a855f7" font-size="8">1 .. *</text>
+
+  <!-- Reviews: ReviewQuestion -> ReviewResponse -->
+  <line x1="635" y1="102" x2="635" y2="120" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
+  <text x="645" y="115" fill="#a855f7" font-size="8">1 .. *</text>
+
+  <!-- Reviews: ReviewCycle -> PeerNomination -->
+  <line x1="455" y1="152" x2="490" y2="175" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
+  <text x="458" y="168" fill="#a855f7" font-size="8">1 .. *</text>
+
+  <!-- Feedback: Feedback <-> FeedbackRequest -->
+  <line x1="720" y1="367" x2="720" y2="385" stroke="#14b8a680" stroke-width="1" marker-end="url(#m-arrow-teal)"/>
+  <text x="735" y="380" fill="#14b8a6" font-size="8">0..1 .. *</text>
+
+  <!-- Competencies: Competency -> RoleCompetency -->
+  <line x1="970" y1="107" x2="970" y2="125" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
+  <text x="985" y="120" fill="#f59e0b" font-size="8">1 .. *</text>
+
+  <!-- Competencies: RoleCompetency -> CompetencyAssessment -->
+  <line x1="970" y1="157" x2="970" y2="185" stroke="#f59e0b80" stroke-width="1"/>
+
+  <!-- PIPs: PIP -> PIPGoal -->
+  <line x1="970" y1="292" x2="970" y2="310" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
+  <text x="985" y="305" fill="#f59e0b" font-size="8">1 .. 1..*</text>
+
+  <!-- PIPs: PIP -> PIPCheckIn -->
+  <line x1="970" y1="342" x2="970" y2="360" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
+  <text x="985" y="355" fill="#f59e0b" font-size="8">1 .. *</text>
+
+  <!-- WhatsApp: ConversationSession -> MessageLog -->
+  <line x1="140" y1="577" x2="145" y2="590" stroke="#f9731680" stroke-width="1" marker-end="url(#m-arrow-orange)"/>
+  <text x="155" y="587" fill="#f97316" font-size="8">1 .. *</text>
+
+  <!-- CROSS-MODULE RELATIONSHIPS (dashed gray) -->
+  <!-- Employee -> Goal -->
+  <line x1="215" y1="216" x2="405" y2="345" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="300" y="270" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> Review -->
+  <line x1="215" y1="210" x2="390" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="290" y="165" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> PeerNomination -->
+  <line x1="215" y1="206" x2="460" y2="191" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Employee -> Feedback -->
+  <line x1="215" y1="220" x2="650" y2="348" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="420" y="282" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> FeedbackRequest -->
+  <line x1="215" y1="224" x2="640" y2="398" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Employee -> CompetencyAssessment -->
+  <line x1="215" y1="212" x2="870" y2="200" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="540" y="200" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> PIP -->
+  <line x1="215" y1="218" x2="905" y2="274" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="560" y="240" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> ConversationSession -->
+  <line x1="150" y1="432" x2="140" y2="545" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="155" y="490" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Employee -> Notification -->
+  <line x1="215" y1="226" x2="405" y2="558" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="295" y="400" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- JobTitle -> RoleCompetency -->
+  <line x1="215" y1="416" x2="885" y2="141" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
+  <text x="550" y="270" fill="#484f58" font-size="8">1 .. *</text>
+
+  <!-- Review -> CompetencyAssessment -->
+  <line x1="520" y1="130" x2="870" y2="198" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- LEGEND -->
+  <rect x="30" y="660" width="1060" height="60" rx="6" fill="#161b22"/>
+
+  <rect x="50" y="672" width="12" height="12" rx="2" fill="#3b82f6"/>
+  <text x="67" y="683" fill="#e6edf3" font-size="11">Foundation</text>
+  <rect x="165" y="672" width="12" height="12" rx="2" fill="#10b981"/>
+  <text x="182" y="683" fill="#e6edf3" font-size="11">Goals &amp; OKRs</text>
+  <rect x="305" y="672" width="12" height="12" rx="2" fill="#a855f7"/>
+  <text x="322" y="683" fill="#e6edf3" font-size="11">Reviews</text>
+  <rect x="405" y="672" width="12" height="12" rx="2" fill="#14b8a6"/>
+  <text x="422" y="683" fill="#e6edf3" font-size="11">Feedback</text>
+  <rect x="525" y="672" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text x="542" y="683" fill="#e6edf3" font-size="11">Competencies &amp; PIPs</text>
+  <rect x="705" y="672" width="12" height="12" rx="2" fill="#f97316"/>
+  <text x="722" y="683" fill="#e6edf3" font-size="11">WhatsApp</text>
+  <rect x="820" y="672" width="12" height="12" rx="2" fill="#ef4444"/>
+  <text x="837" y="683" fill="#e6edf3" font-size="11">Notifications</text>
+
+  <line x1="50" y1="700" x2="80" y2="700" stroke="#3b82f680" stroke-width="1.2"/>
+  <text x="85" y="704" fill="#8b949e" font-size="10">within module</text>
+  <line x1="200" y1="700" x2="230" y2="700" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="235" y="704" fill="#8b949e" font-size="10">cross-module</text>
+  <text x="370" y="704" fill="#d97706" font-size="10">&lt;&lt;sage&gt;&gt; = synced from Sage</text>
+  <text x="590" y="704" fill="#6e7681" font-size="10" font-style="italic">&lt;&lt;deferred&gt;&gt; = future phase</text>
+</svg>
