@@ -10,7 +10,7 @@
 
 ---
 
-## Phased Plan Structure [^](#table-of-contents)
+## Phased Plan Structure
 
 This is **Phase 1 of 5**. Each phase has its own plan:
 
@@ -24,7 +24,7 @@ This is **Phase 1 of 5**. Each phase has its own plan:
 
 ---
 
-## File Structure [^](#table-of-contents)
+## File Structure
 
 ```
 PMS/
@@ -217,7 +217,7 @@ PMS/
 
 ---
 
-## Task 1: Solution Scaffold & Docker Compose [^](#table-of-contents)
+## Task 1: Solution Scaffold & Docker Compose
 
 **Files:**
 - Create: `PMS.sln`
@@ -347,7 +347,7 @@ git commit -m "feat: scaffold Clean Architecture solution with all projects and 
 
 ---
 
-## Task 2: Domain Layer — Base Entity, Enums, Employee & Department [^](#table-of-contents)
+## Task 2: Domain Layer — Base Entity, Enums, Employee & Department
 
 **Files:**
 - Create: `src/PMS.Domain/Common/BaseEntity.cs`
@@ -728,7 +728,7 @@ git commit -m "feat: add domain entities (Employee, Department, AuditLog), enums
 
 ---
 
-## Task 3: Infrastructure — EF Core DbContext & Migrations [^](#table-of-contents)
+## Task 3: Infrastructure — EF Core DbContext & Migrations
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Persistence/PmsDbContext.cs`
@@ -1049,7 +1049,7 @@ git commit -m "feat: add EF Core DbContext, entity configs, generic repository w
 
 ---
 
-## Task 4: Domain — Goal & KeyResult Entities [^](#table-of-contents)
+## Task 4: Domain — Goal & KeyResult Entities
 
 **Files:**
 - Create: `src/PMS.Domain/Entities/Goal.cs`
@@ -1270,7 +1270,7 @@ git commit -m "feat: add Goal and KeyResult entities with progress calculation"
 
 ---
 
-## Task 5: Application Layer — Goal Use Cases (Commands & Queries) [^](#table-of-contents)
+## Task 5: Application Layer — Goal Use Cases (Commands & Queries)
 
 **Files:**
 - Create: `src/PMS.Application/Common/ICurrentUserService.cs`
@@ -1816,7 +1816,7 @@ git commit -m "feat: add Goal use cases — create, update, delete, progress tra
 
 ---
 
-## Task 6: Application Layer — Sync Engine [^](#table-of-contents)
+## Task 6: Application Layer — Sync Engine
 
 **Files:**
 - Create: `src/PMS.Application/Sync/ISyncDataProvider.cs` (with DTOs)
@@ -2112,7 +2112,7 @@ git commit -m "feat: add sync engine with create/update/deactivate logic and ISy
 
 ---
 
-## Task 7: Infrastructure — Excel Sync Provider [^](#table-of-contents)
+## Task 7: Infrastructure — Excel Sync Provider
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Sync/ExcelSyncProvider.cs`
@@ -2336,7 +2336,7 @@ git commit -m "feat: add ExcelSyncProvider — reads employee and department dat
 
 ---
 
-## Task 8: Infrastructure — JWT Auth & DI Registration [^](#table-of-contents)
+## Task 8: Infrastructure — JWT Auth & DI Registration
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Auth/JwtTokenService.cs`
@@ -2538,7 +2538,7 @@ git commit -m "feat: add JWT auth, audit logger, current user service, and DI re
 
 ---
 
-## Task 9: API Layer — Controllers & Startup [^](#table-of-contents)
+## Task 9: API Layer — Controllers & Startup
 
 **Files:**
 - Create: `src/PMS.Api/Program.cs`
@@ -3103,7 +3103,7 @@ git commit -m "feat: add API controllers for goals, employees, departments, sync
 
 ---
 
-## Task 10: Blazor WASM Frontend — Layout & Goal Pages [^](#table-of-contents)
+## Task 10: Blazor WASM Frontend — Layout & Goal Pages
 
 **Files:**
 - Modify: `src/PMS.Web/Program.cs`
@@ -3475,7 +3475,7 @@ git commit -m "feat: add Blazor WASM frontend with MudBlazor — dashboard, goal
 
 ---
 
-## Task 11: Admin — Excel Sync Upload Page [^](#table-of-contents)
+## Task 11: Admin — Excel Sync Upload Page
 
 **Files:**
 - Create: `src/PMS.Web/Pages/Admin/SyncUpload.razor`
@@ -3604,7 +3604,7 @@ git commit -m "feat: add Excel sync upload page for HR Admin"
 
 ---
 
-## Task 12: End-to-End Verification & Seed Data [^](#table-of-contents)
+## Task 12: End-to-End Verification & Seed Data
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Persistence/SeedData.cs`
@@ -3739,7 +3739,7 @@ git commit -m "feat: add seed data with realistic SA org structure and developme
 
 ---
 
-## Task 13: Final Verification & Cleanup [^](#table-of-contents)
+## Task 13: Final Verification & Cleanup
 
 - [ ] **Step 1: Run full build**
 
@@ -3778,7 +3778,7 @@ git commit -m "chore: add .gitignore and finalize Phase 1 scaffold"
 
 ---
 
-## Task 14: WhatsApp Webhook & Conversation Engine [^](#table-of-contents)
+## Task 14: WhatsApp Webhook & Conversation Engine
 
 **Files:**
 - Create: `src/PMS.WhatsApp/PMS.WhatsApp.csproj`
@@ -4076,7 +4076,7 @@ git commit -m "feat: add WhatsApp webhook handler with conversation engine, main
 
 ---
 
-## Task 15: Background Job Engine (Hangfire) [^](#table-of-contents)
+## Task 15: Background Job Engine (Hangfire)
 
 **Files:**
 - Modify: `src/PMS.Infrastructure/PMS.Infrastructure.csproj` (add Hangfire packages)
@@ -4181,7 +4181,7 @@ git commit -m "feat: add Hangfire background job engine with scheduled Sage sync
 
 ---
 
-## Task 16: Domain — ConversationSession & MessageLog Entities [^](#table-of-contents)
+## Task 16: Domain — ConversationSession & MessageLog Entities
 
 **Files:**
 - Create: `src/PMS.Domain/Entities/ConversationSession.cs`
@@ -4419,7 +4419,7 @@ git commit -m "feat: add ConversationSession and MessageLog entities with EF con
 
 ---
 
-## Task 17: Domain — Notification Entity & Infrastructure [^](#table-of-contents)
+## Task 17: Domain — Notification Entity & Infrastructure
 
 **Files:**
 - Create: `src/PMS.Domain/Entities/Notification.cs`
@@ -4614,7 +4614,7 @@ git commit -m "feat: add Notification entity with status tracking and retry logi
 
 ---
 
-## Task 18: Hangfire Jobs — Notifications, Goal Reminders, Session Expiry [^](#table-of-contents)
+## Task 18: Hangfire Jobs — Notifications, Goal Reminders, Session Expiry
 
 **Files:**
 - Create: `src/PMS.Infrastructure/Jobs/NotificationDispatchJob.cs`
@@ -5020,7 +5020,7 @@ git commit -m "feat: add Hangfire jobs for notification dispatch, goal reminders
 
 ---
 
-## Task 19: WhatsApp — Complete Auth Flow & Session Management [^](#table-of-contents)
+## Task 19: WhatsApp — Complete Auth Flow & Session Management
 
 **Files:**
 - Modify: `src/PMS.WhatsApp/Services/PinAuthService.cs` (complete implementation)
@@ -5303,7 +5303,7 @@ git commit -m "feat: complete WhatsApp PIN auth flow with session management and
 
 ---
 
-## Test Matrix & Acceptance Criteria [^](#table-of-contents)
+## Test Matrix & Acceptance Criteria
 
 See **[Phase 1 Test & Acceptance Criteria](2026-03-19-pms-phase1-test-acceptance.md)** — a separate document tracking:
 - All 30 automated tests with pass/fail status
@@ -5316,7 +5316,7 @@ When testing, just describe what you tried and what happened — Claude will upd
 
 ---
 
-## Summary [^](#table-of-contents)
+## Summary
 
 Phase 1 delivers:
 - **Clean Architecture** solution with Domain, Application, Infrastructure, API, Web, and WhatsApp projects

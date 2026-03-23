@@ -1,6 +1,6 @@
 # Organogram Feature -- Design Spec
 
-## Version History [^](#table-of-contents)
+## Version History
 
 | Version | Date | Summary |
 |---------|------|---------|
@@ -62,26 +62,26 @@
   - [Graduating Department Hierarchy from Parking Lot](#graduating-department-hierarchy-from-parking-lot)
   - [Sage Field Ownership and Drag-and-Drop](#sage-field-ownership-and-drag-and-drop)
 
-## Overview [^](#table-of-contents)
+## Overview
 An interactive organogram (organisation chart) for the PMS, visualising the department hierarchy and employee reporting structure in a single combined view. Uses semantic zoom to handle a workforce of 500-1000+ employees: departments shown at the overview level, with drill-down into individual employees and their manager->subordinate reporting chains.
 
 Built with d3-flextree (via JavaScript interop) inside a Blazor WASM wrapper component. The organogram renders on a white background with dark connection lines (#4b5563, 2px) and uses compact mode for narrower subtrees. It is a working tool -- not just a viewer -- with click-to-select detail panel navigation for all users, focus drill-down, and drag-and-drop reassignment for HR Admins.
 
-## Goals [^](#table-of-contents)
+## Goals
 - Visualise the full department hierarchy and employee reporting tree in one view
 - Make the reporting structure (who reviews whom) immediately clear
 - Handle 500-1000+ employees with smooth performance
 - Provide quick navigation to employee profiles, goals, and teams
 - Enable HR Admins to reassign managers and move employees between departments directly on the chart
 
-## Non-Goals [^](#table-of-contents)
+## Non-Goals
 - Export to PDF/PNG (may be added later)
 - Historical org chart snapshots (not tracking how the org looked at a past date)
 - WhatsApp channel access to the organogram (web only)
 - Editing department structure (departments are synced from Sage)
 
-## Reporting Structure Explained [^](#table-of-contents)
-### ManagerId vs HeadId [^](#table-of-contents)
+## Reporting Structure Explained
+### ManagerId vs HeadId
 The PMS data model has two relationships that are often confused. Understanding the distinction is essential for how the organogram works and how performance reviews are assigned.
 
 | Relationship | Purpose | Drives |
@@ -96,7 +96,7 @@ The PMS data model has two relationships that are often confused. Understanding 
 
 `HeadId` is a structural designation on the department. The department head is typically also the manager of the team leads within that department, but the two concepts are independent in the data model.
 
-### Multi-Level Hierarchy Within a Department [^](#table-of-contents)
+### Multi-Level Hierarchy Within a Department
 A single department can contain multiple levels of reporting hierarchy via `ManagerId`. This is common in larger departments:
 
 ```
@@ -117,8 +117,8 @@ Engineering Department (HeadId -> Sarah Chen)
 
 This means the organogram's "View Team" feature, when clicked on James, shows James -> Sipho, Lindiwe, Bongani. It follows the `ManagerId` tree, not department membership.
 
-## Architecture [^](#table-of-contents)
-### Tech Stack [^](#table-of-contents)
+## Architecture
+### Tech Stack
 | Component | Technology |
 |---|---|
 | Chart library | d3-flextree (via CDN) -- replaced d3-org-chart during implementation |
@@ -128,7 +128,7 @@ This means the organogram's "View Team" feature, when clicked on James, shows Ja
 | API | ASP.NET Core endpoint on existing API |
 | Data | EF Core query with eager loading |
 
-### Component Structure [^](#table-of-contents)
+### Component Structure
 ```
 Pages/Organogram/Organogram.razor           <- Page: hosts search bar + chart component
 Components/PmsOrganogram.razor             <- Blazor wrapper for d3-org-chart
@@ -139,7 +139,7 @@ Application/Organogram/OrganogramNodeDto   <- DTO for flat node list
 Application/Organogram/GetOrganogramQuery  <- Query with role-based filtering
 ```
 
-### Data Flow [^](#table-of-contents)
+### Data Flow
 ```
 Blazor page loads
   -> calls GET /api/v1/organogram (role-filtered server-side)
@@ -158,8 +158,8 @@ HR Admin drags node onto another
   -> on success, JS updates chart data and re-renders
 ```
 
-## Organogram Views [^](#table-of-contents)
-### Zoomed-Out View (Departments) [^](#table-of-contents)
+## Organogram Views
+### Zoomed-Out View (Departments)
 The default view when the organogram page loads. Shows the department hierarchy as a tree of department cards connected by parent->child lines.
 
 - Each department rendered as a compact stats card (see [Department Card](#department-card))
@@ -167,7 +167,7 @@ The default view when the organogram page loads. Shows the department hierarchy 
 - Click a department card to zoom in and expand to employee view
 - Connecting lines show parent->child department relationships
 
-### Zoomed-In View (Employees) [^](#table-of-contents)
+### Zoomed-In View (Employees)
 When the user zooms into a department (by clicking or zooming), the department card expands to show individual employees within it.
 
 - Each employee rendered as a header banner card (see [Employee Card](#employee-card))
@@ -175,17 +175,17 @@ When the user zooms into a department (by clicking or zooming), the department c
 - Department head nodes get a subtle badge/indicator to distinguish them
 - Employees without direct reports shown as leaf nodes
 
-### Zoom Transitions [^](#table-of-contents)
+### Zoom Transitions
 - Smooth animated transition between zoom levels (d3-org-chart native)
 - Clicking a department at zoom-out level zooms in and expands its employees
 - Breadcrumb trail above the chart shows navigation path (e.g., "All -> Engineering -> Platform Team")
 - Clicking a breadcrumb segment zooms back to that level
 
-### Cross-Department Reporting Lines [^](#table-of-contents)
+### Cross-Department Reporting Lines
 When a manager is in a different department from their direct report (uncommon but possible), the reporting line is rendered as a dashed line to visually distinguish it from intra-department reporting lines.
 
-## Node Card Designs [^](#table-of-contents)
-### Department Card [^](#table-of-contents)
+## Node Card Designs
+### Department Card
 Compact card for department nodes in the unified tree.
 
 ```
@@ -210,7 +210,7 @@ Compact card for department nodes in the unified tree.
   - Tree (expand hierarchy): recursively expands all children + auto-fits
   - Chevron (toggle next level): expand/collapse one level of children
 
-### Employee Card [^](#table-of-contents)
+### Employee Card
 Header banner card for employee nodes in the unified tree.
 
 ```
@@ -231,8 +231,8 @@ Header banner card for employee nodes in the unified tree.
 - No position:absolute or overflow:visible in node templates (breaks Safari foreignObject)
 - SVG hover action icons identical to department cards (magnifier, tree, chevron -- appear on hover)
 
-## Access Control [^](#table-of-contents)
-### Role-Based Visibility [^](#table-of-contents)
+## Access Control
+### Role-Based Visibility
 | Role | Visibility | Actions |
 |---|---|---|
 | Employee | Own department + sub-departments, with collapsed ancestor chain for context | Context menu: View Profile, View Goals |
@@ -241,7 +241,7 @@ Header banner card for employee nodes in the unified tree.
 | HRAdmin | Full org chart | Context menu + management actions, drag-and-drop |
 | Executive | Full org chart | Context menu: View Profile, View Goals, View Team |
 
-### Scoped View for Regular Employees [^](#table-of-contents)
+### Scoped View for Regular Employees
 Regular employees (Role = Employee) see:
 - Their own department and its sub-departments with full employee detail
 - Ancestor departments up to the root shown as greyed-out/collapsed nodes for context
@@ -249,8 +249,8 @@ Regular employees (Role = Employee) see:
 
 This scoping is enforced server-side by the API endpoint -- the client only receives the nodes the user is authorised to see.
 
-## Interactions [^](#table-of-contents)
-### Node Selection and Detail Panel [^](#table-of-contents)
+## Interactions
+### Node Selection and Detail Panel
 Click on any node to select it. Selection behaviour:
 
 - Clicked node receives an amber background glow (SVG rect behind the card, not border overlay on top) -- uses `insertBefore` first child so the glow renders behind the foreignObject
@@ -266,7 +266,7 @@ There is no popup context menu -- all navigation and actions are handled through
 
 **Double-click:** Double-clicking a card toggles the next level (expand/collapse one level of children). This is a shortcut equivalent to the chevron hover icon.
 
-### Focus Drill-Down [^](#table-of-contents)
+### Focus Drill-Down
 The focus (magnifier) floating icon on each node filters the tree to show only that node's subtree:
 
 - Clicking focus on a department shows only that department and its descendants
@@ -275,13 +275,13 @@ The focus (magnifier) floating icon on each node filters the tree to show only t
 - Clicking any breadcrumb segment navigates back to that level
 - "All" breadcrumb resets to the full tree view
 
-### Expand Hierarchy [^](#table-of-contents)
+### Expand Hierarchy
 The expand (tree) floating icon recursively expands the hierarchy from the clicked node:
 
 - All collapsed children, grandchildren, etc. are expanded in one action
 - Useful for exploring a full department subtree without clicking each node individually
 
-### Floating Action Icons [^](#table-of-contents)
+### Floating Action Icons
 Each node card has three SVG hover action icons positioned above the card (hidden by default, appear on mouse hover):
 
 - **Magnifier icon** -- focus/drill-down into this node's subtree
@@ -292,7 +292,7 @@ Icons are pure SVG elements appended to the node `g` elements (not inside foreig
 
 These icons do not require a right-click or context menu.
 
-### Drag-and-Drop Management (HR Admin) [^](#table-of-contents)
+### Drag-and-Drop Management (HR Admin)
 HR Admins can:
 - **Drag an employee onto another employee** -> reassigns `ManagerId` (the dragged employee now reports to the target)
 - **Drag an employee onto a department** -> moves `DepartmentId` (the employee is now in that department)
@@ -305,7 +305,7 @@ Both actions:
 
 Drag-and-drop is disabled for non-HR Admin roles.
 
-### Search [^](#table-of-contents)
+### Search
 - `MudAutocomplete<OrganogramNodeDto>` with search icon positioned above the organogram canvas
 - Debounced input (300ms), searches client-side (all loaded data)
 - Searches both employee names and department names
@@ -315,8 +315,8 @@ Drag-and-drop is disabled for non-HR Admin roles.
 - Selecting a result zooms/pans to the node with a highlight pulse animation
 - **Navigate from Employee Directory:** Clicking "View in Organogram" from the Employee Directory navigates to `/organogram?highlight={id}` which auto-selects the employee, expands ancestors, and centers the view on their node
 
-## Navigation Integration [^](#table-of-contents)
-### Sidebar Placement [^](#table-of-contents)
+## Navigation Integration
+### Sidebar Placement
 The Organogram and Employee Directory are the two items under the Organisation nav group. Departments was removed as a separate nav entry -- department browsing is handled through the Organogram and the detail panel.
 
 ```
@@ -327,17 +327,17 @@ Organisation (visible to Manager+)
 
 Regular employees cannot see the Organisation group. Their access point is the "My Team" dashboard widget.
 
-### My Team Dashboard Widget [^](#table-of-contents)
+### My Team Dashboard Widget
 A card on the existing Dashboard page, visible to all roles:
 
 - Shows the logged-in user's direct manager and their peers/direct reports
 - "View in Organogram" link opens the organogram zoomed to their position
 - For regular employees, this is the primary entry point to their scoped organogram view
 
-## Employee Directory Enhancements [^](#table-of-contents)
+## Employee Directory Enhancements
 The Employee Directory (`/employees`) was significantly enhanced alongside the Organogram to serve as the primary tabular view of the workforce. These enhancements establish the standard grid pattern for all future entity list pages in the PMS.
 
-### Excel-Style Column Filters [^](#table-of-contents)
+### Excel-Style Column Filters
 Inline column header filters on key columns, providing Excel-like filtering without leaving the page:
 
 - **Department** -- dropdown filter listing all departments
@@ -347,7 +347,7 @@ Inline column header filters on key columns, providing Excel-like filtering with
 
 Filters are combinable -- selecting Department: Engineering + Role: Manager shows only engineering managers.
 
-### Grid Features [^](#table-of-contents)
+### Grid Features
 - **Sortable columns** -- click any column header to sort ascending/descending
 - **Pagination** -- 25 rows per page by default, with options for 10/25/50/100
 - **Avatar initials column** -- circular avatar with consistent colour derived from the employee name
@@ -357,17 +357,17 @@ Filters are combinable -- selecting Department: Engineering + Role: Manager show
 - **Dense/comfortable toggle** -- switch between compact and spacious row heights
 - **CSV export** -- export the current filtered result set as a CSV file
 
-### Quick Actions [^](#table-of-contents)
+### Quick Actions
 Each row has a quick actions menu with:
 - **View Profile** -- navigates to `/employees/{id}`
 - **View Goals** -- navigates to `/goals?employeeId={id}`
 - **View in Organogram** -- navigates to `/organogram?highlight={id}`, which auto-selects the employee, expands their ancestors, and centers the chart on their node
 
-### Standard Grid Pattern [^](#table-of-contents)
+### Standard Grid Pattern
 This Employee Directory implementation is the reference pattern for all future entity list pages. New list pages (e.g., Goals list, Reviews list) should follow the same conventions: Excel-style column filters, sortable headers, pagination, quick actions, dense toggle, and CSV export.
 
-## API Design [^](#table-of-contents)
-### Organogram Endpoint [^](#table-of-contents)
+## API Design
+### Organogram Endpoint
 ```
 GET /api/v1/organogram
 ```
@@ -379,7 +379,7 @@ GET /api/v1/organogram
   - **Manager+**: returns all nodes
 - Single EF Core query with eager loading (Employee + Department) -- no N+1
 
-### Node Data Shape [^](#table-of-contents)
+### Node Data Shape
 ```json
 {
   "id": "guid",
@@ -400,8 +400,8 @@ GET /api/v1/organogram
 - `nodeType: "employee"` entries used for the zoomed-in view (include `title`, `directReportsCount`, `isDepartmentHead`)
 - `parentId` links: for employees it's their `ManagerId`, for departments it's their `ParentDepartmentId`
 
-## Technical Implementation [^](#table-of-contents)
-### Library Loading [^](#table-of-contents)
+## Technical Implementation
+### Library Loading
 Added to `wwwroot/index.html` via CDN -- no npm or libman:
 
 ```html
@@ -409,7 +409,7 @@ Added to `wwwroot/index.html` via CDN -- no npm or libman:
 <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@3"></script>
 ```
 
-### JS Interop Layer [^](#table-of-contents)
+### JS Interop Layer
 File: `wwwroot/js/organogram-interop.js`
 
 Functions exposed to Blazor:
@@ -425,7 +425,7 @@ Functions exposed to Blazor:
 | `onNodeDrop(callback)` | Register Blazor callback for drag-drop events (HR Admin) |
 | `destroy()` | Cleanup on component dispose |
 
-### Blazor Wrapper Component [^](#table-of-contents)
+### Blazor Wrapper Component
 File: `Components/PmsOrganogram.razor`
 
 | Parameter | Type | Purpose |
@@ -440,7 +440,7 @@ File: `Components/PmsOrganogram.razor`
 - Renders `<div id="org-chart-container">` that d3-org-chart takes over
 - Uses `DotNetObjectReference` for JS->Blazor callbacks
 
-### Safari Compatibility Rules [^](#table-of-contents)
+### Safari Compatibility Rules
 Safari's WebKit engine breaks when ANY DOM changes are made to `foreignObject` elements after initial render. This is the single most important constraint for the organogram implementation. All interactive features must work around this rule:
 
 1. **NEVER modify foreignObject DOM after initial render.** No adding/removing classes, no changing styles, no inserting child elements. Any mutation causes positioning bugs (cards jump to 0,0, stack on top of each other, or disappear).
@@ -452,19 +452,19 @@ Safari's WebKit engine breaks when ANY DOM changes are made to `foreignObject` e
 7. **Node templates use simple HTML only** -- no `position:absolute`, no `overflow:visible`, no inline SVGs. All of these break Safari foreignObject rendering.
 8. **Action icons are pure SVG elements** appended to node `g` elements, outside foreignObject.
 
-### Selection and Centering [^](#table-of-contents)
+### Selection and Centering
 - Selection indicator: amber SVG rect with glow filter, rendered behind the card (`pointer-events:none`)
 - Centering uses d3 zoom transform with `centerG` offset calculation, not `setCentered().render()` (which triggers a full re-render)
 - `duration(0)` on initial render to avoid Safari foreignObject animation bugs
 
-## Audit & Security [^](#table-of-contents)
+## Audit & Security
 - All management actions (reassign manager, move department) logged via existing audit trail with channel = "Web"
 - Role-based API filtering prevents data leakage -- regular employees never receive nodes outside their scope
 - Drag-and-drop actions require confirmation dialog before API call
 - API endpoint validates that the requesting user has HR Admin role before accepting write operations
 - Standard CSRF and auth middleware applies (existing API security)
 
-## States and Error Handling [^](#table-of-contents)
+## States and Error Handling
 | State | Behaviour |
 |---|---|
 | **Loading** | Skeleton placeholder with pulsing department-shaped outlines while API call completes |
@@ -475,13 +475,13 @@ Safari's WebKit engine breaks when ANY DOM changes are made to `foreignObject` e
 | **Drag-drop failure** | MudSnackbar error: "Could not reassign employee. Please try again." -- chart reverts to previous state |
 | **Scoped view (employee)** | Ancestor departments shown as greyed-out collapsed nodes with a subtle "Limited view" indicator |
 
-## Design Decisions [^](#table-of-contents)
-### Graduating Department Hierarchy from Parking Lot [^](#table-of-contents)
+## Design Decisions
+### Graduating Department Hierarchy from Parking Lot
 The main PMS design spec lists "Department Hierarchy Navigation" in the Roadmap Parking Lot as a deferred feature. Implementing the organogram graduates this item from the parking lot.
 
 The `Department.ParentDepartmentId` field already exists in the entity model and is populated during Sage sync. The organogram provides the UI component that was missing -- a visual tree for browsing the department hierarchy. The main spec's parking lot entry should be updated to reference this organogram spec as the implementation.
 
-### Sage Field Ownership and Drag-and-Drop [^](#table-of-contents)
+### Sage Field Ownership and Drag-and-Drop
 The main PMS spec defines `Employee.ManagerId` and `Employee.DepartmentId` as Sage-owned (read-only in PMS). The organogram's drag-and-drop feature allows HR Admins to modify these fields, creating a conflict.
 
 **Resolution:** PMS-initiated changes to `ManagerId` and `DepartmentId` are treated as **manual overrides** that persist until the next Sage sync. The confirmation dialog warns the HR Admin:

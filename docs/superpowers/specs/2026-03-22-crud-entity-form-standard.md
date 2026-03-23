@@ -1,6 +1,6 @@
 # CRUD Entity Form Standard -- Design Spec
 
-## Version History [^](#table-of-contents)
+## Version History
 
 | Version | Date | Summary |
 |---------|------|---------|
@@ -30,13 +30,13 @@
 - [Component File Structure](#component-file-structure)
 - [Key Changes from Current State](#key-changes-from-current-state)
 
-## Overview [^](#table-of-contents)
+## Overview
 
 Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Three reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
 
 Currently, each entity page implements its own ad-hoc approach to relationship editing -- some use MudSelect dropdowns, some use bespoke inline forms, and some hide relationships entirely. Form layouts vary in spacing, label style, and density. This spec establishes a single set of patterns that all entity pages must follow, starting with the three Phase 1 entities (Employee, Department, Goal) and extending to all future phases.
 
-## Goals [^](#table-of-contents)
+## Goals
 
 - Consistent UX for editing zero-to-one and one-to-many relationships across all entity forms
 - Reusable components to reduce code duplication across future phases (Reviews, Feedback, PIPs, Competencies)
@@ -44,18 +44,18 @@ Currently, each entity page implements its own ad-hoc approach to relationship e
 - Respect Sage data ownership with a clear HR Admin override pattern
 - Every relationship in the data model is visible and navigable -- nothing hidden from the user
 
-## Non-Goals [^](#table-of-contents)
+## Non-Goals
 
 - Drag-and-drop reordering of child collections (future enhancement)
 - Bulk editing of relationships across multiple entities
 - Inline creation of related entities (e.g., creating a new employee from within the goal form) -- always navigate to the entity's own page
 - Mobile-specific responsive layouts (WhatsApp users do not use the web forms)
 
-## Relationship Editing Patterns [^](#table-of-contents)
+## Relationship Editing Patterns
 
 Three patterns cover every entity relationship in the PMS data model. Each pattern maps to a single reusable Blazor component.
 
-### Pattern 1: EntitySelector (Zero-to-One) [^](#table-of-contents)
+### Pattern 1: EntitySelector (Zero-to-One)
 
 **Purpose:** For fields where the current entity holds the foreign key. The user selects one related entity or clears the selection.
 
@@ -94,7 +94,7 @@ Three patterns cover every entity relationship in the PMS data model. Each patte
 | ShowOverrideWarning | bool | Shows the Sage override amber warning |
 | NavigateUrl | Func | Returns the URL to navigate to for the selected entity |
 
-### Pattern 2: InlineChildEditor (One-to-Many Owned) [^](#table-of-contents)
+### Pattern 2: InlineChildEditor (One-to-Many Owned)
 
 **Purpose:** For child collections owned by the parent entity, where the child's foreign key points to the parent. The parent form manages the full lifecycle of these children.
 
@@ -143,7 +143,7 @@ Three patterns cover every entity relationship in the PMS data model. Each patte
 | Options | List | For Select type: list of options |
 | Format | string | For Number/Decimal: format string |
 
-### Pattern 3: RelatedCollection (Read-Only Inverse) [^](#table-of-contents)
+### Pattern 3: RelatedCollection (Read-Only Inverse)
 
 **Purpose:** For collections where the foreign key lives on the OTHER entity. These are always read-only from the current entity's perspective -- to change the relationship, the user navigates to the related entity and edits it there.
 
@@ -174,7 +174,7 @@ Three patterns cover every entity relationship in the PMS data model. Each patte
 | NavigateUrl | Func | Returns the navigation URL per item |
 | DefaultExpanded | bool | Whether to start expanded (default: false) |
 
-## Sage Override UX [^](#table-of-contents)
+## Sage Override UX
 
 Sage-owned fields require special handling because Sage is the system of record. Changes made in PMS may be overwritten on the next data sync. The UX must make this clear while still allowing HR Admins to make urgent corrections.
 
@@ -200,9 +200,9 @@ Sage-owned fields require special handling because Sage is the system of record.
 | Employee | DepartmentId | Department |
 | Department | ParentDepartmentId | Department |
 
-## Application to Entities [^](#table-of-contents)
+## Application to Entities
 
-### Employee Form [^](#table-of-contents)
+### Employee Form
 
 | Field | Pattern | Component | Notes |
 |-------|---------|-----------|-------|
@@ -211,7 +211,7 @@ Sage-owned fields require special handling because Sage is the system of record.
 | Direct Reports | RelatedCollection | RelatedCollection of Employee | Shows name + job title. Collapsed by default |
 | Goals | RelatedCollection | RelatedCollection of Goal | Shows title + status badge. Collapsed by default |
 
-### Department Form [^](#table-of-contents)
+### Department Form
 
 | Field | Pattern | Component | Notes |
 |-------|---------|-----------|-------|
@@ -220,7 +220,7 @@ Sage-owned fields require special handling because Sage is the system of record.
 | Employees | RelatedCollection | RelatedCollection of Employee | Shows name + job title. Collapsed by default |
 | Child Departments | RelatedCollection | RelatedCollection of Department | Shows name + head name. Collapsed by default |
 
-### Goal Form [^](#table-of-contents)
+### Goal Form
 
 | Field | Pattern | Component | Notes |
 |-------|---------|-----------|-------|
@@ -229,11 +229,11 @@ Sage-owned fields require special handling because Sage is the system of record.
 | Key Results | InlineChildEditor | InlineChildEditor of KeyResult | Replaces current bespoke inline form. Editable in Draft/Active status |
 | Child Goals | RelatedCollection | RelatedCollection of Goal | NEW -- currently hidden. Shows title + status badge. Collapsed by default |
 
-## Form Styling Standard [^](#table-of-contents)
+## Form Styling Standard
 
 All entity detail/edit pages must use the `.pms-form` CSS class to ensure visual consistency. This replaces the current inconsistent mix of MudBlazor default spacing and ad-hoc overrides.
 
-### Layout Rules [^](#table-of-contents)
+### Layout Rules
 
 - Two-column grid for scalar fields (single column for full-width fields like descriptions)
 - Sections separated by subtle 1px dividers (`#e5e7eb`) with 20px top and bottom margin
@@ -241,14 +241,14 @@ All entity detail/edit pages must use the `.pms-form` CSS class to ensure visual
 - Overall form max-width: 900px or container-appropriate
 - RelatedCollection sections appear after all editable fields, grouped at the bottom
 
-### Field Styling [^](#table-of-contents)
+### Field Styling
 
 - Label: 11px, uppercase, `#6b7280`, 600 weight, `0.05em` letter-spacing
 - Value (view mode): 14px, default text colour, links in `#2563eb`
 - Input (edit mode): 1px border `#d1d5db`, 6px border-radius, 13px text, 6-8px padding
 - Error text: 12px, `#dc2626`, displayed below the input
 
-### Spacing Rules [^](#table-of-contents)
+### Spacing Rules
 
 - Compact -- override MudBlazor default padding which adds excessive whitespace
 - Section dividers: 20px margin top and bottom
@@ -257,7 +257,7 @@ All entity detail/edit pages must use the `.pms-form` CSS class to ensure visual
 - No oversized spacing between fields or sections
 - InlineChildEditor table: 8px cell padding, compact row height
 
-### CSS Approach [^](#table-of-contents)
+### CSS Approach
 
 - `.pms-form` class applied to the outermost container of all entity detail forms
 - All form styles defined in `wwwroot/css/app.css`
@@ -297,7 +297,7 @@ All entity detail/edit pages must use the `.pms-form` CSS class to ensure visual
 }
 ```
 
-## Component File Structure [^](#table-of-contents)
+## Component File Structure
 
 ```
 src/PMS.Web/Components/
@@ -311,7 +311,7 @@ src/PMS.Web/Components/
 
 Each component is a generic Blazor component (`@typeparam TItem`) placed in the shared `Components` folder so all entity pages can reference them. No per-entity copies -- one component serves all use cases via parameters.
 
-## Key Changes from Current State [^](#table-of-contents)
+## Key Changes from Current State
 
 | Area | Current | After |
 |------|---------|-------|

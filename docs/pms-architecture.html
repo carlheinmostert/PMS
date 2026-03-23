@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMS Architecture Explorer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: #0f1117; color: #e1e4e8; height: 100vh; overflow: hidden; }
+
+  .layout { display: grid; grid-template-columns: 280px 1fr; grid-template-rows: 1fr 180px; height: 100vh; }
+  .sidebar { grid-row: 1 / 3; background: #161b22; border-right: 1px solid #30363d; overflow-y: auto; padding: 16px; }
+  .canvas-area { position: relative; overflow: hidden; background: #0d1117; }
+  .prompt-area { background: #161b22; border-top: 1px solid #30363d; padding: 16px; display: flex; flex-direction: column; }
+
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #8b949e; margin-bottom: 12px; }
+  h1 { font-size: 16px; font-weight: 700; color: #f0f3f6; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #30363d; }
+
+  .preset-group { margin-bottom: 20px; }
+  .preset-btn { display: block; width: 100%; padding: 8px 12px; margin-bottom: 4px; background: #21262d; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; font-size: 13px; cursor: pointer; text-align: left; transition: all 0.15s; }
+  .preset-btn:hover { background: #30363d; border-color: #484f58; }
+  .preset-btn.active { background: #1f6feb22; border-color: #1f6feb; color: #58a6ff; }
+
+  .layer-group { margin-bottom: 20px; }
+  .layer-toggle { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; font-size: 13px; }
+  .layer-toggle input { display: none; }
+  .layer-swatch { width: 14px; height: 14px; border-radius: 3px; border: 2px solid #30363d; transition: all 0.15s; }
+  .layer-toggle input:checked + .layer-swatch { border-color: transparent; box-shadow: 0 0 0 1px rgba(255,255,255,0.2); }
+
+  .conn-group { margin-bottom: 20px; }
+  .conn-toggle { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 13px; }
+  .conn-toggle input { display: none; }
+  .conn-line { width: 20px; height: 3px; border-radius: 2px; opacity: 0.4; transition: opacity 0.15s; }
+  .conn-toggle input:checked + .conn-line { opacity: 1; }
+
+  .comments-section { margin-top: 8px; }
+  .comment-item { background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 10px; margin-bottom: 6px; font-size: 12px; position: relative; }
+  .comment-target { color: #58a6ff; font-weight: 600; font-size: 11px; }
+  .comment-text { color: #c9d1d9; margin-top: 4px; line-height: 1.4; }
+  .comment-delete { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #484f58; cursor: pointer; font-size: 14px; }
+  .comment-delete:hover { color: #f85149; }
+
+  svg { width: 100%; height: 100%; }
+  .node-group { cursor: pointer; }
+  .node-rect { rx: 8; ry: 8; stroke-width: 2; transition: all 0.15s; }
+  .node-group:hover .node-rect { filter: brightness(1.15); stroke-width: 3; }
+  .node-group.commented .node-rect { stroke: #f0883e !important; stroke-width: 3; stroke-dasharray: 6,3; }
+  .node-title { font-family: -apple-system, system-ui, sans-serif; font-size: 13px; font-weight: 600; fill: #e1e4e8; pointer-events: none; }
+  .node-subtitle { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 10px; fill: #8b949e; pointer-events: none; }
+  .conn-path { fill: none; stroke-width: 2; marker-end: url(#arrowhead); transition: opacity 0.15s; }
+
+  .zoom-controls { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
+  .zoom-btn { width: 32px; height: 32px; background: #21262d; border: 1px solid #30363d; border-radius: 6px; color: #c9d1d9; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .zoom-btn:hover { background: #30363d; }
+
+  .legend { position: absolute; bottom: 12px; left: 12px; background: #161b22ee; border: 1px solid #30363d; border-radius: 8px; padding: 12px; font-size: 11px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .legend-swatch { width: 12px; height: 12px; border-radius: 2px; }
+  .legend-line { width: 24px; height: 3px; border-radius: 2px; }
+
+  .prompt-output { flex: 1; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c9d1d9; overflow-y: auto; line-height: 1.5; white-space: pre-wrap; }
+  .copy-btn { align-self: flex-end; margin-top: 8px; padding: 8px 16px; background: #238636; border: none; border-radius: 6px; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+  .copy-btn:hover { background: #2ea043; }
+  .copy-btn.copied { background: #1f6feb; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; width: 420px; }
+  .modal h3 { font-size: 16px; color: #f0f3f6; margin-bottom: 4px; }
+  .modal .modal-file { font-family: monospace; font-size: 12px; color: #8b949e; margin-bottom: 16px; }
+  .modal textarea { width: 100%; height: 100px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; padding: 10px; color: #c9d1d9; font-family: inherit; font-size: 13px; resize: vertical; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .modal-actions button { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #30363d; }
+  .modal-actions .save { background: #238636; border-color: #238636; color: #fff; }
+  .modal-actions .cancel { background: #21262d; color: #c9d1d9; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="sidebar">
+    <h1>PMS Architecture</h1>
+
+    <div class="preset-group">
+      <h2>Views</h2>
+      <button class="preset-btn active" onclick="setPreset('full')">Full System</button>
+      <button class="preset-btn" onclick="setPreset('web-flow')">Web App Flow</button>
+      <button class="preset-btn" onclick="setPreset('whatsapp-flow')">WhatsApp Flow</button>
+      <button class="preset-btn" onclick="setPreset('sync-flow')">Sage Sync Flow</button>
+      <button class="preset-btn" onclick="setPreset('backend')">Backend Only</button>
+    </div>
+
+    <div class="layer-group">
+      <h2>Layers</h2>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="presentation" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#3b82f6"></span>Presentation</label>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="api" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#f59e0b"></span>API</label>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="application" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#a855f7"></span>Application</label>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="domain" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#10b981"></span>Domain</label>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="infrastructure" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#ec4899"></span>Infrastructure</label>
+      <label class="layer-toggle"><input type="checkbox" checked data-layer="external" onchange="toggleLayer(this)"><span class="layer-swatch" style="background:#6b7280"></span>External</label>
+    </div>
+
+    <div class="conn-group">
+      <h2>Connections</h2>
+      <label class="conn-toggle"><input type="checkbox" checked data-conn="data-flow" onchange="toggleConn(this)"><span class="conn-line" style="background:#3b82f6"></span>Data Flow</label>
+      <label class="conn-toggle"><input type="checkbox" checked data-conn="dependency" onchange="toggleConn(this)"><span class="conn-line" style="background:#6b7280"></span>Dependency</label>
+      <label class="conn-toggle"><input type="checkbox" checked data-conn="async" onchange="toggleConn(this)"><span class="conn-line" style="background:#ef4444"></span>Async / Jobs</label>
+      <label class="conn-toggle"><input type="checkbox" checked data-conn="external" onchange="toggleConn(this)"><span class="conn-line" style="background:#f97316"></span>External API</label>
+    </div>
+
+    <div class="comments-section">
+      <h2>Comments (<span id="comment-count">0</span>)</h2>
+      <div id="comments-list"></div>
+    </div>
+  </div>
+
+  <div class="canvas-area">
+    <svg id="canvas" viewBox="0 0 1100 650">
+      <defs>
+        <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3b82f6"/></marker>
+        <marker id="arrow-gray" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6b7280"/></marker>
+        <marker id="arrow-red" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ef4444"/></marker>
+        <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f97316"/></marker>
+      </defs>
+    </svg>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="zoom(1.2)">+</button>
+      <button class="zoom-btn" onclick="zoom(0.8)">−</button>
+      <button class="zoom-btn" onclick="resetZoom()" style="font-size:12px">⟲</button>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:#3b82f633;border:2px solid #3b82f6;border-radius:3px"></span>Presentation</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b33;border:2px solid #f59e0b;border-radius:3px"></span>API</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#a855f733;border:2px solid #a855f7;border-radius:3px"></span>Application</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#10b98133;border:2px solid #10b981;border-radius:3px"></span>Domain</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#ec489933;border:2px solid #ec4899;border-radius:3px"></span>Infrastructure</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:#6b728033;border:2px solid #6b7280;border-radius:3px"></span>External</div>
+      <div style="margin-top:6px;border-top:1px solid #30363d;padding-top:6px">
+        <div class="legend-item"><span class="legend-line" style="background:#3b82f6"></span>Data Flow</div>
+        <div class="legend-item"><span class="legend-line" style="background:#6b7280"></span>Dependency</div>
+        <div class="legend-item"><span class="legend-line" style="background:#ef4444;background:repeating-linear-gradient(90deg,#ef4444 0,#ef4444 4px,transparent 4px,transparent 8px)"></span>Async / Jobs</div>
+        <div class="legend-item"><span class="legend-line" style="background:#f97316"></span>External API</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prompt-area">
+    <div class="prompt-output" id="prompt-output">Click on any component to add feedback or notes. Your comments will appear here as a prompt you can copy into Claude.</div>
+    <button class="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <div class="modal-file" id="modal-file"></div>
+    <textarea id="modal-text" placeholder="Add your feedback, question, or suggestion about this component..."></textarea>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal()">Cancel</button>
+      <button class="save" onclick="saveComment()">Add Comment</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const NODES = [
+  // Presentation layer (y: 30-80)
+  { id: 'blazor', label: 'Blazor WASM', subtitle: 'src/PMS.Web/', x: 80, y: 40, w: 150, h: 50, layer: 'presentation', color: '#3b82f6' },
+  { id: 'pages', label: 'Pages & Layout', subtitle: 'Pages/, Layout/', x: 270, y: 40, w: 150, h: 50, layer: 'presentation', color: '#3b82f6' },
+  { id: 'auth-service', label: 'AuthService', subtitle: 'Services/AuthService.cs', x: 460, y: 40, w: 150, h: 50, layer: 'presentation', color: '#3b82f6' },
+  { id: 'whatsapp-svc', label: 'WhatsApp Service', subtitle: 'src/PMS.WhatsApp/', x: 700, y: 40, w: 160, h: 50, layer: 'presentation', color: '#3b82f6' },
+  { id: 'conv-engine', label: 'ConversationEngine', subtitle: 'Conversations/', x: 900, y: 40, w: 160, h: 50, layer: 'presentation', color: '#3b82f6' },
+
+  // API layer (y: 140-190)
+  { id: 'goals-ctrl', label: 'GoalsController', subtitle: 'Controllers/GoalsController.cs', x: 80, y: 150, w: 160, h: 50, layer: 'api', color: '#f59e0b' },
+  { id: 'emp-ctrl', label: 'EmployeesController', subtitle: 'Controllers/EmployeesController.cs', x: 280, y: 150, w: 170, h: 50, layer: 'api', color: '#f59e0b' },
+  { id: 'dept-ctrl', label: 'DepartmentsController', subtitle: 'Controllers/DepartmentsController.cs', x: 490, y: 150, w: 180, h: 50, layer: 'api', color: '#f59e0b' },
+  { id: 'sync-ctrl', label: 'SyncController', subtitle: 'Controllers/SyncController.cs', x: 710, y: 150, w: 160, h: 50, layer: 'api', color: '#f59e0b' },
+  { id: 'auth-ctrl', label: 'AuthController', subtitle: 'Controllers/AuthController.cs', x: 910, y: 150, w: 160, h: 50, layer: 'api', color: '#f59e0b' },
+
+  // Application layer (y: 260-310)
+  { id: 'goal-cmds', label: 'Goal Commands', subtitle: 'Goals/Commands/', x: 80, y: 270, w: 150, h: 50, layer: 'application', color: '#a855f7' },
+  { id: 'goal-queries', label: 'Goal Queries', subtitle: 'Goals/Queries/', x: 270, y: 270, w: 150, h: 50, layer: 'application', color: '#a855f7' },
+  { id: 'sync-engine', label: 'SyncEngine', subtitle: 'Sync/Services/SyncEngine.cs', x: 460, y: 270, w: 160, h: 50, layer: 'application', color: '#a855f7' },
+  { id: 'validators', label: 'Validators', subtitle: 'Goals/Validators/', x: 660, y: 270, w: 140, h: 50, layer: 'application', color: '#a855f7' },
+  { id: 'sync-provider', label: 'ISyncDataProvider', subtitle: 'Sync/ISyncDataProvider.cs', x: 840, y: 270, w: 170, h: 50, layer: 'application', color: '#a855f7' },
+
+  // Domain layer (y: 380-430)
+  { id: 'employee', label: 'Employee', subtitle: 'Entities/Employee.cs', x: 80, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+  { id: 'department', label: 'Department', subtitle: 'Entities/Department.cs', x: 260, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+  { id: 'goal', label: 'Goal', subtitle: 'Entities/Goal.cs', x: 440, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+  { id: 'key-result', label: 'KeyResult', subtitle: 'Entities/KeyResult.cs', x: 620, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+  { id: 'audit-log', label: 'AuditLog', subtitle: 'Entities/AuditLog.cs', x: 800, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+  { id: 'irepository', label: 'IRepository<T>', subtitle: 'Interfaces/IRepository.cs', x: 980, y: 390, w: 140, h: 50, layer: 'domain', color: '#10b981' },
+
+  // Infrastructure layer (y: 500-550)
+  { id: 'dbcontext', label: 'PmsDbContext', subtitle: 'Persistence/PmsDbContext.cs', x: 80, y: 510, w: 160, h: 50, layer: 'infrastructure', color: '#ec4899' },
+  { id: 'repository', label: 'Repository<T>', subtitle: 'Persistence/Repositories/', x: 280, y: 510, w: 150, h: 50, layer: 'infrastructure', color: '#ec4899' },
+  { id: 'excel-sync', label: 'ExcelSyncProvider', subtitle: 'Sync/ExcelSyncProvider.cs', x: 470, y: 510, w: 170, h: 50, layer: 'infrastructure', color: '#ec4899' },
+  { id: 'jwt-service', label: 'JwtTokenService', subtitle: 'Auth/JwtTokenService.cs', x: 680, y: 510, w: 160, h: 50, layer: 'infrastructure', color: '#ec4899' },
+  { id: 'hangfire', label: 'Hangfire Jobs', subtitle: 'Jobs/SageSyncJob.cs', x: 880, y: 510, w: 150, h: 50, layer: 'infrastructure', color: '#ec4899' },
+
+  // External (y: 600)
+  { id: 'postgres', label: 'PostgreSQL', subtitle: 'docker-compose.yml', x: 180, y: 600, w: 140, h: 45, layer: 'external', color: '#6b7280' },
+  { id: 'whatsapp-api', label: 'WhatsApp Cloud API', subtitle: 'Meta Business Platform', x: 500, y: 600, w: 170, h: 45, layer: 'external', color: '#6b7280' },
+  { id: 'sage-excel', label: 'Sage 300 (Excel)', subtitle: 'HR Excel exports', x: 780, y: 600, w: 160, h: 45, layer: 'external', color: '#6b7280' },
+];
+
+const CONNECTIONS = [
+  // Blazor → API
+  { from: 'blazor', to: 'pages', type: 'dependency', label: '' },
+  { from: 'pages', to: 'goals-ctrl', type: 'data-flow', label: 'HTTP' },
+  { from: 'pages', to: 'emp-ctrl', type: 'data-flow', label: 'HTTP' },
+  { from: 'pages', to: 'dept-ctrl', type: 'data-flow', label: 'HTTP' },
+  { from: 'pages', to: 'sync-ctrl', type: 'data-flow', label: 'HTTP' },
+  { from: 'pages', to: 'auth-ctrl', type: 'data-flow', label: 'HTTP' },
+  { from: 'auth-service', to: 'auth-ctrl', type: 'data-flow', label: 'JWT' },
+
+  // WhatsApp → Application
+  { from: 'whatsapp-svc', to: 'conv-engine', type: 'dependency', label: '' },
+  { from: 'conv-engine', to: 'goal-queries', type: 'data-flow', label: '' },
+  { from: 'whatsapp-svc', to: 'whatsapp-api', type: 'external', label: 'Webhook' },
+
+  // API → Application
+  { from: 'goals-ctrl', to: 'goal-cmds', type: 'data-flow', label: '' },
+  { from: 'goals-ctrl', to: 'goal-queries', type: 'data-flow', label: '' },
+  { from: 'sync-ctrl', to: 'sync-engine', type: 'data-flow', label: '' },
+  { from: 'goals-ctrl', to: 'validators', type: 'dependency', label: '' },
+
+  // Application → Domain
+  { from: 'goal-cmds', to: 'goal', type: 'dependency', label: '' },
+  { from: 'goal-cmds', to: 'irepository', type: 'dependency', label: '' },
+  { from: 'goal-queries', to: 'goal', type: 'dependency', label: '' },
+  { from: 'sync-engine', to: 'employee', type: 'dependency', label: '' },
+  { from: 'sync-engine', to: 'sync-provider', type: 'dependency', label: '' },
+
+  // Domain relationships
+  { from: 'goal', to: 'key-result', type: 'dependency', label: '1:N' },
+  { from: 'employee', to: 'goal', type: 'dependency', label: '1:N' },
+  { from: 'employee', to: 'department', type: 'dependency', label: 'N:1' },
+
+  // Infrastructure → Domain (implements)
+  { from: 'repository', to: 'irepository', type: 'dependency', label: 'implements' },
+  { from: 'excel-sync', to: 'sync-provider', type: 'dependency', label: 'implements' },
+
+  // Infrastructure → External
+  { from: 'dbcontext', to: 'postgres', type: 'data-flow', label: 'EF Core' },
+  { from: 'repository', to: 'dbcontext', type: 'dependency', label: '' },
+  { from: 'excel-sync', to: 'sage-excel', type: 'external', label: 'ClosedXML' },
+
+  // Hangfire
+  { from: 'hangfire', to: 'sync-engine', type: 'async', label: 'scheduled' },
+  { from: 'hangfire', to: 'postgres', type: 'async', label: 'job store' },
+
+  // Auth
+  { from: 'auth-ctrl', to: 'jwt-service', type: 'data-flow', label: '' },
+];
+
+const CONN_STYLES = {
+  'data-flow':  { color: '#3b82f6', dash: '', marker: 'arrow-blue' },
+  'dependency': { color: '#6b7280', dash: '4,4', marker: 'arrow-gray' },
+  'async':      { color: '#ef4444', dash: '6,3', marker: 'arrow-red' },
+  'external':   { color: '#f97316', dash: '', marker: 'arrow-orange' },
+};
+
+const PRESETS = {
+  'full':          { layers: ['presentation','api','application','domain','infrastructure','external'], conns: ['data-flow','dependency','async','external'] },
+  'web-flow':      { layers: ['presentation','api','application','domain'], conns: ['data-flow','dependency'], highlight: ['blazor','pages','auth-service','goals-ctrl','emp-ctrl','dept-ctrl','sync-ctrl','auth-ctrl','goal-cmds','goal-queries','sync-engine','validators','goal','employee','department','key-result','irepository'] },
+  'whatsapp-flow': { layers: ['presentation','application','domain','external'], conns: ['data-flow','dependency','external'], highlight: ['whatsapp-svc','conv-engine','goal-queries','goal','employee','key-result','whatsapp-api'] },
+  'sync-flow':     { layers: ['api','application','infrastructure','external'], conns: ['data-flow','dependency','async','external'], highlight: ['sync-ctrl','sync-engine','sync-provider','excel-sync','sage-excel','hangfire','employee','department','dbcontext','postgres','repository'] },
+  'backend':       { layers: ['api','application','domain','infrastructure'], conns: ['data-flow','dependency'] },
+};
+
+const state = {
+  layers: { presentation: true, api: true, application: true, domain: true, infrastructure: true, external: true },
+  conns: { 'data-flow': true, dependency: true, async: true, external: true },
+  comments: [],
+  currentPreset: 'full',
+  highlight: null,
+  zoom: 1,
+  panX: 0, panY: 0,
+  modalNode: null,
+};
+
+function setPreset(name) {
+  const p = PRESETS[name];
+  state.currentPreset = name;
+  state.highlight = p.highlight || null;
+  for (const l in state.layers) state.layers[l] = p.layers.includes(l);
+  for (const c in state.conns) state.conns[c] = (p.conns || []).includes(c);
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().replace(/ /g,'-').includes(name.replace('-flow','').replace('full','full-system'))));
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.preset-btn[onclick="setPreset('${name}')"]`).classList.add('active');
+  syncToggles();
+  render();
+}
+
+function syncToggles() {
+  document.querySelectorAll('[data-layer]').forEach(el => { el.checked = state.layers[el.dataset.layer]; });
+  document.querySelectorAll('[data-conn]').forEach(el => { el.checked = state.conns[el.dataset.conn]; });
+}
+
+function toggleLayer(el) { state.layers[el.dataset.layer] = el.checked; render(); }
+function toggleConn(el) { state.conns[el.dataset.conn] = el.checked; render(); }
+
+function zoom(factor) { state.zoom = Math.max(0.4, Math.min(3, state.zoom * factor)); applyTransform(); }
+function resetZoom() { state.zoom = 1; state.panX = 0; state.panY = 0; applyTransform(); }
+function applyTransform() {
+  const g = document.getElementById('main-group');
+  if (g) g.setAttribute('transform', `translate(${state.panX},${state.panY}) scale(${state.zoom})`);
+}
+
+function nodeById(id) { return NODES.find(n => n.id === id); }
+
+function render() {
+  const svg = document.getElementById('canvas');
+  const visibleNodes = NODES.filter(n => state.layers[n.layer]);
+  const visibleIds = new Set(visibleNodes.map(n => n.id));
+  const visibleConns = CONNECTIONS.filter(c => state.conns[c.type] && visibleIds.has(c.from) && visibleIds.has(c.to));
+
+  let html = '<g id="main-group">';
+
+  // Connections
+  visibleConns.forEach(c => {
+    const from = nodeById(c.from), to = nodeById(c.to);
+    const style = CONN_STYLES[c.type];
+    const x1 = from.x + from.w/2, y1 = from.y + from.h;
+    const x2 = to.x + to.w/2, y2 = to.y;
+    const midY = (y1 + y2) / 2;
+    const opacity = state.highlight && (!state.highlight.includes(c.from) || !state.highlight.includes(c.to)) ? 0.15 : 0.7;
+    html += `<path class="conn-path" d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}" stroke="${style.color}" stroke-dasharray="${style.dash}" marker-end="url(#${style.marker})" opacity="${opacity}"/>`;
+    if (c.label) {
+      const lx = (x1+x2)/2, ly = midY - 4;
+      html += `<text x="${lx}" y="${ly}" fill="${style.color}" font-size="10" text-anchor="middle" opacity="${opacity}">${c.label}</text>`;
+    }
+  });
+
+  // Nodes
+  visibleNodes.forEach(n => {
+    const commented = state.comments.some(c => c.target === n.id);
+    const dimmed = state.highlight && !state.highlight.includes(n.id);
+    const opacity = dimmed ? 0.2 : 1;
+    html += `<g class="node-group ${commented?'commented':''}" onclick="openModal('${n.id}')" opacity="${opacity}">`;
+    html += `<rect class="node-rect" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${n.color}22" stroke="${n.color}"/>`;
+    html += `<text class="node-title" x="${n.x + n.w/2}" y="${n.y + 22}" text-anchor="middle">${n.label}</text>`;
+    html += `<text class="node-subtitle" x="${n.x + n.w/2}" y="${n.y + 38}" text-anchor="middle">${n.subtitle}</text>`;
+    html += `</g>`;
+  });
+
+  html += '</g>';
+  svg.innerHTML = document.querySelector('defs').outerHTML + html;
+  applyTransform();
+  updatePrompt();
+}
+
+function openModal(nodeId) {
+  const node = nodeById(nodeId);
+  state.modalNode = node;
+  document.getElementById('modal-title').textContent = node.label;
+  document.getElementById('modal-file').textContent = node.subtitle;
+  document.getElementById('modal-text').value = '';
+  document.getElementById('modal').classList.add('active');
+  setTimeout(() => document.getElementById('modal-text').focus(), 100);
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('active'); state.modalNode = null; }
+
+function saveComment() {
+  const text = document.getElementById('modal-text').value.trim();
+  if (!text || !state.modalNode) return;
+  state.comments.push({ id: Date.now(), target: state.modalNode.id, targetLabel: state.modalNode.label, targetFile: state.modalNode.subtitle, text });
+  closeModal();
+  renderComments();
+  render();
+}
+
+function deleteComment(id) {
+  state.comments = state.comments.filter(c => c.id !== id);
+  renderComments();
+  render();
+}
+
+function renderComments() {
+  const list = document.getElementById('comments-list');
+  document.getElementById('comment-count').textContent = state.comments.length;
+  if (state.comments.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = state.comments.map(c => `
+    <div class="comment-item">
+      <button class="comment-delete" onclick="deleteComment(${c.id})">×</button>
+      <div class="comment-target">${c.targetLabel}</div>
+      <div class="comment-text">${c.text}</div>
+    </div>
+  `).join('');
+}
+
+function updatePrompt() {
+  const el = document.getElementById('prompt-output');
+  if (state.comments.length === 0) {
+    el.textContent = 'Click on any component to add feedback or notes. Your comments will appear here as a prompt you can copy into Claude.';
+    return;
+  }
+  const visibleLayers = Object.entries(state.layers).filter(([,v]) => v).map(([k]) => k);
+  let prompt = `PMS architecture feedback (viewing: ${visibleLayers.join(', ')} layers):\n\n`;
+  state.comments.forEach(c => {
+    prompt += `**${c.targetLabel}** (${c.targetFile}):\n${c.text}\n\n`;
+  });
+  el.textContent = prompt.trim();
+}
+
+function copyPrompt() {
+  const text = document.getElementById('prompt-output').textContent;
+  navigator.clipboard.writeText(text);
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = 'Copied!';
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = 'Copy Prompt'; btn.classList.remove('copied'); }, 1500);
+}
+
+// Handle Enter in modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && e.metaKey && document.getElementById('modal').classList.contains('active')) saveComment();
+});
+
+// Init
+render();
+</script>
+</body>
+</html>
