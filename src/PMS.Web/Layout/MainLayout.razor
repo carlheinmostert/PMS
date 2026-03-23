@@ -20,7 +20,12 @@ else
                            Edge="Edge.Start" OnClick="@ToggleDrawer" />
             <MudText Typo="Typo.h6" Class="ml-3">PMS <MudText Typo="Typo.caption" Inline="true" Color="Color.Secondary">(Build @BuildInfo.Stamp)</MudText></MudText>
             <MudSpacer />
-            <MudText Class="mr-3" Typo="Typo.body2">@_userEmail</MudText>
+            <MudText Class="mr-2" Typo="Typo.body2">@_userEmail</MudText>
+            @foreach (var role in _roles)
+            {
+                <MudChip T="string" Size="Size.Small" Color="@GetRoleColor(role)"
+                         Style="font-size:10px;height:20px;margin:0 2px">@role</MudChip>
+            }
             <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit"
                            OnClick="Logout" aria-label="Sign out" />
         </MudAppBar>
@@ -42,6 +47,7 @@ else
     private bool _isAuthenticated;
     private string? _userEmail;
     private UserRole _userRole = UserRole.Employee;
+    private string[] _roles = Array.Empty<string>();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -54,6 +60,7 @@ else
             {
                 _userEmail = AuthService.GetCurrentEmail() ?? "User";
                 _userRole = AuthService.GetRoleFromToken();
+                _roles = GetRoleNames(_userRole);
             }
             else
             {
@@ -70,6 +77,26 @@ else
             StateHasChanged();
         }
     }
+
+    private static string[] GetRoleNames(UserRole role)
+    {
+        var names = new List<string>();
+        if (role.HasFlag(UserRole.Employee))       names.Add("Employee");
+        if (role.HasFlag(UserRole.Manager))        names.Add("Manager");
+        if (role.HasFlag(UserRole.DepartmentHead)) names.Add("Dept Head");
+        if (role.HasFlag(UserRole.HRAdmin))        names.Add("HR Admin");
+        if (role.HasFlag(UserRole.Executive))      names.Add("Executive");
+        return names.ToArray();
+    }
+
+    private static Color GetRoleColor(string role) => role switch
+    {
+        "Manager"    => Color.Info,
+        "Dept Head"  => Color.Secondary,
+        "HR Admin"   => Color.Warning,
+        "Executive"  => Color.Success,
+        _            => Color.Default   // Employee
+    };
 
     private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
 
