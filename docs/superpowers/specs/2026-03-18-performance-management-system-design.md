@@ -22,6 +22,7 @@
 | 2.4 | 2026-03-21 | **Feature Specifications Index:** Added new [Feature Specifications](#feature-specifications) section as central index for detailed feature design documents. First entry: [Organogram](2026-03-21-organogram-design.md) -- interactive org chart with combined department/employee view, semantic zoom, and d3-org-chart integration. |
 | 2.5 | 2026-03-22 | **Feature Specifications:** Added [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) spec -- three reusable relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, and `.pms-form` styling standard. |
 | 2.6 | 2026-03-22 | **CRUD Entity Form Standard Implementation:** All 10 tasks completed -- `.pms-form` CSS standard, three reusable components (EntitySelector, InlineChildEditor, RelatedCollection), API search enhancements (`?search=` on employees/departments/goals), expanded DTOs (GoalSummaryDto, DepartmentSummaryDto, ChildDepartments, ChildGoals, ParentGoal), refactored Employee/Department/Goal detail pages. **ERD Playground:** Sage-synced fields marked with `<<sage>>` stereotype in amber, minimap viewport navigator added (drag, click-to-navigate, scroll-to-zoom). |
+| 2.8 | 2026-03-23 | **Navigation Properties in Entity Tables:** Added navigation properties and inverse collection rows to all 20 entity attribute tables in [Data Model](#data-model). Each entity table now shows resolved FK navigations (e.g., Employee from EmployeeId) and inverse collections (e.g., DirectReports as inverse of Employee.ManagerId). Covers: [Employee](#employee), [Department](#department), [SageSync](#sagesync), [AuditLog](#auditlog), [Goal](#goal), [Key Result](#key-result), [ReviewCycle](#reviewcycle), [Review](#review), [Review Question](#review-question), [Review Response](#review-response), [Peer Nomination](#peer-nomination), [Feedback](#feedback), [Feedback Request](#feedback-request), [Competency](#competency), [JobTitle](#jobtitle), [Role Competency](#role-competency), [Competency Assessment](#competency-assessment), [PIP](#pip), [PIP Goal](#pip-goal), [PIP Check-In](#pip-check-in), [Conversation Session](#conversation-session), [Message Log](#message-log), [Notification](#notification). |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -450,6 +451,11 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | PreferredChannel | [Web, WhatsApp] | Yes | Web | Editable | Read-only | |
 | HireDate | DateTime | No | -- | Read-only | Read-only | Synced from Sage |
 | Status | [Active, Inactive] | Yes | Active | Editable | Editable | Synced from Sage |
+| | | | | **Navigation Properties** | | |
+| Department | [Department](#department)? | -- | -- | -- | -- | Resolved from DepartmentId |
+| Manager | [Employee](#employee)? | -- | -- | -- | -- | Resolved from ManagerId |
+| DirectReports | Collection<[Employee](#employee)> | -- | -- | -- | -- | Inverse of Employee.ManagerId |
+| Goals | Collection<[Goal](#goal)> | -- | -- | -- | -- | Inverse of Goal.EmployeeId |
 
 > **Sage-sourced fields** (Email, FirstName, LastName, Title, JobLevel, ManagerId, DepartmentId, HireDate, Status) are read-only in the PMS -- they are overwritten on each sync.
 
@@ -463,6 +469,11 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Name | string | Yes | -- | Synced from Sage |
 | ParentDepartmentId | FK -> Department | No | null | **Deferred** -- see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
 | HeadId | FK -> [Employee](#employee) | No | null | |
+| | | | | **Navigation Properties** |
+| Head | [Employee](#employee)? | -- | -- | Resolved from HeadId |
+| ParentDepartment | [Department](#department)? | -- | -- | Resolved from ParentDepartmentId |
+| Employees | Collection<[Employee](#employee)> | -- | -- | Inverse of Employee.DepartmentId |
+| ChildDepartments | Collection<[Department](#department)> | -- | -- | Inverse of Department.ParentDepartmentId |
 
 > Department records are synced from Sage. Fields are read-only in the PMS.
 
@@ -483,6 +494,8 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | DepartmentsUpdated | int | Yes | 0 | |
 | Errors | JSON | No | null | Structured error log for failed records |
 | TriggeredById | FK -> [Employee](#employee) | No | null | Employee who triggered manual sync |
+| | | | | **Navigation Properties** |
+| TriggeredBy | [Employee](#employee)? | -- | -- | Resolved from TriggeredById |
 
 > Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)).
 
@@ -500,6 +513,8 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | OldValues | JSON | No | null | Previous state of changed fields |
 | NewValues | JSON | No | null | New state of changed fields |
 | Timestamp | DateTime | Yes | Now | |
+| | | | | **Navigation Properties** |
+| ChangedBy | [Employee](#employee)? | -- | -- | Resolved from ChangedById |
 
 > Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance -- PIP data may surface in labor disputes. AuditLog records are immutable -- never updated or deleted.
 
@@ -530,6 +545,10 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | Weight | int | Yes | 100 | Editable | Read-only | Read-only | Read-only | 0-100. All of an employee's goals should sum to 100% |
 | ManualProgress | int | -- | 0 | Read-only | Editable | Read-only | Read-only | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
 | KeyResults | Collection of [KeyResult](#key-result) | No | -- | Add/Edit/Remove | Add, Edit targets | Read-only | Read-only | Current values editable while Active. 0-5 per goal |
+| | | | | **Navigation Properties** | | | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
+| ParentGoal | [Goal](#goal)? | -- | -- | -- | -- | -- | -- | Resolved from ParentGoalId |
+| ChildGoals | Collection<[Goal](#goal)> | -- | -- | -- | -- | -- | -- | Inverse of Goal.ParentGoalId |
 
 **State Diagram**
 
@@ -565,6 +584,8 @@ stateDiagram-v2
 | CurrentValue | decimal | Yes | 0 | Read-only | Editable | Read-only | Read-only | Updated via progress tracking |
 | Unit | [Percentage, Number, Currency, Boolean] | Yes | Percentage | Editable | Read-only | Read-only | Read-only | Determines input type in UI |
 | Status | [OnTrack, AtRisk, Behind] | Yes | OnTrack | Read-only | Calculated | Read-only | Read-only | Derived from CurrentValue vs TargetValue and DueDate |
+| | | | | **Navigation Properties** | | | | |
+| Goal | [Goal](#goal) | -- | -- | -- | -- | -- | -- | Resolved from GoalId |
 
 > Each Goal has 0-5 measurable Key Results. Goals can cascade (ParentGoalId) from org-level down to individual. When a Goal has Key Results, Progress is calculated as the weighted average of Key Result completion percentages.
 
@@ -592,6 +613,8 @@ stateDiagram-v2
 | Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Editable | Editable | Editable | Editable | Read-only | See status transitions below |
 | Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
 | Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Add/Edit/Remove | Read-only | Read-only | Read-only | Read-only | |
+| | | | | **Navigation** | | | | | **Properties** |
+| Reviews | Collection<[Review](#review)> | -- | -- | -- | -- | -- | -- | -- | Inverse of Review.CycleId |
 
 **State Diagram**
 
@@ -633,6 +656,11 @@ stateDiagram-v2
 | OverallRating | int (1-5) | No | null | Hidden | Editable | Read-only | Read-only | Editable by HR during Calibration phase |
 | SubmittedAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set automatically on submission |
 | Responses | Collection of [ReviewResponse](#review-response) | No | -- | Hidden | Editable | Read-only | Read-only | |
+| | | | | **Navigation** | **Properties** | | | |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | -- | Resolved from CycleId |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
+| Reviewer | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from ReviewerId |
+| PeerNominations | Collection<[PeerNomination](#peer-nomination)> | -- | -- | -- | -- | -- | -- | Nominations for this review |
 
 **State Diagram**
 
@@ -661,6 +689,9 @@ stateDiagram-v2
 | Category | string | No | -- | For grouping in the UI |
 | Type | [Rating, Text, Both] | Yes | -- | Determines expected response format |
 | SortOrder | int | Yes | 0 | Display order within the review form |
+| | | | | **Navigation Properties** |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | Resolved from CycleId |
+| Responses | Collection<[ReviewResponse](#review-response)> | -- | -- | Inverse of ReviewResponse.QuestionId |
 
 > Review questions are defined during the Setup phase of a ReviewCycle and are immutable once the cycle moves to Open.
 
@@ -674,6 +705,9 @@ stateDiagram-v2
 | QuestionId | FK -> [ReviewQuestion](#review-question) | Yes | -- | |
 | Rating | int (1-5) | No | null | Required when question Type is Rating or Both |
 | Comment | string | No | null | Required when question Type is Text or Both |
+| | | | | **Navigation Properties** |
+| Review | [Review](#review) | -- | -- | Resolved from ReviewId |
+| Question | [ReviewQuestion](#review-question) | -- | -- | Resolved from QuestionId |
 
 #### Peer Nomination
 [^ toc](#table-of-contents)
@@ -686,6 +720,11 @@ stateDiagram-v2
 | NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The nominated peer reviewer |
 | NominatedById | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | The manager who nominated |
 | Status | [Pending, Approved, Rejected] | Yes | Pending | Editable | Read-only | Read-only | HR Admin approves/rejects |
+| | | | | **Navigation** | **Properties** | | |
+| Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | Resolved from CycleId |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from EmployeeId |
+| NominatedPeer | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from NominatedPeerId |
+| NominatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from NominatedById |
 
 > During Setup, managers nominate 2-3 peers per direct report. HR Admin can approve, reject, or override nominations. When the cycle transitions to Open, approved nominations generate Peer-type [Review](#review) records.
 
@@ -761,6 +800,10 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 | Visibility | [Public, Private, ManagerOnly] | Yes | Private | Controls who can see beyond sender and recipient |
 | RequestId | FK -> [FeedbackRequest](#feedback-request) | No | null | Links to the request if this feedback was solicited |
 | CreatedAt | DateTime | Yes | Now | |
+| | | | | **Navigation Properties** |
+| From | [Employee](#employee) | -- | -- | Resolved from FromId |
+| To | [Employee](#employee) | -- | -- | Resolved from ToId |
+| Request | [FeedbackRequest](#feedback-request)? | -- | -- | Resolved from RequestId |
 
 > Feedback is immutable once created -- it cannot be edited or deleted by the sender. Feedback can be spontaneous or in response to a [FeedbackRequest](#feedback-request).
 
@@ -774,6 +817,10 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 | ResponderId | FK -> [Employee](#employee) | Yes | -- | Read-only | Read-only | Read-only | Read-only | |
 | Message | string | No | null | Read-only | Read-only | Read-only | Read-only | Optional context for the responder |
 | Status | [Pending, Completed, Declined, Expired] | Yes | Pending | Editable | Read-only | Read-only | Read-only | See status transitions below |
+| | | | | **Navigation** | **Properties** | | | |
+| Requester | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from RequesterId |
+| Responder | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from ResponderId |
+| Feedback | [Feedback](#feedback)? | -- | -- | -- | -- | -- | -- | Inverse of Feedback.RequestId |
 
 > Visibility controls who can see the feedback beyond the sender and recipient. Feedback requests expire after 14 days (configurable).
 
@@ -811,6 +858,9 @@ stateDiagram-v2
 | Name | string | Yes | -- | e.g. "Leadership", "Safety Compliance" |
 | Description | string | No | -- | |
 | Category | string | No | -- | For grouping in the UI |
+| | | | | **Navigation Properties** |
+| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | Inverse of RoleCompetency.CompetencyId |
+| Assessments | Collection<[CompetencyAssessment](#competency-assessment)> | -- | -- | Inverse of CompetencyAssessment.CompetencyId |
 
 > Competencies are defined by HR Admin and are shared across the organisation. They are linked to specific job titles via [RoleCompetency](#role-competency).
 
@@ -823,6 +873,9 @@ stateDiagram-v2
 | Name | string | Yes | -- | Normalised title, e.g. "Senior Engineer" |
 | SageTitle | string | Yes | -- | Raw title from Sage, for mapping |
 | JobLevel | string | No | null | |
+| | | | | **Navigation Properties** |
+| Employees | Collection<[Employee](#employee)> | -- | -- | Inverse of Employee.JobTitleId |
+| RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | Inverse of RoleCompetency.JobTitleId |
 
 > [Employee](#employee).Title is mapped to a JobTitle record during Sage sync. New unique titles from Sage are auto-created as JobTitle records; HR Admin then maps them to competency profiles.
 
@@ -835,6 +888,9 @@ stateDiagram-v2
 | JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | |
 | CompetencyId | FK -> [Competency](#competency) | Yes | -- | |
 | ExpectedLevel | int (1-5) | Yes | -- | The proficiency level expected for this role |
+| | | | | **Navigation Properties** |
+| JobTitle | [JobTitle](#job-title) | -- | -- | Resolved from JobTitleId |
+| Competency | [Competency](#competency) | -- | -- | Resolved from CompetencyId |
 
 > Links competencies to job titles with expected proficiency levels. Managed by HR Admin.
 
@@ -850,6 +906,11 @@ stateDiagram-v2
 | AssessedById | FK -> [Employee](#employee) | Yes | -- | |
 | ReviewId | FK -> [Review](#review) | No | null | Can be linked to a formal review |
 | AssessedAt | DateTime | Yes | Now | |
+| | | | | **Navigation Properties** |
+| Employee | [Employee](#employee) | -- | -- | Resolved from EmployeeId |
+| Competency | [Competency](#competency) | -- | -- | Resolved from CompetencyId |
+| AssessedBy | [Employee](#employee) | -- | -- | Resolved from AssessedById |
+| Review | [Review](#review)? | -- | -- | Resolved from ReviewId |
 
 > Assessments can happen during reviews or independently. Immutable once created -- a new assessment supersedes the old one. Tracked in [AuditLog](#audit-log).
 
@@ -876,6 +937,9 @@ stateDiagram-v2
 | Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Editable | Editable | Editable | Read-only | Read-only | See status transitions below |
 | Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Add/Edit/Remove | Editable | Editable | Read-only | Read-only | At least 1 required |
 | CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Add | Add | Read-only | Read-only | |
+| | | | | **Navigation** | **Properties** | | | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | Resolved from EmployeeId |
+| InitiatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | Resolved from InitiatedById |
 
 > PIP data may surface in labor disputes. Every change is tracked in [AuditLog](#audit-log). PIP records are never deleted.
 
@@ -912,6 +976,8 @@ stateDiagram-v2
 | Target | string | Yes | -- | Editable | Read-only | Read-only | Read-only | Read-only | Measurable success criteria |
 | Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Editable | Editable | Editable | Read-only | Read-only | Individual status changes tracked in AuditLog |
 | SortOrder | int | Yes | 0 | Editable | Editable | Editable | Read-only | Read-only | |
+| | | | | **Navigation** | **Properties** | | | | |
+| PIP | [PIP](#pip) | -- | -- | -- | -- | -- | -- | -- | Resolved from PIPId |
 
 > Each PIP has 1+ goals as separate records for proper audit trail -- individual goal status changes are tracked in [AuditLog](#audit-log).
 
@@ -925,6 +991,8 @@ stateDiagram-v2
 | Date | DateTime | Yes | Now | |
 | Notes | string | Yes | -- | |
 | Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | |
+| | | | | **Navigation Properties** |
+| PIP | [PIP](#pip) | -- | -- | Resolved from PIPId |
 
 > Check-ins are immutable once created. They serve as a timestamped record of progress during the PIP. Scheduled via `PIPCheckInReminderJob` (see [Background Job Engine](#background-job-engine)).
 
@@ -949,6 +1017,9 @@ stateDiagram-v2
 | CurrentFlowId | string | No | null | Editable | Read-only | Read-only | Identifies the active conversation flow |
 | FlowState | JSON string | No | null | Editable | Read-only | Read-only | Flow-specific state blob, cleared on complete/expire |
 | LastActivityAt | DateTime | Yes | Now | Editable | Read-only | Read-only | Updated on each interaction |
+| | | | | **Navigation** | **Properties** | | |
+| Employee | [Employee](#employee) | -- | -- | -- | -- | -- | Resolved from EmployeeId |
+| Messages | Collection<[MessageLog](#message-log)> | -- | -- | -- | -- | -- | Inverse of MessageLog.SessionId |
 
 > Sessions automatically expire after 30 minutes of inactivity via the `SessionExpiryJob` (see [Background Job Engine](#background-job-engine)). Only one Active session per employee at a time.
 
@@ -974,6 +1045,8 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | MessageText | string | Yes | -- | Message content |
 | Timestamp | DateTime | Yes | Now | |
 | SessionId | FK -> [ConversationSession](#conversation-session) | No | null | null for messages outside a session |
+| | | | | **Navigation Properties** |
+| Session | [ConversationSession](#conversation-session)? | -- | -- | Resolved from SessionId |
 
 > Message logs are immutable -- they serve as a complete record of all WhatsApp communication.
 
@@ -1001,6 +1074,8 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | SentAt | DateTime | No | null | Hidden | Read-only | Read-only | Read-only | Set when sent |
 | DeliveredAt | DateTime | No | null | Hidden | Hidden | Read-only | Read-only | Set when delivered |
 | FailureReason | string | No | null | Hidden | Hidden | Hidden | Read-only | Reason for last failure |
+| | | | | **Navigation** | **Properties** | | | |
+| Recipient | [Employee](#employee) | -- | -- | -- | -- | -- | -- | Resolved from RecipientEmployeeId |
 
 > Notifications are created by the system (never manually). Failed deliveries are automatically retried up to 3 times via the `NotificationRetryJob` (see [Background Job Engine](#background-job-engine)).
 
