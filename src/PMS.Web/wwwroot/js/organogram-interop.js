@@ -727,21 +727,16 @@ window.pmsOrganogram = {
             // Update original data reference for focus/drill-down
             this._originalData = JSON.parse(JSON.stringify(data));
 
-            // Update chart data
-            this._chart.data(data);
+            // Set _expanded flags on the raw data BEFORE passing to d3-org-chart
+            // d3-org-chart reads _expanded from the data objects during stratify
+            data.forEach(function (n) {
+                if (expandedIds[String(n.id)]) {
+                    n._expanded = true;
+                }
+            });
 
-            // Re-apply expansion state from before the update
-            var newState = this._chart.getChartState();
-            if (newState && newState.allNodes) {
-                newState.allNodes.forEach(function (n) {
-                    if (expandedIds[String(n.data.id)]) {
-                        n.data._expanded = true;
-                    }
-                });
-            }
-
-            // Render with preserved expansion
-            this._chart.render();
+            // Update chart data and render
+            this._chart.data(data).render();
 
             // Restore zoom/pan position
             if (savedTransform && state.svg && state.zoomBehavior) {
