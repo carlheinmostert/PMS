@@ -254,7 +254,10 @@ else
                                       IsEditingChanged="@(editing => OnFieldEditingChanged("phone", editing))"
                                       FieldOrder="4">
                         <EditTemplate>
-                            <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
+                            <MudTextField Value="_editPhoneNumber"
+                                          ValueChanged="@((string val) => { _editPhoneNumber = val; StateHasChanged(); })"
+                                          Immediate="true"
+                                          Margin="Margin.Dense"
                                           Variant="Variant.Outlined" Placeholder="+27..."
                                           Style="min-width:180px" />
                         </EditTemplate>
