@@ -11,11 +11,27 @@ public class AuthService
     private readonly IJSRuntime _js;
     private string? _token;
 
-    // Cached parsed claims — lazily populated on first access after token is set
+    // Cached parsed claims -- lazily populated on first access after token is set
     private JsonElement? _parsedPayload;
     private bool _payloadParsed;
 
+    // Active role switching -- null means all roles active (default)
+    private string? _activeRole;
+    private bool _activeRoleLoaded;
+
+    public string? ActiveRole => _activeRole;
+
     public AuthService(IJSRuntime js) => _js = js;
+
+    /// <summary>
+    /// Loads the active role from sessionStorage. Call once after first render.
+    /// </summary>
+    public async Task LoadActiveRoleAsync()
+    {
+        if (_activeRoleLoaded) return;
+        _activeRoleLoaded = true;
+        _activeRole = await _js.InvokeAsync<string?>("sessionStorage.getItem", "pms_active_role");
+    }
 
     public async Task<string?> GetTokenAsync()
     {
@@ -102,16 +118,59 @@ public class AuthService
     }
 
     /// <summary>
-    /// Returns true if the current user has the HRAdmin role flag.
+    /// Returns all individual role names from the JWT as an array.
+    /// E.g., ["Employee", "Manager", "HRAdmin"] for a user with those flags set.
     /// </summary>
-    public bool IsHrAdmin() => GetRoleFromToken().HasFlag(UserRole.HRAdmin);
+    public string[] GetAllRoles()
+    {
+        var role = GetRoleFromToken();
+        var names = new List<string>();
+        if (role.HasFlag(UserRole.Employee))       names.Add("Employee");
+        if (role.HasFlag(UserRole.Manager))        names.Add("Manager");
+        if (role.HasFlag(UserRole.DepartmentHead)) names.Add("DepartmentHead");
+        if (role.HasFlag(UserRole.HRAdmin))        names.Add("HRAdmin");
+        if (role.HasFlag(UserRole.Executive))      names.Add("Executive");
+        return names.ToArray();
+    }
+
+    /// <summary>
+    /// Sets the active role for UI filtering. Pass null to deactivate filtering (all roles active).
+    /// When a single role is active, IsHrAdmin/IsManager/HasRole only return true for that role.
+    /// Persisted in sessionStorage so it survives page navigations.
+    /// </summary>
+    public async Task SetActiveRoleAsync(string? role)
+    {
+        _activeRole = role;
+        if (role is not null)
+            await _js.InvokeVoidAsync("sessionStorage.setItem", "pms_active_role", role);
+        else
+            await _js.InvokeVoidAsync("sessionStorage.removeItem", "pms_active_role");
+    }
+
+    /// <summary>
+    /// Returns true if the current user has the HRAdmin role flag,
+    /// respecting active role switching.
+    /// </summary>
+    public bool IsHrAdmin()
+    {
+        if (_activeRole is not null)
+            return string.Equals(_activeRole, "HRAdmin", StringComparison.OrdinalIgnoreCase);
+        return GetRoleFromToken().HasFlag(UserRole.HRAdmin);
+    }
 
     /// <summary>
     /// Returns true if the current user has any management-level role
-    /// (Manager, DepartmentHead, HRAdmin, or Executive).
+    /// (Manager, DepartmentHead, HRAdmin, or Executive), respecting active role switching.
     /// </summary>
     public bool IsManager()
     {
+        if (_activeRole is not null)
+        {
+            return string.Equals(_activeRole, "Manager", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_activeRole, "DepartmentHead", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_activeRole, "HRAdmin", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_activeRole, "Executive", StringComparison.OrdinalIgnoreCase);
+        }
         var role = GetRoleFromToken();
         return role.HasFlag(UserRole.Manager)
             || role.HasFlag(UserRole.DepartmentHead)
@@ -120,11 +179,14 @@ public class AuthService
     }
 
     /// <summary>
-    /// Returns true if the current user's role flags include the named role.
+    /// Returns true if the current user's role flags include the named role,
+    /// respecting active role switching.
     /// Accepts role names like "HRAdmin", "Manager", "DepartmentHead", "Executive", "Employee".
     /// </summary>
     public bool HasRole(string roleName)
     {
+        if (_activeRole is not null)
+            return string.Equals(_activeRole, roleName, StringComparison.OrdinalIgnoreCase);
         if (Enum.TryParse<UserRole>(roleName, ignoreCase: true, out var parsed))
             return GetRoleFromToken().HasFlag(parsed);
         return false;
@@ -136,6 +198,8 @@ public class AuthService
     {
         _parsedPayload = null;
         _payloadParsed = false;
+        _activeRole = null;
+        _activeRoleLoaded = false;
     }
 
     private JsonElement? GetPayload()
