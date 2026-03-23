@@ -26,6 +26,7 @@
 | 2.9 | 2026-03-23 | **Read Only & Edit Patterns:** Added "Read Only Pattern" and "Edit Pattern" columns to all 23 entity attribute tables in [Data Model](#data-model). Defines how each field renders in view mode (field-value, EntitySelector link, MudChip, collections) and edit mode (MudTextField, MudSelect, MudDatePicker, EntitySelector search, InlineChildEditor, etc.). Sage-owned fields marked with sage-label in read mode and Read-only (Sage) in edit mode. Navigation properties show EntitySelector (link) for read and -- (via FK) for edit. Immutable system entities (AuditLog, SageSync, MessageLog, ConversationSession, Notification) use N/A for edit patterns. |
 | 2.10 | 2026-03-23 | **Role-Based Access in Status Columns:** Updated all entity attribute table status columns to show role-based access using `Edit [roles] / Read-only [roles]` convention. Five roles: Employee, Manager, DeptHead, HRAdmin, Executive. Sage-owned fields are `Read-only [All]`. Employee PMS-owned fields (Role, PhoneNumber, PreferredChannel, ManagerId, DepartmentId) are `Edit [HRAdmin]`. Goal content fields are `Edit [All]` in Draft, status transitions restricted to `Edit [HRAdmin, Manager, DeptHead]`. ReviewCycle management is `Edit [HRAdmin]`. Review responses are `Edit [All]` (reviewers fill in their own). PeerNomination approval is `Edit [HRAdmin]`. Feedback is `Edit [All]`. PIP management is `Edit [HRAdmin, Manager]`. Competency definitions and role mappings are `Edit [HRAdmin]`, assessments are `Edit [Manager, DeptHead]`. System entities (AuditLog, SageSync, ConversationSession, MessageLog, Notification) are `Read-only [All]`. Entities without per-status columns (Department, SageSync, AuditLog, ReviewQuestion, ReviewResponse, Feedback, Competency, JobTitle, RoleCompetency, CompetencyAssessment, PIPCheckIn, MessageLog) gained an "Access" column for role-based access. |
 | 2.11 | 2026-03-23 | **Authentication & Authorization:** Added new consolidated [Authentication & Authorization](#authentication--authorization) section between Architecture and Feature Specifications. Covers [Web Channel Authentication](#web-channel-authentication) (JWT, localStorage, claims), [WhatsApp Channel Authentication](#whatsapp-channel-authentication) (phone + PIN, PBKDF2 hashing, rate limiting), [Role Model](#role-model) (5-role flags enum with multi-role support), [Active Role Switching](#active-role-switching) (client-side role chip switching in app bar), [Field-Level Access Control](#field-level-access-control) (per-status role-based editability), [Sidebar Navigation Visibility](#sidebar-navigation-visibility), and [API Authorization](#api-authorization) (JWT bearer, data scoping, audit logging). Updated [Tech Stack](#tech-stack) auth rows to reflect current implementation (JWT bearer, no SSO yet). |
+| 2.12 | 2026-03-23 | **Compact Role Access Convention:** Replaced verbose `Edit [roles] / Read-only [complement]` pattern with compact `Edit [roles]` convention across all 23 entity attribute tables. Unlisted roles are implicitly read-only. Added `Self` pseudo-role for Employee.PhoneNumber and Employee.PreferredChannel (`Edit [HRAdmin, Self]`). Updated [Field-Level Access Control](#field-level-access-control) convention description. |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -459,7 +460,7 @@ Users with multiple roles can switch their active role in the app bar without lo
 [^ toc](#table-of-contents)
 
 - Every entity attribute has role-based access defined per status (see entity attribute tables in [Data Model](#data-model)).
-- Convention: `Edit [roles] / Read-only [roles]` in status columns.
+- Convention: `Edit [roles]` in status columns -- unlisted roles are implicitly read-only. `Read-only [All]` means fully locked. `Edit [All]` means everyone can edit. `Self` pseudo-role = employee viewing own profile.
 - Sage-owned fields: `Read-only [All]` for everyone except HR Admin (who sees an override warning via the Sage label pattern defined in [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md)).
 - The four relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection, LinkableCollection) defined in the [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) all respect role-based access.
 
@@ -542,15 +543,15 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | LastName | string | Yes | -- | Read-only [All] | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage |
 | Title | string | No | -- | Read-only [All] | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage, mapped to [JobTitle](#competency-frameworks) during sync |
 | JobLevel | string | No | -- | Read-only [All] | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage |
-| ManagerId | FK -> Employee | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage, self-referencing |
-| DepartmentId | FK -> [Department](#department) | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage |
-| JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | EntitySelector (link) | EntitySelector (search + preview) | Mapped from Title during sync, links to competency framework |
-| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | MudChip | MudSelect (multi, Flags) | Flags enum -- supports multiple roles |
-| PhoneNumber | string | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | field-value | MudTextField | Used for WhatsApp channel identification |
-| PinHash | string | No | null | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | N/A (hidden) | N/A (hidden) | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
-| PinFailedAttempts | int | Yes | 0 | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | N/A (hidden) | N/A (hidden) | Tracks consecutive failed PIN attempts |
-| PinLockedUntil | DateTime | No | null | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | N/A (hidden) | N/A (hidden) | Set to 15 minutes from lockout when max attempts (3) reached |
-| PreferredChannel | [Web, WhatsApp] | Yes | Web | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | field-value | MudSelect | |
+| ManagerId | FK -> Employee | No | -- | Edit [HRAdmin] | Read-only [All] | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage, self-referencing |
+| DepartmentId | FK -> [Department](#department) | Yes | -- | Edit [HRAdmin] | Read-only [All] | EntitySelector (link) + sage-label | EntitySelector (HR Admin override) | Synced from Sage |
+| JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Edit [HRAdmin] | Read-only [All] | EntitySelector (link) | EntitySelector (search + preview) | Mapped from Title during sync, links to competency framework |
+| Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Edit [HRAdmin] | Read-only [All] | MudChip | MudSelect (multi, Flags) | Flags enum -- supports multiple roles |
+| PhoneNumber | string | No | -- | Edit [HRAdmin, Self] | Read-only [All] | field-value | MudTextField | Self = own profile. Used for WhatsApp channel identification |
+| PinHash | string | No | null | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
+| PinFailedAttempts | int | Yes | 0 | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Tracks consecutive failed PIN attempts |
+| PinLockedUntil | DateTime | No | null | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Set to 15 minutes from lockout when max attempts (3) reached |
+| PreferredChannel | [Web, WhatsApp] | Yes | Web | Edit [HRAdmin, Self] | Read-only [All] | field-value | MudSelect | Self = own profile |
 | HireDate | DateTime | No | -- | Read-only [All] | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage |
 | Status | [Active, Inactive] | Yes | Active | Read-only [All] | Read-only [All] | MudChip | Read-only (Sage) | Synced from Sage |
 | | | | | **Navigation Properties** | | | | |
@@ -570,11 +571,11 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | SageDepartmentId | string | Yes | -- | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage, maps to Sage record |
 | Name | string | Yes | -- | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage |
 | ParentDepartmentId | FK -> Department | No | null | Read-only [All] | EntitySelector (link) + sage-label | Read-only (Sage) | **Deferred** -- see [Department Hierarchy Navigation](#department-hierarchy-navigation). Field synced from Sage but no tree UI in MVP. |
-| HeadId | FK -> [Employee](#employee) | No | null | Edit [HRAdmin, DeptHead] / Read-only [Employee, Manager, Executive] | EntitySelector (link) | EntitySelector (search + preview) | |
+| HeadId | FK -> [Employee](#employee) | No | null | Edit [HRAdmin, DeptHead] | EntitySelector (link) | EntitySelector (search + preview) | |
 | | | | | **Navigation Properties** | | | |
 | Head | [Employee](#employee)? | -- | -- | -- | EntitySelector (link) | -- (via HeadId) | Resolved from HeadId |
 | ParentDepartment | [Department](#department)? | -- | -- | -- | EntitySelector (link) | -- (via ParentDepartmentId) | Resolved from ParentDepartmentId |
-| Employees | Collection<[Employee](#employee)> | -- | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | LinkableCollection (expandable list) | LinkableCollection (search + link/unlink, HR Admin) | Inverse of Employee.DepartmentId |
+| Employees | Collection<[Employee](#employee)> | -- | -- | Edit [HRAdmin] | LinkableCollection (expandable list) | LinkableCollection (search + link/unlink, HR Admin) | Inverse of Employee.DepartmentId |
 | ChildDepartments | Collection<[Department](#department)> | -- | -- | Read-only [All] | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Department.ParentDepartmentId |
 
 > Department records are synced from Sage. Fields are read-only in the PMS.
@@ -642,7 +643,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | ParentGoalId | FK -> Goal | No | null | Edit [All] | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | EntitySelector (Draft only) | **Deferred** -- see [Goal Cascading](#goal-cascading). Field exists in schema but not exposed in UI. |
 | PeriodStart | DateTime | No | -- | Edit [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
 | PeriodEnd | DateTime | No | -- | Edit [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | **Deferred** -- see [Goal Period Filtering](#goal-period-filtering). Field exists in schema but not exposed in UI. |
-| Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Edit [HRAdmin, Manager, DeptHead] / Read-only [Employee, Executive] | Edit [HRAdmin, Manager, DeptHead] / Read-only [Employee, Executive] | Read-only [All] | Read-only [All] | MudChip | MudSelect | See status transitions below |
+| Status | [Draft, Active, Completed, Cancelled] | Yes | Draft | Edit [HRAdmin, Manager, DeptHead] | Edit [HRAdmin, Manager, DeptHead] | Read-only [All] | Read-only [All] | MudChip | MudSelect | See status transitions below |
 | DueDate | DateTime | No | -- | Edit [All] | Edit [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | Must be future date on creation |
 | Weight | int | Yes | 100 | Edit [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudNumericField | 0-100. All of an employee's goals should sum to 100% |
 | ManualProgress | int | -- | 0 | Read-only [All] | Edit [All] (progress only) | Read-only [All] | Read-only [All] | field-value (computed) | MudNumericField | Used when Goal has no Key Results; otherwise CalculatedProgress (computed from Key Results) is shown |
@@ -706,15 +707,15 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Setup | Open | InProgress | Calibration | Closed | Read Only Pattern | Edit Pattern | Business Rules |
 |-----------|------|----------|---------|-------|------|------------|-------------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | N/A | |
-| Name | string | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | e.g. "Q1 2026 Review" |
-| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | MudChip | MudSelect | |
-| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | MudChip | MudSelect (multi) | Configurable per cycle |
-| DepartmentScope | JSON array of DepartmentIds | No | null | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | LinkableCollection (expandable list) | EntitySelector (search + preview, multi) | null = org-wide |
-| StartDate | DateTime | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | |
-| EndDate | DateTime | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | Can extend deadline while Open |
-| Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | MudChip | MudSelect | See status transitions below |
-| Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
-| Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| Name | string | Yes | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | e.g. "Q1 2026 Review" |
+| Type | [Annual, SemiAnnual, Quarterly, Custom] | Yes | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | MudChip | MudSelect | |
+| Perspectives | JSON array of [Self, Manager, Peer, DirectReport] | Yes | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | MudChip | MudSelect (multi) | Configurable per cycle |
+| DepartmentScope | JSON array of DepartmentIds | No | null | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | LinkableCollection (expandable list) | EntitySelector (search + preview, multi) | null = org-wide |
+| StartDate | DateTime | Yes | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | |
+| EndDate | DateTime | Yes | -- | Edit [HRAdmin] | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | Can extend deadline while Open |
+| Status | [Setup, Open, InProgress, Calibration, Closed] | Yes | Setup | Edit [HRAdmin] | Edit [HRAdmin] | Edit [HRAdmin] | Edit [HRAdmin] | Read-only [All] | MudChip | MudSelect | See status transitions below |
+| Questions | Collection of [ReviewQuestion](#review-question) | No | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| Nominations | Collection of [PeerNomination](#peer-nomination) | No | -- | Edit [HRAdmin] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
 | | | | | **Navigation** | | | | | **Properties** | | |
 | Reviews | Collection<[Review](#review)> | -- | -- | -- | -- | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Review.CycleId |
 
@@ -787,10 +788,10 @@ stateDiagram-v2
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
 | CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | |
-| Text | string | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | The question text |
-| Category | string | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | For grouping in the UI |
-| Type | [Rating, Text, Both] | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | MudChip | MudSelect | Determines expected response format |
-| SortOrder | int | Yes | 0 | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudNumericField | Display order within the review form |
+| Text | string | Yes | -- | Edit [HRAdmin] | field-value | MudTextField | The question text |
+| Category | string | No | -- | Edit [HRAdmin] | field-value | MudTextField | For grouping in the UI |
+| Type | [Rating, Text, Both] | Yes | -- | Edit [HRAdmin] | MudChip | MudSelect | Determines expected response format |
+| SortOrder | int | Yes | 0 | Edit [HRAdmin] | field-value | MudNumericField | Display order within the review form |
 | | | | | **Navigation Properties** | | | |
 | Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | EntitySelector (link) | -- (via CycleId) | Resolved from CycleId |
 | Responses | Collection<[ReviewResponse](#review-response)> | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of ReviewResponse.QuestionId |
@@ -819,9 +820,9 @@ stateDiagram-v2
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | Read-only [All] | Read-only [All] | field-value | N/A | |
 | CycleId | FK -> [ReviewCycle](#reviewcycle) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | |
 | EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | The person being reviewed |
-| NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Edit [Manager, DeptHead, HRAdmin] / Read-only [Employee, Executive] | Read-only [All] | Read-only [All] | EntitySelector (link) | EntitySelector (search + preview) | The nominated peer reviewer |
+| NominatedPeerId | FK -> [Employee](#employee) | Yes | -- | Edit [HRAdmin, Manager, DeptHead] | Read-only [All] | Read-only [All] | EntitySelector (link) | EntitySelector (search + preview) | The nominated peer reviewer |
 | NominatedById | FK -> [Employee](#employee) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | The manager who nominated |
-| Status | [Pending, Approved, Rejected] | Yes | Pending | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | Read-only [All] | Read-only [All] | MudChip | MudSelect | HR Admin approves/rejects |
+| Status | [Pending, Approved, Rejected] | Yes | Pending | Edit [HRAdmin] | Read-only [All] | Read-only [All] | MudChip | MudSelect | HR Admin approves/rejects |
 | | | | | **Navigation** | **Properties** | | | | |
 | Cycle | [ReviewCycle](#reviewcycle) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via CycleId) | Resolved from CycleId |
 | Employee | [Employee](#employee) | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
@@ -957,9 +958,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Access | Read Only Pattern | Edit Pattern | Business Rules |
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
-| Name | string | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | e.g. "Leadership", "Safety Compliance" |
-| Description | string | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | |
-| Category | string | No | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | For grouping in the UI |
+| Name | string | Yes | -- | Edit [HRAdmin] | field-value | MudTextField | e.g. "Leadership", "Safety Compliance" |
+| Description | string | No | -- | Edit [HRAdmin] | field-value | MudTextField | |
+| Category | string | No | -- | Edit [HRAdmin] | field-value | MudTextField | For grouping in the UI |
 | | | | | **Navigation Properties** | | | |
 | RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | -- | InlineChildEditor (table) | InlineChildEditor (editable table) | Inverse of RoleCompetency.CompetencyId |
 | Assessments | Collection<[CompetencyAssessment](#competency-assessment)> | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of CompetencyAssessment.CompetencyId |
@@ -972,9 +973,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Access | Read Only Pattern | Edit Pattern | Business Rules |
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
-| Name | string | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | Normalised title, e.g. "Senior Engineer" |
+| Name | string | Yes | -- | Edit [HRAdmin] | field-value | MudTextField | Normalised title, e.g. "Senior Engineer" |
 | SageTitle | string | Yes | -- | Read-only [All] | field-value + sage-label | Read-only (Sage) | Raw title from Sage, for mapping |
-| JobLevel | string | No | null | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudTextField | |
+| JobLevel | string | No | null | Edit [HRAdmin] | field-value | MudTextField | |
 | | | | | **Navigation Properties** | | | |
 | Employees | Collection<[Employee](#employee)> | -- | -- | -- | RelatedCollection (expandable list) | RelatedCollection (read-only) | Inverse of Employee.JobTitleId |
 | RoleCompetencies | Collection<[RoleCompetency](#role-competency)> | -- | -- | -- | InlineChildEditor (table) | InlineChildEditor (editable table) | Inverse of RoleCompetency.JobTitleId |
@@ -987,9 +988,9 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Access | Read Only Pattern | Edit Pattern | Business Rules |
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
-| JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | EntitySelector (link) | EntitySelector (search + preview) | |
-| CompetencyId | FK -> [Competency](#competency) | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | EntitySelector (link) | EntitySelector (search + preview) | |
-| ExpectedLevel | int (1-5) | Yes | -- | Edit [HRAdmin] / Read-only [Employee, Manager, DeptHead, Executive] | field-value | MudNumericField | The proficiency level expected for this role |
+| JobTitleId | FK -> [JobTitle](#job-title) | Yes | -- | Edit [HRAdmin] | EntitySelector (link) | EntitySelector (search + preview) | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | Edit [HRAdmin] | EntitySelector (link) | EntitySelector (search + preview) | |
+| ExpectedLevel | int (1-5) | Yes | -- | Edit [HRAdmin] | field-value | MudNumericField | The proficiency level expected for this role |
 | | | | | **Navigation Properties** | | | |
 | JobTitle | [JobTitle](#job-title) | -- | -- | -- | EntitySelector (link) | -- (via JobTitleId) | Resolved from JobTitleId |
 | Competency | [Competency](#competency) | -- | -- | -- | EntitySelector (link) | -- (via CompetencyId) | Resolved from CompetencyId |
@@ -1002,11 +1003,11 @@ stateDiagram-v2
 | Attribute | Type | Required | Default | Access | Read Only Pattern | Edit Pattern | Business Rules |
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
-| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Edit [Manager, DeptHead] / Read-only [Employee, HRAdmin, Executive] | EntitySelector (link) | EntitySelector (search + preview) | |
-| CompetencyId | FK -> [Competency](#competency) | Yes | -- | Edit [Manager, DeptHead] / Read-only [Employee, HRAdmin, Executive] | EntitySelector (link) | EntitySelector (search + preview) | |
-| Level | int (1-5) | Yes | -- | Edit [Manager, DeptHead] / Read-only [Employee, HRAdmin, Executive] | field-value | MudNumericField | Assessed proficiency level |
+| EmployeeId | FK -> [Employee](#employee) | Yes | -- | Edit [Manager, DeptHead] | EntitySelector (link) | EntitySelector (search + preview) | |
+| CompetencyId | FK -> [Competency](#competency) | Yes | -- | Edit [Manager, DeptHead] | EntitySelector (link) | EntitySelector (search + preview) | |
+| Level | int (1-5) | Yes | -- | Edit [Manager, DeptHead] | field-value | MudNumericField | Assessed proficiency level |
 | AssessedById | FK -> [Employee](#employee) | Yes | -- | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | |
-| ReviewId | FK -> [Review](#review) | No | null | Edit [Manager, DeptHead] / Read-only [Employee, HRAdmin, Executive] | EntitySelector (link) | EntitySelector (search + preview) | Can be linked to a formal review |
+| ReviewId | FK -> [Review](#review) | No | null | Edit [Manager, DeptHead] | EntitySelector (link) | EntitySelector (search + preview) | Can be linked to a formal review |
 | AssessedAt | DateTime | Yes | Now | Read-only [All] | field-value | N/A | |
 | | | | | **Navigation Properties** | | | |
 | Employee | [Employee](#employee) | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
@@ -1033,12 +1034,12 @@ stateDiagram-v2
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | N/A | |
 | EmployeeId | FK -> [Employee](#employee) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | Set on creation |
 | InitiatedById | FK -> [Employee](#employee) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | Manager or HR who created it |
-| Reason | string | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | Justification for the PIP |
-| StartDate | DateTime | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | |
-| EndDate | DateTime | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | Can be extended |
-| Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | MudChip | MudSelect | See status transitions below |
-| Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | At least 1 required |
-| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
+| Reason | string | Yes | -- | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | Justification for the PIP |
+| StartDate | DateTime | Yes | -- | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | |
+| EndDate | DateTime | Yes | -- | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | field-value | MudDatePicker | Can be extended |
+| Status | [Draft, Active, Extended, Completed, Terminated] | Yes | Draft | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | MudChip | MudSelect | See status transitions below |
+| Goals | Collection of [PIPGoal](#pip-goal) | Yes | -- | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | At least 1 required |
+| CheckIns | Collection of [PIPCheckIn](#pip-check-in) | No | -- | Hidden | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | InlineChildEditor (table) | InlineChildEditor (editable, status-dependent) | |
 | | | | | **Navigation** | **Properties** | | | | | | |
 | Employee | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via EmployeeId) | Resolved from EmployeeId |
 | InitiatedBy | [Employee](#employee) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via InitiatedById) | Resolved from InitiatedById |
@@ -1074,10 +1075,10 @@ stateDiagram-v2
 |-----------|------|----------|---------|----------------|-----------------|-------------------|--------------------|--------------------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | N/A | |
 | PIPId | FK -> [PIP](#pip) | Yes | -- | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | |
-| Title | string | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | |
-| Target | string | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | Measurable success criteria |
-| Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | MudChip | MudSelect | Individual status changes tracked in AuditLog |
-| SortOrder | int | Yes | 0 | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | Read-only [All] | Read-only [All] | field-value | MudNumericField | |
+| Title | string | Yes | -- | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | |
+| Target | string | Yes | -- | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | Read-only [All] | Read-only [All] | field-value | MudTextField | Measurable success criteria |
+| Status | [NotStarted, InProgress, Met, NotMet] | Yes | NotStarted | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | MudChip | MudSelect | Individual status changes tracked in AuditLog |
+| SortOrder | int | Yes | 0 | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Edit [HRAdmin, Manager] | Read-only [All] | Read-only [All] | field-value | MudNumericField | |
 | | | | | **Navigation** | **Properties** | | | | | | |
 | PIP | [PIP](#pip) | -- | -- | -- | -- | -- | -- | -- | EntitySelector (link) | -- (via PIPId) | Resolved from PIPId |
 
@@ -1090,9 +1091,9 @@ stateDiagram-v2
 |-----------|------|----------|---------|--------|-------------------|--------------|----------------|
 | Id | Guid (PK) | Yes | Auto | Read-only [All] | field-value | N/A | |
 | PIPId | FK -> [PIP](#pip) | Yes | -- | Read-only [All] | EntitySelector (link) | Read-only (immutable after creation) | |
-| Date | DateTime | Yes | Now | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | field-value | MudDatePicker | |
-| Notes | string | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | field-value | MudTextField | |
-| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | Edit [HRAdmin, Manager] / Read-only [Employee, DeptHead, Executive] | MudChip | MudSelect | |
+| Date | DateTime | Yes | Now | Edit [HRAdmin, Manager] | field-value | MudDatePicker | |
+| Notes | string | Yes | -- | Edit [HRAdmin, Manager] | field-value | MudTextField | |
+| Progress | [OnTrack, NeedsImprovement, Insufficient] | Yes | -- | Edit [HRAdmin, Manager] | MudChip | MudSelect | |
 | | | | | **Navigation Properties** | | | |
 | PIP | [PIP](#pip) | -- | -- | -- | EntitySelector (link) | -- (via PIPId) | Resolved from PIPId |
 
