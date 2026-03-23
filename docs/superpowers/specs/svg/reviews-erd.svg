@@ -1,131 +1,229 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 680" width="1060" height="680" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
-  <rect width="1060" height="680" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1200" height="750" rx="8" fill="#0d1117"/>
 
   <defs>
-    <marker id="r-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#a855f7" stroke-width="1"/></marker>
-    <marker id="r-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+    <marker id="r-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#a855f7" stroke="none"/></marker>
+    <marker id="r-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#6b7280" stroke="none"/></marker>
   </defs>
 
-  <!-- Module grouping box -->
-  <rect x="15" y="10" width="830" height="620" rx="12" fill="#a855f708" stroke="#a855f7" stroke-width="1" stroke-dasharray="6,3"/>
-  <text x="430" y="30" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">Performance Reviews</text>
+  <text x="600" y="28" text-anchor="middle" fill="#c9d1d9" font-size="15" font-weight="bold">Performance Reviews</text>
 
-  <!-- ==================== ReviewCycle ==================== -->
-  <rect x="30" y="45" width="330" height="210" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
-  <rect x="30" y="45" width="330" height="28" rx="6" fill="#a855f720"/>
-  <text x="195" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">ReviewCycle</text>
-  <line x1="30" y1="73" x2="360" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="40" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Name : string</text>
-  <text x="40" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Type : CycleTypeEnum</text>
-  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Perspectives : JSON</text>
-  <text x="40" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">DepartmentScope : JSON?</text>
-  <text x="40" y="179" fill="#c9d1d9" font-family="monospace" font-size="10">StartDate : DateTime</text>
-  <text x="40" y="197" fill="#c9d1d9" font-family="monospace" font-size="10">EndDate : DateTime</text>
-  <text x="40" y="215" fill="#c9d1d9" font-family="monospace" font-size="10">Status : CycleStatusEnum</text>
-  <text x="50" y="227" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Setup | Open | InProgress | Calibration | Closed }</text>
+  <rect x="20" y="42" width="1160" height="690" rx="8" fill="none" stroke="#a855f7" stroke-width="1" stroke-dasharray="6,3" opacity="0.25"/>
+  <text x="32" y="60" fill="#a855f7" font-size="11" font-weight="bold" opacity="0.5">Performance Reviews</text>
 
-  <!-- ==================== Review ==================== -->
-  <rect x="30" y="290" width="330" height="220" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
-  <rect x="30" y="290" width="330" height="28" rx="6" fill="#a855f720"/>
-  <text x="195" y="309" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Review</text>
-  <line x1="30" y1="318" x2="360" y2="318" stroke="#30363d" stroke-width="1"/>
-  <text x="40" y="334" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="40" y="352" fill="#f0883e" font-family="monospace" font-size="10">CycleId : Guid  FK</text>
-  <text x="40" y="370" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
-  <text x="40" y="388" fill="#f0883e" font-family="monospace" font-size="10">ReviewerId : Guid  FK</text>
-  <text x="40" y="406" fill="#c9d1d9" font-family="monospace" font-size="10">Type : ReviewTypeEnum</text>
-  <text x="50" y="418" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Self | Manager | Peer | DirectReport }</text>
-  <text x="40" y="436" fill="#c9d1d9" font-family="monospace" font-size="10">Status : ReviewStatusEnum</text>
-  <text x="50" y="448" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ NotStarted | InProgress | Submitted | Acknowledged }</text>
-  <text x="40" y="466" fill="#c9d1d9" font-family="monospace" font-size="10">OverallRating : int?  (1-5)</text>
-  <text x="40" y="484" fill="#c9d1d9" font-family="monospace" font-size="10">SubmittedAt : DateTime?</text>
+  <!--
+    REVIEWCYCLE (40, 70, 310, 240)
+    Fields: Id, Name, Type, Perspectives, DepartmentScope, StartDate, EndDate, Status = 8
+    + Type enum (1 row), Perspectives enum (1 row), Status enum (1 row) = +3 enum rows
+    Height: 28 + 8*18 + 3*12 + 8 = 28+144+36+8 = 216 -> 240
+  -->
+  <rect x="40" y="70" width="310" height="260" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="40" y="70" width="310" height="28" rx="6" fill="#a855f7" opacity="0.2"/>
+  <rect x="40" y="92" width="310" height="6" fill="#161b22"/>
+  <text x="195" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewCycle</text>
+  <line x1="40" y1="98" x2="350" y2="98" stroke="#30363d" stroke-width="1"/>
 
-  <!-- ==================== ReviewQuestion ==================== -->
-  <rect x="420" y="45" width="280" height="174" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
-  <rect x="420" y="45" width="280" height="28" rx="6" fill="#a855f720"/>
-  <text x="560" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">ReviewQuestion</text>
-  <line x1="420" y1="73" x2="700" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="430" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="430" y="107" fill="#f0883e" font-family="monospace" font-size="10">CycleId : Guid  FK</text>
-  <text x="430" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Text : string</text>
-  <text x="430" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Category : string</text>
-  <text x="430" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">Type : QuestionTypeEnum</text>
-  <text x="440" y="173" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Rating | Text | Both }</text>
-  <text x="430" y="191" fill="#c9d1d9" font-family="monospace" font-size="10">SortOrder : int</text>
+  <text x="52" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="132" fill="#c9d1d9" font-family="monospace" font-size="10">Name : string</text>
+  <text x="52" y="150" fill="#c9d1d9" font-family="monospace" font-size="10">Type : enum</text>
+  <text x="68" y="162" fill="#67e8f9" font-family="monospace" font-size="8">Annual | SemiAnnual | Quarterly | Custom</text>
+  <text x="52" y="180" fill="#c9d1d9" font-family="monospace" font-size="10">Perspectives : JSON array</text>
+  <text x="68" y="192" fill="#67e8f9" font-family="monospace" font-size="8">Self | Manager | Peer | DirectReport</text>
+  <text x="52" y="210" fill="#c9d1d9" font-family="monospace" font-size="10">DepartmentScope : JSON?</text>
+  <text x="52" y="228" fill="#c9d1d9" font-family="monospace" font-size="10">StartDate : DateTime</text>
+  <text x="52" y="246" fill="#c9d1d9" font-family="monospace" font-size="10">EndDate : DateTime</text>
+  <text x="52" y="264" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="68" y="276" fill="#67e8f9" font-family="monospace" font-size="8">Setup|Open|InProgress|Calibration|Closed</text>
+  <text x="52" y="294" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  Questions, Nominations : Collections</text>
+  <text x="52" y="318" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  BaseEntity fields...</text>
 
-  <!-- ==================== ReviewResponse ==================== -->
-  <rect x="420" y="256" width="280" height="156" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
-  <rect x="420" y="256" width="280" height="28" rx="6" fill="#a855f720"/>
-  <text x="560" y="275" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">ReviewResponse</text>
-  <line x1="420" y1="284" x2="700" y2="284" stroke="#30363d" stroke-width="1"/>
-  <text x="430" y="300" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="430" y="318" fill="#f0883e" font-family="monospace" font-size="10">ReviewId : Guid  FK</text>
-  <text x="430" y="336" fill="#f0883e" font-family="monospace" font-size="10">QuestionId : Guid  FK</text>
-  <text x="430" y="354" fill="#c9d1d9" font-family="monospace" font-size="10">Rating : int?  (1-5)</text>
-  <text x="430" y="372" fill="#c9d1d9" font-family="monospace" font-size="10">Comment : text?</text>
+  <!--
+    REVIEW (430, 70, 310, 230)
+    Fields: Id, CycleId, EmployeeId, ReviewerId, Type, Status, OverallRating, SubmittedAt = 8
+    + Type enum (1 row), Status enum (1 row)
+    Height: 28 + 8*18 + 2*12 + 8 = 28+144+24+8 = 204 -> 230
+  -->
+  <rect x="430" y="70" width="310" height="240" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="430" y="70" width="310" height="28" rx="6" fill="#a855f7" opacity="0.2"/>
+  <rect x="430" y="92" width="310" height="6" fill="#161b22"/>
+  <text x="585" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Review</text>
+  <line x1="430" y1="98" x2="740" y2="98" stroke="#30363d" stroke-width="1"/>
 
-  <!-- ==================== PeerNomination ==================== -->
-  <rect x="420" y="450" width="330" height="170" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
-  <rect x="420" y="450" width="330" height="28" rx="6" fill="#a855f720"/>
-  <text x="585" y="469" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">PeerNomination</text>
-  <line x1="420" y1="478" x2="750" y2="478" stroke="#30363d" stroke-width="1"/>
-  <text x="430" y="494" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="430" y="512" fill="#f0883e" font-family="monospace" font-size="10">CycleId : Guid  FK</text>
-  <text x="430" y="530" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
-  <text x="430" y="548" fill="#f0883e" font-family="monospace" font-size="10">NominatedPeerId : Guid  FK</text>
-  <text x="430" y="566" fill="#f0883e" font-family="monospace" font-size="10">NominatedById : Guid  FK</text>
-  <text x="430" y="584" fill="#c9d1d9" font-family="monospace" font-size="10">Status : NominationStatusEnum</text>
-  <text x="440" y="596" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Pending | Approved | Rejected }</text>
+  <text x="442" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="442" y="132" fill="#f0883e" font-family="monospace" font-size="10">CycleId : FK -> ReviewCycle</text>
+  <text x="442" y="150" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : FK -> Employee</text>
+  <text x="442" y="168" fill="#f0883e" font-family="monospace" font-size="10">ReviewerId : FK -> Employee</text>
+  <text x="442" y="186" fill="#c9d1d9" font-family="monospace" font-size="10">Type : enum</text>
+  <text x="458" y="198" fill="#67e8f9" font-family="monospace" font-size="8">Self | Manager | Peer | DirectReport</text>
+  <text x="442" y="216" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="458" y="228" fill="#67e8f9" font-family="monospace" font-size="8">NotStarted|InProgress|Submitted|Acknowledged</text>
+  <text x="442" y="246" fill="#c9d1d9" font-family="monospace" font-size="10">OverallRating : int? (1-5)</text>
+  <text x="442" y="264" fill="#c9d1d9" font-family="monospace" font-size="10">SubmittedAt : DateTime?</text>
+  <text x="442" y="282" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  Responses : Collection</text>
+  <text x="442" y="300" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  BaseEntity fields...</text>
 
-  <!-- Stub: Employee -->
-  <rect x="870" y="360" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
-  <text x="955" y="381" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+  <!--
+    REVIEWQUESTION (40, 380, 280, 162)
+    Fields: Id, CycleId, Text, Category, Type, SortOrder = 6
+    + Type enum (1 row)
+  -->
+  <rect x="40" y="380" width="280" height="162" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="40" y="380" width="280" height="28" rx="6" fill="#a855f7" opacity="0.2"/>
+  <rect x="40" y="402" width="280" height="6" fill="#161b22"/>
+  <text x="180" y="399" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewQuestion</text>
+  <line x1="40" y1="408" x2="320" y2="408" stroke="#30363d" stroke-width="1"/>
+
+  <text x="52" y="424" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="442" fill="#f0883e" font-family="monospace" font-size="10">CycleId : FK -> ReviewCycle</text>
+  <text x="52" y="460" fill="#c9d1d9" font-family="monospace" font-size="10">Text : string</text>
+  <text x="52" y="478" fill="#c9d1d9" font-family="monospace" font-size="10">Category : string?</text>
+  <text x="52" y="496" fill="#c9d1d9" font-family="monospace" font-size="10">Type : enum</text>
+  <text x="68" y="508" fill="#67e8f9" font-family="monospace" font-size="8">Rating | Text | Both</text>
+  <text x="52" y="526" fill="#c9d1d9" font-family="monospace" font-size="10">SortOrder : int</text>
+
+  <!--
+    REVIEWRESPONSE (430, 380, 280, 126)
+    Fields: Id, ReviewId, QuestionId, Rating, Comment = 5
+  -->
+  <rect x="430" y="380" width="280" height="126" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="430" y="380" width="280" height="28" rx="6" fill="#a855f7" opacity="0.2"/>
+  <rect x="430" y="402" width="280" height="6" fill="#161b22"/>
+  <text x="570" y="399" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewResponse</text>
+  <line x1="430" y1="408" x2="710" y2="408" stroke="#30363d" stroke-width="1"/>
+
+  <text x="442" y="424" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="442" y="442" fill="#f0883e" font-family="monospace" font-size="10">ReviewId : FK -> Review</text>
+  <text x="442" y="460" fill="#f0883e" font-family="monospace" font-size="10">QuestionId : FK -> ReviewQuestion</text>
+  <text x="442" y="478" fill="#c9d1d9" font-family="monospace" font-size="10">Rating : int? (1-5)</text>
+  <text x="442" y="496" fill="#c9d1d9" font-family="monospace" font-size="10">Comment : string?</text>
+
+  <!--
+    PEERNOMINATION (40, 580, 340, 162)
+    Fields: Id, CycleId, EmployeeId, NominatedPeerId, NominatedById, Status = 6
+    + Status enum (1 row)
+  -->
+  <rect x="40" y="580" width="340" height="150" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="40" y="580" width="340" height="28" rx="6" fill="#a855f7" opacity="0.2"/>
+  <rect x="40" y="602" width="340" height="6" fill="#161b22"/>
+  <text x="210" y="599" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PeerNomination</text>
+  <line x1="40" y1="608" x2="380" y2="608" stroke="#30363d" stroke-width="1"/>
+
+  <text x="52" y="624" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="642" fill="#f0883e" font-family="monospace" font-size="10">CycleId : FK -> ReviewCycle</text>
+  <text x="52" y="660" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : FK -> Employee</text>
+  <text x="52" y="678" fill="#f0883e" font-family="monospace" font-size="10">NominatedPeerId : FK -> Employee</text>
+  <text x="52" y="696" fill="#f0883e" font-family="monospace" font-size="10">NominatedById : FK -> Employee</text>
+  <text x="52" y="714" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="68" y="724" fill="#67e8f9" font-family="monospace" font-size="8">Pending | Approved | Rejected</text>
+
+  <!--
+    EMPLOYEE STUB (850, 150, 180, 36)
+  -->
+  <rect x="870" y="150" width="180" height="36" rx="6" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="960" y="173" text-anchor="middle" fill="#6b7280" font-size="11" font-style="italic">Employee (stub)</text>
+
+  <!--
+    CONNECTION POINTS:
+
+    ReviewCycle (40, 70, 310, 260):
+      Right: x=350. right-i: (350, 70+260*i/11)
+        1:93.6  2:117.3  3:140.9  4:164.5  5:188.2  6:211.8  7:235.5  8:259.1  9:282.7  10:306.4
+      Bottom: y=330. bottom-i: (40+310*i/11)
+        1:68.2  2:96.4  3:124.5  4:152.7  5:180.9  6:209.1  7:237.3  8:265.5  9:293.6  10:321.8
+
+    Review (430, 70, 310, 240):
+      Left: x=430. left-i: (430, 70+240*i/11)
+        1:91.8  2:113.6  3:135.5  4:157.3  5:179.1  6:200.9  7:222.7  8:244.5  9:266.4  10:288.2
+      Right: x=740. right-i: (740, 70+240*i/11) same y
+      Bottom: y=310. bottom-i: (430+310*i/11) same x-offsets
+
+    ReviewQuestion (40, 380, 280, 162):
+      Top: y=380. top-i: (40+280*i/11)
+        1:65.5  2:90.9  3:116.4  4:141.8  5:167.3  6:192.7  7:218.2  8:243.6  9:269.1  10:294.5
+      Right: x=320. right-i: (320, 380+162*i/11)
+        1:394.7  2:409.5  3:424.2  4:438.9  5:453.6  6:468.4  7:483.1  8:497.8  9:512.5  10:527.3
+
+    ReviewResponse (430, 380, 280, 126):
+      Top: y=380. top-i: (430+280*i/11)
+        1:455.5  2:480.9  3:506.4  4:531.8  5:557.3  6:582.7  7:608.2  8:633.6  9:659.1  10:684.5
+      Left: x=430. left-i: (430, 380+126*i/11)
+        1:391.5  2:402.9  3:414.4  4:425.8  5:437.3  6:448.7  7:460.2  8:471.6  9:483.1  10:494.5
+
+    PeerNomination (40, 580, 340, 150):
+      Top: y=580. top-i: (40+340*i/11)
+        1:70.9  2:101.8  3:132.7  4:163.6  5:194.5  6:225.5  7:256.4  8:287.3  9:318.2  10:349.1
+      Right: x=380. right-i: (380, 580+150*i/11)
+        1:593.6  2:607.3  3:620.9  4:634.5  5:648.2  6:661.8  7:675.5  8:689.1  9:702.7  10:716.4
+
+    Employee stub (870, 150, 180, 36):
+      Left: x=870. left-i: (870, 150+36*i/11)
+        1:153.3  2:156.5  3:159.8  4:163.1  5:166.4  6:169.6  7:172.9  8:176.2  9:179.5  10:182.7
+  -->
 
   <!-- RELATIONSHIPS -->
 
-  <!-- Review.CycleId -> ReviewCycle.Id : left side vertical -->
-  <path d="M30,352 L12,352 L12,89 L30,89" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
-  <text x="0" y="349" fill="#a855f7" font-size="8">reviews *</text>
-  <text x="0" y="100" fill="#a855f7" font-size="8">cycle 1</text>
+  <!-- 1. Review.CycleId -> ReviewCycle -->
+  <!-- Review left-2 (430, 113.6) near CycleId row (y=132) -->
+  <!-- ReviewCycle right-2 (350, 117.3) -->
+  <polyline points="430,114 390,114 390,117 350,117" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
+  <text x="388" y="110" fill="#8b949e" font-size="9">*..1</text>
+  <text x="388" y="128" fill="#8b949e" font-size="8">cycle</text>
 
-  <!-- ReviewQuestion.CycleId -> ReviewCycle.Id : orthogonal left -->
-  <path d="M420,107 L390,107 L390,89 L360,89" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
-  <text x="394" y="103" fill="#a855f7" font-size="8">questions *</text>
+  <!-- 2. Review.EmployeeId -> Employee stub -->
+  <!-- Review right-3 (740, 135.5) near EmployeeId row (y=150) -->
+  <!-- Employee stub left-3 (870, 159.8) -->
+  <polyline points="740,136 805,136 805,160 870,160" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr-gray)"/>
+  <text x="800" y="132" fill="#8b949e" font-size="9">*..1</text>
+  <text x="800" y="152" fill="#8b949e" font-size="8">employee</text>
 
-  <!-- PeerNomination.CycleId -> ReviewCycle.Id : orthogonal left then up -->
-  <path d="M420,512 L380,512 L380,89 L360,89" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
-  <text x="384" y="508" fill="#a855f7" font-size="8">nominations *</text>
+  <!-- 3. Review.ReviewerId -> Employee stub -->
+  <!-- Review right-4 (740, 157.3) near ReviewerId row (y=168) -->
+  <!-- Employee stub left-7 (870, 172.9) -->
+  <polyline points="740,157 815,157 815,173 870,173" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr-gray)"/>
+  <text x="812" y="168" fill="#8b949e" font-size="8">reviewer</text>
 
-  <!-- ReviewResponse.ReviewId -> Review.Id : orthogonal left -->
-  <path d="M420,318 L390,318 L390,334 L360,334" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
-  <text x="394" y="315" fill="#a855f7" font-size="8">responses *</text>
-  <text x="364" y="330" fill="#a855f7" font-size="8">review 1</text>
+  <!-- 4. ReviewQuestion.CycleId -> ReviewCycle -->
+  <!-- RQ top-3 (116.4, 380) near CycleId row -->
+  <!-- RC bottom-3 (124.5, 330) -->
+  <polyline points="116,380 116,355 125,355 125,330" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
+  <text x="130" y="358" fill="#8b949e" font-size="9">*..1</text>
 
-  <!-- ReviewResponse.QuestionId -> ReviewQuestion.Id : right side vertical -->
-  <path d="M700,336 L720,336 L720,89 L700,89" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
-  <text x="724" y="333" fill="#a855f7" font-size="8">responses *</text>
-  <text x="704" y="100" fill="#a855f7" font-size="8">question 1</text>
+  <!-- 5. ReviewResponse.ReviewId -> Review -->
+  <!-- RResp top-3 (506.4, 380) near ReviewId row -->
+  <!-- Review bottom-3 (430+310*3/11, 310)=(514.5, 310)~515 -->
+  <polyline points="506,380 506,348 515,348 515,310" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
+  <text x="518" y="348" fill="#8b949e" font-size="9">*..1</text>
 
-  <!-- Review.EmployeeId -> Employee stub : dashed -->
-  <path d="M360,370 L820,370 L820,372 L870,372" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#r-arr-gray)"/>
-  <text x="810" y="368" fill="#484f58" font-size="8">employee 1</text>
+  <!-- 6. ReviewResponse.QuestionId -> ReviewQuestion -->
+  <!-- RResp left-3 (430, 414.4) near QuestionId row (y=460) -->
+  <!-- RQ right-3 (320, 424.2) -->
+  <polyline points="430,414 375,414 375,424 320,424" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
+  <text x="378" y="410" fill="#8b949e" font-size="9">*..1</text>
+  <text x="378" y="434" fill="#8b949e" font-size="8">question</text>
 
-  <!-- Review.ReviewerId -> Employee stub (offset) -->
-  <path d="M360,388 L830,388 L830,380 L870,380" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#r-arr-gray)"/>
-  <text x="810" y="393" fill="#484f58" font-size="8">reviewer 1</text>
+  <!-- 7. PeerNomination.CycleId -> ReviewCycle -->
+  <!-- PN top-2 (101.8, 580) near CycleId row -->
+  <!-- RC bottom-7 (237.3, 330) -->
+  <polyline points="102,580 102,560 237,560 237,330" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr)"/>
+  <text x="170" y="556" fill="#8b949e" font-size="9">*..1</text>
 
-  <!-- PeerNomination.EmployeeId + NominatedPeerId + NominatedById -> Employee stub -->
-  <path d="M750,530 L830,530 L830,376 L870,376" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#r-arr-gray)"/>
-  <text x="810" y="386" fill="#484f58" font-size="8">* .. 1</text>
+  <!-- 8. PeerNomination.EmployeeId -> Employee stub -->
+  <!-- PN right-3 (380, 620.9) -->
+  <!-- Emp stub left-1 (870, 153.3) -->
+  <polyline points="380,621 830,621 830,153 870,153" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr-gray)"/>
+  <text x="605" y="617" fill="#8b949e" font-size="8">employee</text>
 
-  <!-- LEGEND -->
-  <rect x="30" y="640" width="1000" height="28" rx="6" fill="#161b22"/>
-  <rect x="50" y="648" width="12" height="12" rx="2" fill="#a855f7"/>
-  <text x="67" y="659" fill="#e6edf3" font-size="10">Performance Reviews</text>
-  <rect x="210" y="648" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
-  <text x="227" y="659" fill="#8b949e" font-size="10">Stub (other module)</text>
-  <text x="370" y="659" fill="#3fb950" font-size="10">PK</text>
-  <text x="395" y="659" fill="#f0883e" font-size="10">FK</text>
-  <text x="420" y="659" fill="#67e8f9" font-size="10">{ Enum values }</text>
+  <!-- 9. PeerNomination.NominatedPeerId -> Employee stub -->
+  <!-- PN right-5 (380, 648.2) -->
+  <!-- Emp stub left-9 (870, 179.5) -->
+  <polyline points="380,648 845,648 845,180 870,180" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr-gray)"/>
+  <text x="613" y="644" fill="#8b949e" font-size="8">nominated peer</text>
+
+  <!-- 10. PeerNomination.NominatedById -> Employee stub -->
+  <!-- PN right-7 (380, 675.5) -->
+  <!-- Emp stub bottom-5 (870+180*5/11, 186)=(951.8,186)~952 -- use bottom edge -->
+  <!-- Actually let's route to Employee stub bottom since left is full -->
+  <!-- Emp stub bottom-5: (870+180*5/11, 186)=(951.8, 186)~952 -->
+  <polyline points="380,676 860,676 860,186 870,186" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#r-arr-gray)"/>
+  <text x="621" y="672" fill="#8b949e" font-size="8">nominated by</text>
 </svg>

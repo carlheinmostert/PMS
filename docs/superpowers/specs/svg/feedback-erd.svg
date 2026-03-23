@@ -1,74 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 400" width="1060" height="400" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
-  <rect width="1060" height="400" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 450" width="1100" height="450" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1100" height="450" rx="8" fill="#0d1117"/>
 
   <defs>
-    <marker id="fb-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#14b8a6" stroke-width="1"/></marker>
-    <marker id="fb-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+    <marker id="fb-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#14b8a6" stroke="none"/></marker>
+    <marker id="fb-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#6b7280" stroke="none"/></marker>
   </defs>
 
-  <!-- Module grouping box -->
-  <rect x="15" y="10" width="770" height="340" rx="12" fill="#14b8a608" stroke="#14b8a6" stroke-width="1" stroke-dasharray="6,3"/>
-  <text x="400" y="30" text-anchor="middle" fill="#14b8a6" font-size="12" font-weight="600">Continuous Feedback</text>
+  <text x="550" y="28" text-anchor="middle" fill="#c9d1d9" font-size="15" font-weight="bold">Continuous Feedback</text>
 
-  <!-- ==================== Feedback ==================== -->
-  <rect x="30" y="45" width="330" height="230" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
-  <rect x="30" y="45" width="330" height="28" rx="6" fill="#14b8a620"/>
-  <text x="195" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Feedback</text>
-  <line x1="30" y1="73" x2="360" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="40" y="107" fill="#f0883e" font-family="monospace" font-size="10">FromId : Guid  FK</text>
-  <text x="40" y="125" fill="#f0883e" font-family="monospace" font-size="10">ToId : Guid  FK</text>
-  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Content : text</text>
-  <text x="40" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">Type : FeedbackTypeEnum</text>
-  <text x="50" y="173" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Praise | Constructive }</text>
-  <text x="40" y="191" fill="#c9d1d9" font-family="monospace" font-size="10">Visibility : VisibilityEnum</text>
-  <text x="50" y="203" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Public | Private | ManagerOnly }</text>
-  <text x="40" y="221" fill="#f0883e" font-family="monospace" font-size="10">RequestId : Guid?  FK</text>
+  <rect x="20" y="42" width="1060" height="390" rx="8" fill="none" stroke="#14b8a6" stroke-width="1" stroke-dasharray="6,3" opacity="0.25"/>
+  <text x="32" y="60" fill="#14b8a6" font-size="11" font-weight="bold" opacity="0.5">Continuous Feedback</text>
 
-  <!-- ==================== FeedbackRequest ==================== -->
-  <rect x="430" y="45" width="330" height="190" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
-  <rect x="430" y="45" width="330" height="28" rx="6" fill="#14b8a620"/>
-  <text x="595" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">FeedbackRequest</text>
-  <line x1="430" y1="73" x2="760" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="440" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="440" y="107" fill="#f0883e" font-family="monospace" font-size="10">RequesterId : Guid  FK</text>
-  <text x="440" y="125" fill="#f0883e" font-family="monospace" font-size="10">ResponderId : Guid  FK</text>
-  <text x="440" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Message : text?</text>
-  <text x="440" y="161" fill="#c9d1d9" font-family="monospace" font-size="10">Status : FRStatusEnum</text>
-  <text x="450" y="173" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Pending | Completed | Declined | Expired }</text>
+  <!--
+    FEEDBACK (40, 70, 300, 210)
+    Fields: Id, FromId, ToId, Content, Type, Visibility, RequestId, CreatedAt = 8
+    + Type enum (1 row), Visibility enum (1 row)
+    Height: 28 + 8*18 + 2*12 + 8 = 28+144+24+8 = 204 -> 210
+  -->
+  <rect x="40" y="70" width="300" height="210" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
+  <rect x="40" y="70" width="300" height="28" rx="6" fill="#14b8a6" opacity="0.2"/>
+  <rect x="40" y="92" width="300" height="6" fill="#161b22"/>
+  <text x="190" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Feedback</text>
+  <line x1="40" y1="98" x2="340" y2="98" stroke="#30363d" stroke-width="1"/>
 
-  <!-- Stub: Employee -->
-  <rect x="860" y="100" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
-  <text x="945" y="121" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+  <text x="52" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="132" fill="#f0883e" font-family="monospace" font-size="10">FromId : FK -> Employee</text>
+  <text x="52" y="150" fill="#f0883e" font-family="monospace" font-size="10">ToId : FK -> Employee</text>
+  <text x="52" y="168" fill="#c9d1d9" font-family="monospace" font-size="10">Content : string</text>
+  <text x="52" y="186" fill="#c9d1d9" font-family="monospace" font-size="10">Type : enum</text>
+  <text x="68" y="198" fill="#67e8f9" font-family="monospace" font-size="8">Praise | Constructive</text>
+  <text x="52" y="216" fill="#c9d1d9" font-family="monospace" font-size="10">Visibility : enum</text>
+  <text x="68" y="228" fill="#67e8f9" font-family="monospace" font-size="8">Public | Private | ManagerOnly</text>
+  <text x="52" y="246" fill="#f0883e" font-family="monospace" font-size="10">RequestId : FK -> FeedbackRequest?</text>
+  <text x="52" y="264" fill="#c9d1d9" font-family="monospace" font-size="10">CreatedAt : DateTime</text>
+
+  <!--
+    FEEDBACKREQUEST (460, 70, 310, 174)
+    Fields: Id, RequesterId, ResponderId, Message, Status = 5
+    + Status enum (1 row)
+    Height: 28 + 5*18 + 1*12 + 8 = 28+90+12+8 = 138 -> 174 with enum
+  -->
+  <rect x="460" y="70" width="310" height="174" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
+  <rect x="460" y="70" width="310" height="28" rx="6" fill="#14b8a6" opacity="0.2"/>
+  <rect x="460" y="92" width="310" height="6" fill="#161b22"/>
+  <text x="615" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">FeedbackRequest</text>
+  <line x1="460" y1="98" x2="770" y2="98" stroke="#30363d" stroke-width="1"/>
+
+  <text x="472" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="472" y="132" fill="#f0883e" font-family="monospace" font-size="10">RequesterId : FK -> Employee</text>
+  <text x="472" y="150" fill="#f0883e" font-family="monospace" font-size="10">ResponderId : FK -> Employee</text>
+  <text x="472" y="168" fill="#c9d1d9" font-family="monospace" font-size="10">Message : string?</text>
+  <text x="472" y="186" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="488" y="198" fill="#67e8f9" font-family="monospace" font-size="8">Pending | Completed | Declined | Expired</text>
+
+  <!--
+    EMPLOYEE STUB (880, 100, 180, 36)
+  -->
+  <rect x="880" y="100" width="180" height="36" rx="6" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="970" y="123" text-anchor="middle" fill="#6b7280" font-size="11" font-style="italic">Employee (stub)</text>
+
+  <!--
+    CONNECTION POINTS:
+
+    Feedback (40, 70, 300, 210):
+      Right: x=340. right-i: (340, 70+210*i/11)
+        1:89.1  2:108.2  3:127.3  4:146.4  5:165.5  6:184.5  7:203.6  8:222.7  9:241.8  10:260.9
+
+    FeedbackRequest (460, 70, 310, 174):
+      Left: x=460. left-i: (460, 70+174*i/11)
+        1:85.8  2:101.6  3:117.5  4:133.3  5:149.1  6:164.9  7:180.7  8:196.5  9:212.4  10:228.2
+      Right: x=770. right-i: (770, same y values)
+
+    Employee stub (880, 100, 180, 36):
+      Left: x=880. left-i: (880, 100+36*i/11)
+        1:103.3  2:106.5  3:109.8  4:113.1  5:116.4  6:119.6  7:122.9  8:126.2  9:129.5  10:132.7
+  -->
 
   <!-- RELATIONSHIPS -->
 
-  <!-- Feedback.RequestId -> FeedbackRequest.Id : orthogonal right then up -->
-  <path d="M360,221 L395,221 L395,89 L430,89" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr)"/>
-  <text x="367" y="217" fill="#14b8a6" font-size="8">feedback *</text>
-  <text x="400" y="100" fill="#14b8a6" font-size="8">request 0..1</text>
+  <!-- 1. Feedback.RequestId -> FeedbackRequest -->
+  <!-- Feedback right-8 (340, 222.7) near RequestId row (y=246) -->
+  <!-- FR left-8 (460, 196.5) -->
+  <polyline points="340,223 400,223 400,197 460,197" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr)"/>
+  <text x="398" y="219" fill="#8b949e" font-size="9">*..0..1</text>
+  <text x="398" y="207" fill="#8b949e" font-size="8">request</text>
 
-  <!-- Feedback.FromId -> Employee stub -->
-  <path d="M360,107 L820,107 L820,112 L860,112" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#fb-arr-gray)"/>
-  <text x="818" y="108" fill="#484f58" font-size="8">from 1</text>
+  <!-- 2. Feedback.FromId -> Employee stub -->
+  <!-- Feedback right-2 (340, 108.2) near FromId row (y=132) -->
+  <!-- Emp stub left-2 (880, 106.5) -->
+  <polyline points="340,108 610,108 610,107 880,107" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr-gray)"/>
+  <text x="350" y="104" fill="#8b949e" font-size="9">*..1</text>
+  <text x="860" y="103" fill="#8b949e" font-size="8" text-anchor="end">from</text>
 
-  <!-- Feedback.ToId -> Employee stub (offset) -->
-  <path d="M360,125 L830,125 L830,120 L860,120" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#fb-arr-gray)"/>
-  <text x="818" y="130" fill="#484f58" font-size="8">to 1</text>
+  <!-- 3. Feedback.ToId -> Employee stub -->
+  <!-- Feedback right-3 (340, 127.3) near ToId row (y=150) -->
+  <!-- Emp stub left-4 (880, 113.1) -->
+  <polyline points="340,127 620,127 620,113 880,113" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr-gray)"/>
+  <text x="860" y="116" fill="#8b949e" font-size="8" text-anchor="end">to</text>
 
-  <!-- FeedbackRequest.RequesterId -> Employee stub -->
-  <path d="M760,107 L820,107 L820,114 L860,114" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <!-- 4. FeedbackRequest.RequesterId -> Employee stub -->
+  <!-- FR right-2 (770, 101.6) near RequesterId row (y=132) -->
+  <!-- Emp stub left-7 (880, 122.9) -->
+  <polyline points="770,102 825,102 825,123 880,123" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr-gray)"/>
+  <text x="822" y="98" fill="#8b949e" font-size="8">requester</text>
 
-  <!-- FeedbackRequest.ResponderId -> Employee stub -->
-  <path d="M760,125 L830,125 L830,122 L860,122" fill="none" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
-
-  <!-- LEGEND -->
-  <rect x="30" y="360" width="1000" height="28" rx="6" fill="#161b22"/>
-  <rect x="50" y="368" width="12" height="12" rx="2" fill="#14b8a6"/>
-  <text x="67" y="379" fill="#e6edf3" font-size="10">Continuous Feedback</text>
-  <rect x="210" y="368" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
-  <text x="227" y="379" fill="#8b949e" font-size="10">Stub (other module)</text>
-  <text x="370" y="379" fill="#3fb950" font-size="10">PK</text>
-  <text x="395" y="379" fill="#f0883e" font-size="10">FK</text>
-  <text x="420" y="379" fill="#67e8f9" font-size="10">{ Enum values }</text>
+  <!-- 5. FeedbackRequest.ResponderId -> Employee stub -->
+  <!-- FR right-4 (770, 133.3) near ResponderId row (y=150) -->
+  <!-- Emp stub left-9 (880, 129.5) -->
+  <polyline points="770,133 835,133 835,130 880,130" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#fb-arr-gray)"/>
+  <text x="832" y="138" fill="#8b949e" font-size="8">responder</text>
 </svg>

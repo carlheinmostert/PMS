@@ -1,52 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 420" width="1060" height="420" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
-  <rect width="1060" height="420" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="900" height="420" rx="8" fill="#0d1117"/>
 
   <defs>
-    <marker id="n-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+    <marker id="n-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#ef4444" stroke="none"/></marker>
+    <marker id="n-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#6b7280" stroke="none"/></marker>
   </defs>
 
-  <!-- Module grouping box -->
-  <rect x="15" y="10" width="440" height="360" rx="12" fill="#ef444408" stroke="#ef4444" stroke-width="1" stroke-dasharray="6,3"/>
-  <text x="235" y="30" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="600">Notifications</text>
+  <text x="450" y="28" text-anchor="middle" fill="#c9d1d9" font-size="15" font-weight="bold">Notifications</text>
 
-  <!-- ==================== Notification ==================== -->
-  <rect x="30" y="45" width="350" height="310" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
-  <rect x="30" y="45" width="350" height="28" rx="6" fill="#ef444420"/>
-  <text x="205" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">Notification</text>
-  <line x1="30" y1="73" x2="380" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="40" y="107" fill="#f0883e" font-family="monospace" font-size="10">RecipientEmployeeId : Guid  FK</text>
-  <text x="40" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">Channel : NotificationChannel</text>
-  <text x="50" y="137" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Web | WhatsApp | Email }</text>
-  <text x="40" y="155" fill="#c9d1d9" font-family="monospace" font-size="10">Status : NotificationStatus</text>
-  <text x="50" y="167" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Pending | Sent | Delivered | Failed }</text>
-  <text x="40" y="185" fill="#c9d1d9" font-family="monospace" font-size="10">Subject : string</text>
-  <text x="40" y="203" fill="#c9d1d9" font-family="monospace" font-size="10">MessageContent : string</text>
-  <text x="40" y="221" fill="#c9d1d9" font-family="monospace" font-size="10">RetryCount : int  (default 0, max 3)</text>
-  <text x="40" y="239" fill="#c9d1d9" font-family="monospace" font-size="10">SentAt : DateTime?</text>
-  <text x="40" y="257" fill="#c9d1d9" font-family="monospace" font-size="10">DeliveredAt : DateTime?</text>
-  <text x="40" y="275" fill="#c9d1d9" font-family="monospace" font-size="10">FailureReason : string?</text>
-  <text x="40" y="293" fill="#a371f7" font-family="monospace" font-size="10" font-style="italic">CanRetry : bool  computed</text>
+  <rect x="20" y="42" width="860" height="360" rx="8" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="6,3" opacity="0.25"/>
+  <text x="32" y="60" fill="#ef4444" font-size="11" font-weight="bold" opacity="0.5">Notifications</text>
 
-  <!-- Stub: Employee -->
-  <rect x="530" y="90" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
-  <text x="615" y="111" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+  <!--
+    NOTIFICATION (40, 70, 350, 310)
+    Fields: Id, RecipientEmployeeId, Channel, Status, Subject, MessageContent, RetryCount, SentAt, DeliveredAt, FailureReason = 10
+    + Channel enum (1 row), Status enum (1 row), Computed field
+    Height: 28 + 10*18 + 2*12 + 18 + 8 = 28+180+24+18+8 = 258 -> 310 with spacing
+  -->
+  <rect x="40" y="70" width="350" height="310" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+  <rect x="40" y="70" width="350" height="28" rx="6" fill="#ef4444" opacity="0.2"/>
+  <rect x="40" y="92" width="350" height="6" fill="#161b22"/>
+  <text x="215" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Notification</text>
+  <line x1="40" y1="98" x2="390" y2="98" stroke="#30363d" stroke-width="1"/>
+
+  <text x="52" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="132" fill="#f0883e" font-family="monospace" font-size="10">RecipientEmployeeId : FK -> Employee</text>
+  <text x="52" y="150" fill="#c9d1d9" font-family="monospace" font-size="10">Channel : enum</text>
+  <text x="68" y="162" fill="#67e8f9" font-family="monospace" font-size="8">Web | WhatsApp | Email</text>
+  <text x="52" y="180" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="68" y="192" fill="#67e8f9" font-family="monospace" font-size="8">Pending | Sent | Delivered | Failed</text>
+  <text x="52" y="210" fill="#c9d1d9" font-family="monospace" font-size="10">Subject : string</text>
+  <text x="52" y="228" fill="#c9d1d9" font-family="monospace" font-size="10">MessageContent : string</text>
+  <text x="52" y="246" fill="#c9d1d9" font-family="monospace" font-size="10">RetryCount : int (default 0, max 3)</text>
+  <text x="52" y="264" fill="#c9d1d9" font-family="monospace" font-size="10">SentAt : DateTime?</text>
+  <text x="52" y="282" fill="#c9d1d9" font-family="monospace" font-size="10">DeliveredAt : DateTime?</text>
+  <text x="52" y="300" fill="#c9d1d9" font-family="monospace" font-size="10">FailureReason : string?</text>
+  <!-- Computed -->
+  <text x="52" y="318" fill="#a371f7" font-family="monospace" font-size="10" font-style="italic">CanRetry (computed)</text>
+  <!-- BaseEntity -->
+  <text x="52" y="348" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  BaseEntity fields...</text>
+
+  <!--
+    EMPLOYEE STUB (580, 100, 180, 36)
+  -->
+  <rect x="580" y="100" width="180" height="36" rx="6" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="670" y="123" text-anchor="middle" fill="#6b7280" font-size="11" font-style="italic">Employee (stub)</text>
+
+  <!--
+    CONNECTION POINTS:
+
+    Notification (40, 70, 350, 310):
+      Right: x=390. right-i: (390, 70+310*i/11)
+        1:98.2  2:126.4  3:154.5  4:182.7  5:210.9  6:239.1  7:267.3  8:295.5  9:323.6  10:351.8
+
+    Employee stub (580, 100, 180, 36):
+      Left: x=580. left-i: (580, 100+36*i/11)
+        1:103.3  2:106.5  3:109.8  4:113.1  5:116.4  6:119.6  7:122.9  8:126.2  9:129.5  10:132.7
+  -->
 
   <!-- RELATIONSHIPS -->
 
-  <!-- Notification.RecipientEmployeeId -> Employee stub -->
-  <path d="M380,107 L490,107 L490,106 L530,106" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#n-arr-gray)"/>
-  <text x="404" y="103" fill="#484f58" font-size="8">notifications *</text>
-  <text x="492" y="103" fill="#484f58" font-size="8">recipient 1</text>
-
-  <!-- LEGEND -->
-  <rect x="30" y="380" width="1000" height="28" rx="6" fill="#161b22"/>
-  <rect x="50" y="388" width="12" height="12" rx="2" fill="#ef4444"/>
-  <text x="67" y="399" fill="#e6edf3" font-size="10">Notifications</text>
-  <rect x="170" y="388" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
-  <text x="187" y="399" fill="#8b949e" font-size="10">Stub (other module)</text>
-  <text x="330" y="399" fill="#3fb950" font-size="10">PK</text>
-  <text x="355" y="399" fill="#f0883e" font-size="10">FK</text>
-  <text x="380" y="399" fill="#a371f7" font-size="10" font-style="italic">Computed</text>
-  <text x="450" y="399" fill="#67e8f9" font-size="10">{ Enum values }</text>
+  <!-- 1. Notification.RecipientEmployeeId -> Employee stub -->
+  <!-- Notif right-2 (390, 126.4) near RecipientEmployeeId row (y=132) -->
+  <!-- Emp stub left-5 (580, 116.4) -->
+  <polyline points="390,126 485,126 485,116 580,116" fill="none" stroke="#ef4444" stroke-width="1.5" marker-end="url(#n-arr-gray)"/>
+  <text x="400" y="122" fill="#8b949e" font-size="9">*..1</text>
+  <text x="560" y="112" fill="#8b949e" font-size="8" text-anchor="end">recipient</text>
 </svg>

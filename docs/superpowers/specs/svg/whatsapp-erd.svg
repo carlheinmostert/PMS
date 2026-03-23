@@ -1,64 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 400" width="1060" height="400" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
-  <rect width="1060" height="400" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 420" width="1060" height="420" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
+  <rect width="1060" height="420" rx="8" fill="#0d1117"/>
 
   <defs>
-    <marker id="w-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f97316" stroke-width="1"/></marker>
-    <marker id="w-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+    <marker id="w-arr" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#f97316" stroke="none"/></marker>
+    <marker id="w-arr-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#6b7280" stroke="none"/></marker>
   </defs>
 
-  <!-- Module grouping box -->
-  <rect x="15" y="10" width="760" height="340" rx="12" fill="#f9731608" stroke="#f97316" stroke-width="1" stroke-dasharray="6,3"/>
-  <text x="400" y="30" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">WhatsApp Channel Entities</text>
+  <text x="530" y="28" text-anchor="middle" fill="#c9d1d9" font-size="15" font-weight="bold">WhatsApp Channel Entities</text>
 
-  <!-- ==================== ConversationSession ==================== -->
-  <rect x="30" y="45" width="320" height="210" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
-  <rect x="30" y="45" width="320" height="28" rx="6" fill="#f9731620"/>
-  <text x="190" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">ConversationSession</text>
-  <line x1="30" y1="73" x2="350" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="40" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="40" y="107" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : Guid  FK</text>
-  <text x="40" y="125" fill="#c9d1d9" font-family="monospace" font-size="10">PhoneNumber : string</text>
-  <text x="40" y="143" fill="#c9d1d9" font-family="monospace" font-size="10">Status : SessionStatus</text>
-  <text x="50" y="155" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Active | Expired | Completed }</text>
-  <text x="40" y="173" fill="#c9d1d9" font-family="monospace" font-size="10">CurrentFlowId : string?</text>
-  <text x="40" y="191" fill="#c9d1d9" font-family="monospace" font-size="10">FlowState : string? (JSON)</text>
-  <text x="40" y="209" fill="#c9d1d9" font-family="monospace" font-size="10">LastActivityAt : DateTime</text>
+  <rect x="20" y="42" width="1020" height="360" rx="8" fill="none" stroke="#f97316" stroke-width="1" stroke-dasharray="6,3" opacity="0.25"/>
+  <text x="32" y="60" fill="#f97316" font-size="11" font-weight="bold" opacity="0.5">WhatsApp Channel</text>
 
-  <!-- ==================== MessageLog ==================== -->
-  <rect x="430" y="45" width="310" height="192" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
-  <rect x="430" y="45" width="310" height="28" rx="6" fill="#f9731620"/>
-  <text x="585" y="64" text-anchor="middle" fill="#f0f3f6" font-size="13" font-weight="700">MessageLog</text>
-  <line x1="430" y1="73" x2="740" y2="73" stroke="#30363d" stroke-width="1"/>
-  <text x="440" y="89" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid  PK</text>
-  <text x="440" y="107" fill="#c9d1d9" font-family="monospace" font-size="10">Direction : MessageDirection</text>
-  <text x="450" y="119" fill="#67e8f9" font-family="monospace" font-size="8" opacity=".8">{ Inbound | Outbound }</text>
-  <text x="440" y="137" fill="#c9d1d9" font-family="monospace" font-size="10">PhoneNumber : string</text>
-  <text x="440" y="155" fill="#c9d1d9" font-family="monospace" font-size="10">MessageText : string</text>
-  <text x="440" y="173" fill="#c9d1d9" font-family="monospace" font-size="10">Timestamp : DateTime</text>
-  <text x="440" y="191" fill="#f0883e" font-family="monospace" font-size="10">SessionId : Guid?  FK</text>
+  <!--
+    CONVERSATIONSESSION (40, 70, 320, 228)
+    Fields: Id, EmployeeId, PhoneNumber, Status, CurrentFlowId, FlowState, LastActivityAt = 7
+    + Status enum (1 row)
+    Height: 28 + 7*18 + 1*12 + 8 = 28+126+12+8 = 174 -> 228 with enum expansion
+  -->
+  <rect x="40" y="70" width="320" height="228" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
+  <rect x="40" y="70" width="320" height="28" rx="6" fill="#f97316" opacity="0.2"/>
+  <rect x="40" y="92" width="320" height="6" fill="#161b22"/>
+  <text x="200" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ConversationSession</text>
+  <line x1="40" y1="98" x2="360" y2="98" stroke="#30363d" stroke-width="1"/>
 
-  <!-- Stub: Employee -->
-  <rect x="850" y="100" width="170" height="32" rx="6" fill="#161b22" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="5,3"/>
-  <text x="935" y="121" text-anchor="middle" fill="#8b949e" font-size="12" font-style="italic">Employee (stub)</text>
+  <text x="52" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="52" y="132" fill="#f0883e" font-family="monospace" font-size="10">EmployeeId : FK -> Employee</text>
+  <text x="52" y="150" fill="#c9d1d9" font-family="monospace" font-size="10">PhoneNumber : string</text>
+  <text x="52" y="168" fill="#c9d1d9" font-family="monospace" font-size="10">Status : enum</text>
+  <text x="68" y="180" fill="#67e8f9" font-family="monospace" font-size="8">Active | Expired | Completed</text>
+  <text x="52" y="198" fill="#c9d1d9" font-family="monospace" font-size="10">CurrentFlowId : string?</text>
+  <text x="52" y="216" fill="#c9d1d9" font-family="monospace" font-size="10">FlowState : JSON?</text>
+  <text x="52" y="234" fill="#c9d1d9" font-family="monospace" font-size="10">LastActivityAt : DateTime</text>
+  <text x="52" y="262" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  Messages : Collection</text>
+  <text x="52" y="286" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  BaseEntity fields...</text>
+
+  <!--
+    MESSAGELOG (460, 70, 310, 210)
+    Fields: Id, SessionId, Direction, PhoneNumber, MessageText, Timestamp = 6
+    + Direction enum (1 row)
+    Height: 28 + 6*18 + 1*12 + 8 = 28+108+12+8 = 156 -> 210 with enum expansion
+  -->
+  <rect x="460" y="70" width="310" height="210" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
+  <rect x="460" y="70" width="310" height="28" rx="6" fill="#f97316" opacity="0.2"/>
+  <rect x="460" y="92" width="310" height="6" fill="#161b22"/>
+  <text x="615" y="89" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">MessageLog</text>
+  <line x1="460" y1="98" x2="770" y2="98" stroke="#30363d" stroke-width="1"/>
+
+  <text x="472" y="114" fill="#3fb950" font-family="monospace" font-size="10">Id : Guid (PK)</text>
+  <text x="472" y="132" fill="#f0883e" font-family="monospace" font-size="10">SessionId : FK -> ConversationSession?</text>
+  <text x="472" y="150" fill="#c9d1d9" font-family="monospace" font-size="10">Direction : enum</text>
+  <text x="488" y="162" fill="#67e8f9" font-family="monospace" font-size="8">Inbound | Outbound</text>
+  <text x="472" y="180" fill="#c9d1d9" font-family="monospace" font-size="10">PhoneNumber : string</text>
+  <text x="472" y="198" fill="#c9d1d9" font-family="monospace" font-size="10">MessageText : string</text>
+  <text x="472" y="216" fill="#c9d1d9" font-family="monospace" font-size="10">Timestamp : DateTime</text>
+  <text x="472" y="248" fill="#6e7681" font-family="monospace" font-size="9" font-style="italic">  BaseEntity fields...</text>
+
+  <!--
+    EMPLOYEE STUB (880, 100, 180, 36)
+  -->
+  <rect x="880" y="100" width="180" height="36" rx="6" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="970" y="123" text-anchor="middle" fill="#6b7280" font-size="11" font-style="italic">Employee (stub)</text>
+
+  <!--
+    CONNECTION POINTS:
+
+    ConversationSession (40, 70, 320, 228):
+      Right: x=360. right-i: (360, 70+228*i/11)
+        1:90.7  2:111.5  3:132.2  4:152.9  5:173.6  6:194.4  7:215.1  8:235.8  9:256.5  10:277.3
+
+    MessageLog (460, 70, 310, 210):
+      Left: x=460. left-i: (460, 70+210*i/11)
+        1:89.1  2:108.2  3:127.3  4:146.4  5:165.5  6:184.5  7:203.6  8:222.7  9:241.8  10:260.9
+      Right: x=770. right-i: same y values
+
+    Employee stub (880, 100, 180, 36):
+      Left: x=880. left-i: (880, 100+36*i/11)
+        1:103.3  2:106.5  3:109.8  4:113.1  5:116.4  6:119.6  7:122.9  8:126.2  9:129.5  10:132.7
+  -->
 
   <!-- RELATIONSHIPS -->
 
-  <!-- MessageLog.SessionId -> ConversationSession.Id -->
-  <path d="M430,191 L390,191 L390,89 L350,89" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#w-arr)"/>
-  <text x="354" y="85" fill="#f97316" font-size="8">session 0..1</text>
-  <text x="394" y="188" fill="#f97316" font-size="8">messages *</text>
+  <!-- 1. MessageLog.SessionId -> ConversationSession -->
+  <!-- ML left-2 (460, 108.2) near SessionId row (y=132) -->
+  <!-- CS right-1 (360, 90.7) near Id row (y=114) -->
+  <polyline points="460,108 410,108 410,91 360,91" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#w-arr)"/>
+  <text x="412" y="104" fill="#8b949e" font-size="9">*..0..1</text>
+  <text x="412" y="96" fill="#8b949e" font-size="8">session</text>
 
-  <!-- ConversationSession.EmployeeId -> Employee stub -->
-  <path d="M350,107 L810,107 L810,116 L850,116" fill="none" stroke="#484f58" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#w-arr-gray)"/>
-  <text x="808" y="112" fill="#484f58" font-size="8">employee 1</text>
-
-  <!-- LEGEND -->
-  <rect x="30" y="360" width="1000" height="28" rx="6" fill="#161b22"/>
-  <rect x="50" y="368" width="12" height="12" rx="2" fill="#f97316"/>
-  <text x="67" y="379" fill="#e6edf3" font-size="10">WhatsApp Channel</text>
-  <rect x="200" y="368" width="12" height="12" rx="2" fill="none" stroke="#6b7280" stroke-dasharray="3,2"/>
-  <text x="217" y="379" fill="#8b949e" font-size="10">Stub (other module)</text>
-  <text x="360" y="379" fill="#3fb950" font-size="10">PK</text>
-  <text x="385" y="379" fill="#f0883e" font-size="10">FK</text>
-  <text x="410" y="379" fill="#67e8f9" font-size="10">{ Enum values }</text>
+  <!-- 2. ConversationSession.EmployeeId -> Employee stub -->
+  <!-- CS right-2 (360, 111.5) near EmployeeId row (y=132) -->
+  <!-- Emp stub left-5 (880, 116.4) -->
+  <polyline points="360,112 620,112 620,116 880,116" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#w-arr-gray)"/>
+  <text x="370" y="108" fill="#8b949e" font-size="9">*..1</text>
+  <text x="860" y="112" fill="#8b949e" font-size="8" text-anchor="end">employee</text>
 </svg>

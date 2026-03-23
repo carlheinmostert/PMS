@@ -1,247 +1,368 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 740" width="1120" height="740" style="max-width:100%;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;">
-  <!-- Background -->
   <rect width="1120" height="740" rx="8" fill="#0d1117"/>
 
   <defs>
-    <marker id="m-arrow-blue" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#3b82f6" stroke-width="1"/></marker>
-    <marker id="m-arrow-green" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#10b981" stroke-width="1"/></marker>
-    <marker id="m-arrow-purple" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#a855f7" stroke-width="1"/></marker>
-    <marker id="m-arrow-teal" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#14b8a6" stroke-width="1"/></marker>
-    <marker id="m-arrow-amber" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f59e0b" stroke-width="1"/></marker>
-    <marker id="m-arrow-orange" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#f97316" stroke-width="1"/></marker>
-    <marker id="m-arrow-red" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#ef4444" stroke-width="1"/></marker>
-    <marker id="m-arrow-gray" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,3 L0,6" fill="none" stroke="#484f58" stroke-width="1"/></marker>
+    <marker id="m-arr-f" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#3b82f6" stroke="none"/></marker>
+    <marker id="m-arr-g" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#10b981" stroke="none"/></marker>
+    <marker id="m-arr-r" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#a855f7" stroke="none"/></marker>
+    <marker id="m-arr-fb" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#14b8a6" stroke="none"/></marker>
+    <marker id="m-arr-c" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#f59e0b" stroke="none"/></marker>
+    <marker id="m-arr-w" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#f97316" stroke="none"/></marker>
+    <marker id="m-arr-n" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#ef4444" stroke="none"/></marker>
+    <marker id="m-arr-x" viewBox="0 0 10 6" refX="10" refY="3" markerWidth="8" markerHeight="6" orient="auto"><path d="M0,0 L10,3 L0,6" fill="#6b7280" stroke="none"/></marker>
   </defs>
 
-  <!-- MODULE GROUP BOXES -->
-  <!-- Foundation (Blue) -->
-  <rect x="30" y="160" width="280" height="310" rx="12" fill="#3b82f610" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="170" y="185" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="600">Foundation</text>
+  <!-- Title -->
+  <text x="560" y="28" text-anchor="middle" fill="#c9d1d9" font-size="16" font-weight="bold">PMS — Master Entity Relationship Diagram</text>
 
-  <!-- Goals & OKRs (Green) -->
-  <rect x="370" y="290" width="200" height="180" rx="12" fill="#10b98110" stroke="#10b981" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="470" y="315" text-anchor="middle" fill="#10b981" font-size="12" font-weight="600">Goals &amp; OKRs</text>
+  <!--
+    ENTITY BOX DEFINITIONS
+    Each box: 130x36 unless noted. 10 connection points per edge.
+    For a box at (x,y,w=130,h=36):
+      Top:    x + w*i/11  for i=1..10
+      Right:  (x+w, y + h*i/11)
+      Bottom: x + w*i/11  for i=1..10
+      Left:   (x, y + h*i/11)
+  -->
 
-  <!-- Performance Reviews (Purple) -->
-  <rect x="370" y="30" width="370" height="240" rx="12" fill="#a855f710" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="555" y="55" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">Performance Reviews</text>
+  <!-- ============================================================ -->
+  <!-- MODULE: Foundation (#3b82f6) - top-left area                 -->
+  <!-- ============================================================ -->
+  <rect x="30" y="48" width="350" height="290" rx="8" fill="none" stroke="#3b82f6" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="42" y="66" fill="#3b82f6" font-size="11" font-weight="bold" opacity="0.6">Foundation</text>
 
-  <!-- Continuous Feedback (Teal) -->
-  <rect x="620" y="290" width="200" height="140" rx="12" fill="#14b8a610" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="720" y="315" text-anchor="middle" fill="#14b8a6" font-size="12" font-weight="600">Continuous Feedback</text>
+  <!-- Employee: (50, 82, 140, 36) -->
+  <rect x="50" y="82" width="140" height="36" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="50" y="82" width="140" height="36" rx="6" fill="#3b82f6" opacity="0.15"/>
+  <text x="120" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Employee</text>
 
-  <!-- Competencies & PIPs (Amber) -->
-  <rect x="860" y="30" width="220" height="420" rx="12" fill="#f59e0b10" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="970" y="55" text-anchor="middle" fill="#f59e0b" font-size="12" font-weight="600">Competencies &amp; PIPs</text>
+  <!-- Department: (230, 82, 140, 36) -->
+  <rect x="230" y="82" width="140" height="36" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="230" y="82" width="140" height="36" rx="6" fill="#3b82f6" opacity="0.15"/>
+  <text x="300" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Department</text>
 
-  <!-- WhatsApp (Orange) -->
-  <rect x="30" y="500" width="280" height="130" rx="12" fill="#f9731610" stroke="#f97316" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="170" y="525" text-anchor="middle" fill="#f97316" font-size="12" font-weight="600">WhatsApp</text>
+  <!-- SageSync: (50, 170, 140, 36) -->
+  <rect x="50" y="170" width="140" height="36" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="50" y="170" width="140" height="36" rx="6" fill="#3b82f6" opacity="0.15"/>
+  <text x="120" y="193" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">SageSync</text>
 
-  <!-- Notifications (Red) -->
-  <rect x="370" y="500" width="200" height="100" rx="12" fill="#ef444410" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6,3"/>
-  <text x="470" y="525" text-anchor="middle" fill="#ef4444" font-size="12" font-weight="600">Notifications</text>
+  <!-- AuditLog: (230, 170, 140, 36) -->
+  <rect x="230" y="170" width="140" height="36" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="230" y="170" width="140" height="36" rx="6" fill="#3b82f6" opacity="0.15"/>
+  <text x="300" y="193" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">AuditLog</text>
 
-  <!-- ENTITY BOXES -->
-  <!-- Foundation -->
-  <rect x="85" y="200" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="150" y="221" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="600">Employee</text>
-  <rect x="85" y="250" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="150" y="271" text-anchor="middle" fill="#e6edf3" font-size="13">Department</text>
-  <rect x="85" y="300" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="150" y="321" text-anchor="middle" fill="#e6edf3" font-size="13">SageSync</text>
-  <rect x="85" y="350" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="150" y="371" text-anchor="middle" fill="#e6edf3" font-size="13">AuditLog</text>
-  <rect x="85" y="400" width="130" height="32" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="150" y="421" text-anchor="middle" fill="#e6edf3" font-size="13">JobTitle</text>
+  <!-- JobTitle: (140, 258, 130, 36) -->
+  <rect x="140" y="258" width="130" height="36" rx="6" fill="#161b22" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="140" y="258" width="130" height="36" rx="6" fill="#3b82f6" opacity="0.15"/>
+  <text x="205" y="281" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">JobTitle</text>
 
-  <!-- Goals & OKRs -->
-  <rect x="405" y="335" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
-  <text x="470" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Goal</text>
-  <rect x="405" y="385" width="130" height="32" rx="6" fill="#161b22" stroke="#10b981" stroke-width="1.2"/>
-  <text x="470" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">KeyResult</text>
+  <!-- Foundation relationships -->
+  <!-- Employee.DepartmentId -> Department: Employee right-3 to Department left-5 -->
+  <!-- Employee right edge: x=190, point-3: y=82+36*3/11=91.8 ~92 -->
+  <!-- Department left edge: x=230, point-5: y=82+36*5/11=98.4 ~98 -->
+  <polyline points="190,92 210,92 210,98 230,98" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="209" y="88" fill="#8b949e" font-size="8" text-anchor="middle">*..1</text>
 
-  <!-- Performance Reviews -->
-  <rect x="390" y="70" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="455" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewCycle</text>
-  <rect x="390" y="120" width="130" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="455" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">Review</text>
-  <rect x="560" y="70" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="635" y="91" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewQuestion</text>
-  <rect x="560" y="120" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="635" y="141" text-anchor="middle" fill="#e6edf3" font-size="13">ReviewResponse</text>
-  <rect x="460" y="175" width="150" height="32" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="1.2"/>
-  <text x="535" y="196" text-anchor="middle" fill="#e6edf3" font-size="13">PeerNomination</text>
+  <!-- Department.HeadId -> Employee: Department left-7 to Employee right-7 -->
+  <!-- Dept left-7: (230, 82+36*7/11)=(230,104.9)~105 -->
+  <!-- Emp right-7: (190, 82+36*7/11)=(190,105) -->
+  <polyline points="230,105 210,105 210,108 190,108" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="209" y="115" fill="#8b949e" font-size="8" text-anchor="middle">head</text>
 
-  <!-- Continuous Feedback -->
-  <rect x="650" y="335" width="140" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
-  <text x="720" y="356" text-anchor="middle" fill="#e6edf3" font-size="13">Feedback</text>
-  <rect x="640" y="385" width="160" height="32" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="1.2"/>
-  <text x="720" y="406" text-anchor="middle" fill="#e6edf3" font-size="13">FeedbackRequest</text>
+  <!-- Employee.ManagerId -> Employee (self-ref bezier, right side) -->
+  <!-- Employee right-1: (190, 82+36*1/11)=(190,85.3)~85 -->
+  <!-- Employee right-2: (190, 82+36*2/11)=(190,88.5)~89 -->
+  <path d="M190,85 C215,85 215,89 190,89" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="220" y="89" fill="#8b949e" font-size="7">manager</text>
 
-  <!-- Competencies & PIPs -->
-  <rect x="885" y="75" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="96" text-anchor="middle" fill="#e6edf3" font-size="13">Competency</text>
-  <rect x="885" y="125" width="170" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="146" text-anchor="middle" fill="#e6edf3" font-size="13">RoleCompetency</text>
-  <rect x="870" y="185" width="200" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="206" text-anchor="middle" fill="#e6edf3" font-size="12">CompetencyAssessment</text>
-  <rect x="905" y="260" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="281" text-anchor="middle" fill="#e6edf3" font-size="13">PIP</text>
-  <rect x="905" y="310" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="331" text-anchor="middle" fill="#e6edf3" font-size="13">PIPGoal</text>
-  <rect x="905" y="360" width="130" height="32" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="970" y="381" text-anchor="middle" fill="#e6edf3" font-size="13">PIPCheckIn</text>
+  <!-- Department.ParentDepartmentId -> Department (self-ref bezier, right side) -->
+  <!-- Dept right edge: x=370 -->
+  <!-- right-1: (370, 82+36*1/11)=(370,85.3)~85 -->
+  <!-- right-2: (370, 82+36*2/11)=(370,88.5)~89 -->
+  <path d="M370,85 C395,85 395,89 370,89" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#m-arr-f)"/>
+  <text x="398" y="89" fill="#6e7681" font-size="7" font-style="italic">parent</text>
 
-  <!-- WhatsApp -->
-  <rect x="50" y="545" width="180" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
-  <text x="140" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">ConversationSession</text>
-  <rect x="80" y="590" width="130" height="32" rx="6" fill="#161b22" stroke="#f97316" stroke-width="1.2"/>
-  <text x="145" y="611" text-anchor="middle" fill="#e6edf3" font-size="13">MessageLog</text>
+  <!-- SageSync.TriggeredById -> Employee -->
+  <!-- SageSync top-5: (50+140*5/11, 170)=(113.6, 170)~114 -->
+  <!-- Employee bottom-5: (50+140*5/11, 118)=(114, 118) -->
+  <line x1="114" y1="170" x2="114" y2="118" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="124" y="150" fill="#8b949e" font-size="7">triggered by</text>
 
-  <!-- Notifications -->
-  <rect x="405" y="545" width="130" height="32" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="1.2"/>
-  <text x="470" y="566" text-anchor="middle" fill="#e6edf3" font-size="13">Notification</text>
+  <!-- AuditLog.ChangedById -> Employee -->
+  <!-- AuditLog top-3: (230+140*3/11, 170)=(268.2,170)~268 -->
+  <!-- Employee bottom-10: (50+140*10/11, 118)=(177.3,118)~177 -->
+  <polyline points="268,170 268,145 177,145 177,118" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="222" y="141" fill="#8b949e" font-size="7">changed by</text>
 
-  <!-- WITHIN-MODULE RELATIONSHIPS (solid, module color) -->
-  <!-- Foundation: Employee <-> Department -->
-  <line x1="150" y1="232" x2="150" y2="250" stroke="#3b82f680" stroke-width="1.2" marker-end="url(#m-arrow-blue)"/>
-  <text x="160" y="245" fill="#3b82f6" font-size="8">* .. 0..1</text>
+  <!-- Employee.JobTitleId -> JobTitle -->
+  <!-- Employee bottom-3: (50+140*3/11, 118)=(88.2,118)~88 -->
+  <!-- JobTitle top-3: (140+130*3/11, 258)=(175.5,258)~176 -->
+  <polyline points="88,118 88,240 176,240 176,258" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#m-arr-f)"/>
+  <text x="98" y="180" fill="#8b949e" font-size="7">job title</text>
 
-  <!-- Foundation: Employee self-ref -->
-  <path d="M215,210 Q240,210 240,230 Q240,216 215,216" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
-  <text x="245" y="222" fill="#3b82f6" font-size="8">self</text>
+  <!-- ============================================================ -->
+  <!-- MODULE: Goals (#10b981) - top-centre                         -->
+  <!-- ============================================================ -->
+  <rect x="405" y="48" width="250" height="195" rx="8" fill="none" stroke="#10b981" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="417" y="66" fill="#10b981" font-size="11" font-weight="bold" opacity="0.6">Goals &amp; OKRs</text>
 
-  <!-- Foundation: Department self-ref -->
-  <path d="M215,260 Q240,260 240,280 Q240,266 215,266" fill="none" stroke="#3b82f680" stroke-width="1.2"/>
-  <text x="245" y="272" fill="#3b82f6" font-size="8">self</text>
+  <!-- Goal: (430, 82, 130, 36) -->
+  <rect x="430" y="82" width="130" height="36" rx="6" fill="#161b22" stroke="#10b981" stroke-width="2"/>
+  <rect x="430" y="82" width="130" height="36" rx="6" fill="#10b981" opacity="0.15"/>
+  <text x="495" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Goal</text>
 
-  <!-- Foundation: Employee -> SageSync -->
-  <line x1="150" y1="282" x2="150" y2="300" stroke="#3b82f680" stroke-width="1"/>
+  <!-- KeyResult: (445, 175, 130, 36) -->
+  <rect x="445" y="175" width="130" height="36" rx="6" fill="#161b22" stroke="#10b981" stroke-width="2"/>
+  <rect x="445" y="175" width="130" height="36" rx="6" fill="#10b981" opacity="0.15"/>
+  <text x="510" y="198" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">KeyResult</text>
 
-  <!-- Foundation: Employee -> AuditLog -->
-  <line x1="150" y1="332" x2="150" y2="350" stroke="#3b82f680" stroke-width="1" marker-end="url(#m-arrow-blue)"/>
-  <text x="160" y="345" fill="#3b82f6" font-size="8">0..1 .. *</text>
+  <!-- Goal.ParentGoalId -> Goal (self-ref, right side, deferred) -->
+  <!-- Goal right: x=560 -->
+  <!-- right-1: (560, 82+36*1/11)=(560,85.3)~85 -->
+  <!-- right-2: (560, 82+36*2/11)=(560,88.5)~89 -->
+  <path d="M560,85 C585,85 585,89 560,89" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#m-arr-g)"/>
+  <text x="588" y="89" fill="#6e7681" font-size="7" font-style="italic">parent</text>
 
-  <!-- Foundation: Employee -> JobTitle -->
-  <line x1="150" y1="382" x2="150" y2="400" stroke="#3b82f680" stroke-width="1" marker-end="url(#m-arrow-blue)"/>
-  <text x="160" y="395" fill="#3b82f6" font-size="8">* .. 1</text>
+  <!-- KeyResult.GoalId -> Goal -->
+  <!-- KR top-5: (445+130*5/11, 175)=(504.1, 175)~504 -->
+  <!-- Goal bottom-5: (430+130*5/11, 118)=(489.1, 118)~489 -->
+  <polyline points="504,175 504,148 489,148 489,118" fill="none" stroke="#10b981" stroke-width="1.5" marker-end="url(#m-arr-g)"/>
+  <text x="514" y="150" fill="#8b949e" font-size="8">*..1</text>
 
-  <!-- Goals: Goal <-> KeyResult -->
-  <line x1="470" y1="367" x2="470" y2="385" stroke="#10b98180" stroke-width="1.2" marker-end="url(#m-arrow-green)"/>
-  <text x="480" y="380" fill="#10b981" font-size="8">1 .. *</text>
+  <!-- Goal.EmployeeId -> Employee (cross-module) -->
+  <!-- Goal left-5: (430, 82+36*5/11)=(430,98.4)~98 -->
+  <!-- Employee right-5: (190, 82+36*5/11)=(190,98.4)~98 -->
+  <line x1="430" y1="98" x2="190" y2="98" fill="none" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-g)"/>
+  <text x="310" y="94" text-anchor="middle" fill="#8b949e" font-size="8">employee</text>
 
-  <!-- Goals: Goal self-ref -->
-  <path d="M535,345 Q555,345 555,365 Q555,351 535,351" fill="none" stroke="#10b98180" stroke-width="1.2"/>
-  <text x="560" y="357" fill="#10b981" font-size="8">self</text>
+  <!-- ============================================================ -->
+  <!-- MODULE: Reviews (#a855f7) - right area                       -->
+  <!-- ============================================================ -->
+  <rect x="680" y="48" width="420" height="315" rx="8" fill="none" stroke="#a855f7" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="692" y="66" fill="#a855f7" font-size="11" font-weight="bold" opacity="0.6">Performance Reviews</text>
 
-  <!-- Reviews: ReviewCycle -> Review -->
-  <line x1="455" y1="102" x2="455" y2="120" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
-  <text x="462" y="115" fill="#a855f7" font-size="8">1 .. *</text>
+  <!-- ReviewCycle: (700, 82, 140, 36) -->
+  <rect x="700" y="82" width="140" height="36" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="700" y="82" width="140" height="36" rx="6" fill="#a855f7" opacity="0.15"/>
+  <text x="770" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewCycle</text>
 
-  <!-- Reviews: ReviewCycle -> ReviewQuestion -->
-  <line x1="520" y1="86" x2="560" y2="86" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
-  <text x="535" y="82" fill="#a855f7" font-size="8">1 .. *</text>
+  <!-- Review: (870, 82, 130, 36) -->
+  <rect x="870" y="82" width="130" height="36" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="870" y="82" width="130" height="36" rx="6" fill="#a855f7" opacity="0.15"/>
+  <text x="935" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Review</text>
 
-  <!-- Reviews: Review -> ReviewResponse -->
-  <line x1="520" y1="136" x2="560" y2="136" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
-  <text x="535" y="132" fill="#a855f7" font-size="8">1 .. *</text>
+  <!-- ReviewQuestion: (700, 175, 150, 36) -->
+  <rect x="700" y="175" width="150" height="36" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="700" y="175" width="150" height="36" rx="6" fill="#a855f7" opacity="0.15"/>
+  <text x="775" y="198" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewQuestion</text>
 
-  <!-- Reviews: ReviewQuestion -> ReviewResponse -->
-  <line x1="635" y1="102" x2="635" y2="120" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
-  <text x="645" y="115" fill="#a855f7" font-size="8">1 .. *</text>
+  <!-- ReviewResponse: (870, 175, 155, 36) -->
+  <rect x="870" y="175" width="155" height="36" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="870" y="175" width="155" height="36" rx="6" fill="#a855f7" opacity="0.15"/>
+  <text x="948" y="198" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">ReviewResponse</text>
 
-  <!-- Reviews: ReviewCycle -> PeerNomination -->
-  <line x1="455" y1="152" x2="490" y2="175" stroke="#a855f780" stroke-width="1" marker-end="url(#m-arrow-purple)"/>
-  <text x="458" y="168" fill="#a855f7" font-size="8">1 .. *</text>
+  <!-- PeerNomination: (775, 270, 160, 36) -->
+  <rect x="775" y="270" width="160" height="36" rx="6" fill="#161b22" stroke="#a855f7" stroke-width="2"/>
+  <rect x="775" y="270" width="160" height="36" rx="6" fill="#a855f7" opacity="0.15"/>
+  <text x="855" y="293" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PeerNomination</text>
 
-  <!-- Feedback: Feedback <-> FeedbackRequest -->
-  <line x1="720" y1="367" x2="720" y2="385" stroke="#14b8a680" stroke-width="1" marker-end="url(#m-arrow-teal)"/>
-  <text x="735" y="380" fill="#14b8a6" font-size="8">0..1 .. *</text>
+  <!-- Review.CycleId -> ReviewCycle -->
+  <!-- Review left-5: (870, 82+36*5/11)=(870,98.4)~98 -->
+  <!-- ReviewCycle right-5: (840, 82+36*5/11)=(840,98.4)~98 -->
+  <line x1="870" y1="98" x2="840" y2="98" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#m-arr-r)"/>
+  <text x="854" y="94" text-anchor="middle" fill="#8b949e" font-size="8">*..1</text>
 
-  <!-- Competencies: Competency -> RoleCompetency -->
-  <line x1="970" y1="107" x2="970" y2="125" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
-  <text x="985" y="120" fill="#f59e0b" font-size="8">1 .. *</text>
+  <!-- ReviewQuestion.CycleId -> ReviewCycle -->
+  <!-- RQ top-5: (700+150*5/11, 175)=(768.2,175)~768 -->
+  <!-- RC bottom-5: (700+140*5/11, 118)=(763.6,118)~764 -->
+  <polyline points="768,175 768,148 764,148 764,118" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#m-arr-r)"/>
+  <text x="778" y="150" fill="#8b949e" font-size="8">*..1</text>
 
-  <!-- Competencies: RoleCompetency -> CompetencyAssessment -->
-  <line x1="970" y1="157" x2="970" y2="185" stroke="#f59e0b80" stroke-width="1"/>
+  <!-- ReviewResponse.ReviewId -> Review -->
+  <!-- RResp top-3: (870+155*3/11, 175)=(912.3,175)~912 -->
+  <!-- Review bottom-3: (870+130*3/11, 118)=(905.5,118)~906 -->
+  <polyline points="912,175 912,148 906,148 906,118" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#m-arr-r)"/>
 
-  <!-- PIPs: PIP -> PIPGoal -->
-  <line x1="970" y1="292" x2="970" y2="310" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
-  <text x="985" y="305" fill="#f59e0b" font-size="8">1 .. 1..*</text>
+  <!-- ReviewResponse.QuestionId -> ReviewQuestion -->
+  <!-- RResp left-5: (870, 175+36*5/11)=(870,191.4)~191 -->
+  <!-- RQ right-5: (850, 175+36*5/11)=(850,191.4)~191 -->
+  <line x1="870" y1="191" x2="850" y2="191" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#m-arr-r)"/>
 
-  <!-- PIPs: PIP -> PIPCheckIn -->
-  <line x1="970" y1="342" x2="970" y2="360" stroke="#f59e0b80" stroke-width="1" marker-end="url(#m-arrow-amber)"/>
-  <text x="985" y="355" fill="#f59e0b" font-size="8">1 .. *</text>
+  <!-- PeerNomination.CycleId -> ReviewCycle -->
+  <!-- PN top-3: (775+160*3/11, 270)=(818.6,270)~819 -->
+  <!-- RC bottom-8: (700+140*8/11, 118)=(801.8,118)~802 -->
+  <polyline points="819,270 819,236 802,236 802,118" fill="none" stroke="#a855f7" stroke-width="1.5" marker-end="url(#m-arr-r)"/>
 
-  <!-- WhatsApp: ConversationSession -> MessageLog -->
-  <line x1="140" y1="577" x2="145" y2="590" stroke="#f9731680" stroke-width="1" marker-end="url(#m-arrow-orange)"/>
-  <text x="155" y="587" fill="#f97316" font-size="8">1 .. *</text>
+  <!-- Cross-module: Review -> Employee (EmployeeId, ReviewerId) -->
+  <!-- Review bottom-5: (870+130*5/11, 118)=(929.1,118)~929 -->
+  <!-- Route down and left to Employee -->
+  <polyline points="929,118 929,375 130,375 130,118" fill="none" stroke="#a855f7" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-r)"/>
+  <text x="530" y="371" text-anchor="middle" fill="#8b949e" font-size="8">employee, reviewer</text>
 
-  <!-- CROSS-MODULE RELATIONSHIPS (dashed gray) -->
-  <!-- Employee -> Goal -->
-  <line x1="215" y1="216" x2="405" y2="345" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="300" y="270" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- PeerNomination -> Employee (3 FKs) -->
+  <polyline points="775,288 660,288 660,385 120,385 120,118" fill="none" stroke="#a855f7" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-r)"/>
+  <text x="400" y="396" text-anchor="middle" fill="#8b949e" font-size="7">employee, peer, nominator</text>
 
-  <!-- Employee -> Review -->
-  <line x1="215" y1="210" x2="390" y2="136" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="290" y="165" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- ============================================================ -->
+  <!-- MODULE: Feedback (#14b8a6) - bottom-left                     -->
+  <!-- ============================================================ -->
+  <rect x="30" y="395" width="345" height="150" rx="8" fill="none" stroke="#14b8a6" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="42" y="413" fill="#14b8a6" font-size="11" font-weight="bold" opacity="0.6">Continuous Feedback</text>
 
-  <!-- Employee -> PeerNomination -->
-  <line x1="215" y1="206" x2="460" y2="191" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <!-- Feedback: (50, 430, 130, 36) -->
+  <rect x="50" y="430" width="130" height="36" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
+  <rect x="50" y="430" width="130" height="36" rx="6" fill="#14b8a6" opacity="0.15"/>
+  <text x="115" y="453" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Feedback</text>
 
-  <!-- Employee -> Feedback -->
-  <line x1="215" y1="220" x2="650" y2="348" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="420" y="282" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- FeedbackRequest: (215, 430, 150, 36) -->
+  <rect x="215" y="430" width="150" height="36" rx="6" fill="#161b22" stroke="#14b8a6" stroke-width="2"/>
+  <rect x="215" y="430" width="150" height="36" rx="6" fill="#14b8a6" opacity="0.15"/>
+  <text x="290" y="453" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">FeedbackRequest</text>
 
-  <!-- Employee -> FeedbackRequest -->
-  <line x1="215" y1="224" x2="640" y2="398" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <!-- Feedback.RequestId -> FeedbackRequest -->
+  <!-- Feedback right-5: (180, 430+36*5/11)=(180,446.4)~446 -->
+  <!-- FR left-5: (215, 430+36*5/11)=(215,446.4)~446 -->
+  <line x1="180" y1="446" x2="215" y2="446" fill="none" stroke="#14b8a6" stroke-width="1.5" marker-end="url(#m-arr-fb)"/>
+  <text x="197" y="442" text-anchor="middle" fill="#8b949e" font-size="8">0..1</text>
 
-  <!-- Employee -> CompetencyAssessment -->
-  <line x1="215" y1="212" x2="870" y2="200" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="540" y="200" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- Feedback -> Employee (FromId, ToId) -->
+  <!-- Feedback top-3: (50+130*3/11, 430)=(85.5,430)~86 -->
+  <!-- Employee bottom-7: (50+140*7/11, 118)=(139.1,118)~139 -->
+  <polyline points="86,430 86,350 139,350 139,118" fill="none" stroke="#14b8a6" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-fb)"/>
+  <text x="60" y="395" fill="#8b949e" font-size="7">from, to</text>
 
-  <!-- Employee -> PIP -->
-  <line x1="215" y1="218" x2="905" y2="274" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="560" y="240" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- FeedbackRequest -> Employee (RequesterId, ResponderId) -->
+  <!-- FR top-5: (215+150*5/11, 430)=(283.2,430)~283 -->
+  <!-- Employee bottom-8: (50+140*8/11, 118)=(151.8,118)~152 -->
+  <polyline points="283,430 283,340 152,340 152,118" fill="none" stroke="#14b8a6" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-fb)"/>
+  <text x="217" y="336" fill="#8b949e" font-size="7">requester, responder</text>
 
-  <!-- Employee -> ConversationSession -->
-  <line x1="150" y1="432" x2="140" y2="545" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="155" y="490" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- ============================================================ -->
+  <!-- MODULE: Competencies (#f59e0b) - bottom-centre               -->
+  <!-- ============================================================ -->
+  <rect x="405" y="395" width="250" height="310" rx="8" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="417" y="413" fill="#f59e0b" font-size="11" font-weight="bold" opacity="0.6">Competency Frameworks</text>
 
-  <!-- Employee -> Notification -->
-  <line x1="215" y1="226" x2="405" y2="558" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="295" y="400" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- Competency: (425, 430, 130, 36) -->
+  <rect x="425" y="430" width="130" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="425" y="430" width="130" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="490" y="453" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Competency</text>
 
-  <!-- JobTitle -> RoleCompetency -->
-  <line x1="215" y1="416" x2="885" y2="141" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#m-arrow-gray)"/>
-  <text x="550" y="270" fill="#484f58" font-size="8">1 .. *</text>
+  <!-- RoleCompetency: (420, 510, 150, 36) -->
+  <rect x="420" y="510" width="150" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="420" y="510" width="150" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="495" y="533" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">RoleCompetency</text>
 
-  <!-- Review -> CompetencyAssessment -->
-  <line x1="520" y1="130" x2="870" y2="198" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
+  <!-- CompetencyAssessment: (410, 590, 185, 36) -->
+  <rect x="410" y="590" width="185" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="410" y="590" width="185" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="503" y="613" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">CompetencyAssessment</text>
 
-  <!-- LEGEND -->
-  <rect x="30" y="660" width="1060" height="60" rx="6" fill="#161b22"/>
+  <!-- RoleCompetency.CompetencyId -> Competency -->
+  <!-- RC top-4: (420+150*4/11, 510)=(474.5,510)~475 -->
+  <!-- Comp bottom-4: (425+130*4/11, 466)=(472.3,466)~472 -->
+  <polyline points="475,510 475,488 472,488 472,466" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#m-arr-c)"/>
 
-  <rect x="50" y="672" width="12" height="12" rx="2" fill="#3b82f6"/>
-  <text x="67" y="683" fill="#e6edf3" font-size="11">Foundation</text>
-  <rect x="165" y="672" width="12" height="12" rx="2" fill="#10b981"/>
-  <text x="182" y="683" fill="#e6edf3" font-size="11">Goals &amp; OKRs</text>
-  <rect x="305" y="672" width="12" height="12" rx="2" fill="#a855f7"/>
-  <text x="322" y="683" fill="#e6edf3" font-size="11">Reviews</text>
-  <rect x="405" y="672" width="12" height="12" rx="2" fill="#14b8a6"/>
-  <text x="422" y="683" fill="#e6edf3" font-size="11">Feedback</text>
-  <rect x="525" y="672" width="12" height="12" rx="2" fill="#f59e0b"/>
-  <text x="542" y="683" fill="#e6edf3" font-size="11">Competencies &amp; PIPs</text>
-  <rect x="705" y="672" width="12" height="12" rx="2" fill="#f97316"/>
-  <text x="722" y="683" fill="#e6edf3" font-size="11">WhatsApp</text>
-  <rect x="820" y="672" width="12" height="12" rx="2" fill="#ef4444"/>
-  <text x="837" y="683" fill="#e6edf3" font-size="11">Notifications</text>
+  <!-- CompetencyAssessment.CompetencyId -> Competency -->
+  <!-- CA top-7: (410+185*7/11, 590)=(527.7,590)~528 -->
+  <!-- Comp bottom-8: (425+130*8/11, 466)=(519.5,466)~520 -->
+  <polyline points="528,590 528,478 520,478 520,466" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#m-arr-c)"/>
 
-  <line x1="50" y1="700" x2="80" y2="700" stroke="#3b82f680" stroke-width="1.2"/>
-  <text x="85" y="704" fill="#8b949e" font-size="10">within module</text>
-  <line x1="200" y1="700" x2="230" y2="700" stroke="#484f58" stroke-width="1" stroke-dasharray="4,3"/>
-  <text x="235" y="704" fill="#8b949e" font-size="10">cross-module</text>
-  <text x="370" y="704" fill="#d97706" font-size="10">&lt;&lt;sage&gt;&gt; = synced from Sage</text>
-  <text x="590" y="704" fill="#6e7681" font-size="10" font-style="italic">&lt;&lt;deferred&gt;&gt; = future phase</text>
+  <!-- RoleCompetency.JobTitleId -> JobTitle (cross-module) -->
+  <!-- RC left-5: (420, 510+36*5/11)=(420,526.4)~526 -->
+  <!-- JobTitle right-5: (270, 258+36*5/11)=(270,274.4)~274 -->
+  <polyline points="420,526 395,526 395,274 270,274" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-c)"/>
+  <text x="392" y="400" fill="#8b949e" font-size="7">job title</text>
+
+  <!-- ============================================================ -->
+  <!-- MODULE: PIPs (#f59e0b) - bottom-right                        -->
+  <!-- ============================================================ -->
+  <rect x="680" y="395" width="245" height="310" rx="8" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="692" y="413" fill="#f59e0b" font-size="11" font-weight="bold" opacity="0.6">PIPs</text>
+
+  <!-- PIP: (715, 430, 130, 36) -->
+  <rect x="715" y="430" width="130" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="715" y="430" width="130" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="780" y="453" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PIP</text>
+
+  <!-- PIPGoal: (700, 510, 130, 36) -->
+  <rect x="700" y="510" width="130" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="700" y="510" width="130" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="765" y="533" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PIPGoal</text>
+
+  <!-- PIPCheckIn: (700, 590, 130, 36) -->
+  <rect x="700" y="590" width="130" height="36" rx="6" fill="#161b22" stroke="#f59e0b" stroke-width="2"/>
+  <rect x="700" y="590" width="130" height="36" rx="6" fill="#f59e0b" opacity="0.15"/>
+  <text x="765" y="613" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">PIPCheckIn</text>
+
+  <!-- PIPGoal.PIPId -> PIP -->
+  <!-- PIPGoal top-5: (700+130*5/11, 510)=(759.1,510)~759 -->
+  <!-- PIP bottom-5: (715+130*5/11, 466)=(774.1,466)~774 -->
+  <polyline points="759,510 759,488 774,488 774,466" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#m-arr-c)"/>
+
+  <!-- PIPCheckIn.PIPId -> PIP -->
+  <!-- PIPCheckIn top-7: (700+130*7/11, 590)=(782.7,590)~783 -->
+  <!-- PIP bottom-8: (715+130*8/11, 466)=(809.5,466)~810 -->
+  <polyline points="783,590 783,478 810,478 810,466" fill="none" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#m-arr-c)"/>
+
+  <!-- PIP -> Employee (cross-module: EmployeeId, InitiatedById) -->
+  <polyline points="715,448 660,448 660,395 110,395 110,118" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-c)"/>
+  <text x="385" y="406" text-anchor="middle" fill="#8b949e" font-size="7">employee, initiator</text>
+
+  <!-- ============================================================ -->
+  <!-- MODULE: WhatsApp (#f97316) - far right                       -->
+  <!-- ============================================================ -->
+  <rect x="945" y="395" width="160" height="195" rx="8" fill="none" stroke="#f97316" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="957" y="413" fill="#f97316" font-size="11" font-weight="bold" opacity="0.6">WhatsApp</text>
+
+  <!-- ConversationSession: (952, 430, 148, 36) -->
+  <rect x="952" y="430" width="148" height="36" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
+  <rect x="952" y="430" width="148" height="36" rx="6" fill="#f97316" opacity="0.15"/>
+  <text x="1026" y="453" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">ConversationSession</text>
+
+  <!-- MessageLog: (970, 520, 120, 36) -->
+  <rect x="970" y="520" width="120" height="36" rx="6" fill="#161b22" stroke="#f97316" stroke-width="2"/>
+  <rect x="970" y="520" width="120" height="36" rx="6" fill="#f97316" opacity="0.15"/>
+  <text x="1030" y="543" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">MessageLog</text>
+
+  <!-- MessageLog.SessionId -> ConversationSession -->
+  <!-- ML top-5: (970+120*5/11, 520)=(1024.5,520)~1025 -->
+  <!-- CS bottom-5: (952+148*5/11, 466)=(1019.3,466)~1019 -->
+  <polyline points="1025,520 1025,493 1019,493 1019,466" fill="none" stroke="#f97316" stroke-width="1.5" marker-end="url(#m-arr-w)"/>
+  <text x="1035" y="495" fill="#8b949e" font-size="8">*..1</text>
+
+  <!-- ConversationSession.EmployeeId -> Employee (cross-module) -->
+  <polyline points="952,448 940,448 940,405 100,405 100,118" fill="none" stroke="#f97316" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-w)"/>
+  <text x="520" y="416" text-anchor="middle" fill="#8b949e" font-size="7">employee</text>
+
+  <!-- ============================================================ -->
+  <!-- MODULE: Notifications (#ef4444) - bottom far-left            -->
+  <!-- ============================================================ -->
+  <rect x="30" y="580" width="200" height="130" rx="8" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="6,3" opacity="0.35"/>
+  <text x="42" y="598" fill="#ef4444" font-size="11" font-weight="bold" opacity="0.6">Notifications</text>
+
+  <!-- Notification: (50, 618, 130, 36) -->
+  <rect x="50" y="618" width="130" height="36" rx="6" fill="#161b22" stroke="#ef4444" stroke-width="2"/>
+  <rect x="50" y="618" width="130" height="36" rx="6" fill="#ef4444" opacity="0.15"/>
+  <text x="115" y="641" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">Notification</text>
+
+  <!-- Notification.RecipientEmployeeId -> Employee (cross-module) -->
+  <!-- Notif top-3: (50+130*3/11, 618)=(85.5,618)~86 -->
+  <!-- Employee bottom-1: (50+140*1/11, 118)=(62.7,118)~63 -->
+  <polyline points="86,618 86,330 63,330 63,118" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#m-arr-n)"/>
+  <text x="48" y="490" fill="#8b949e" font-size="7">recipient</text>
+
+  <!-- ============================================================ -->
+  <!-- Legend                                                        -->
+  <!-- ============================================================ -->
+  <rect x="700" y="688" width="400" height="38" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="712" y="704" fill="#c9d1d9" font-size="9" font-weight="bold">Legend</text>
+  <line x1="712" y1="716" x2="740" y2="716" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="744" y="720" fill="#8b949e" font-size="8">same-module</text>
+  <line x1="810" y1="716" x2="838" y2="716" stroke="#8b949e" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="842" y="720" fill="#8b949e" font-size="8">cross-module</text>
+  <path d="M 920,716 C 933,706 933,726 946,716" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="950" y="720" fill="#8b949e" font-size="8">self-ref</text>
+  <line x1="1000" y1="716" x2="1028" y2="716" stroke="#6e7681" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1032" y="720" fill="#6e7681" font-size="7" font-style="italic">deferred</text>
 </svg>
