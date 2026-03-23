@@ -6,6 +6,7 @@
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject AuthService Auth
 
 <PageTitle>@PageTitle — PMS</PageTitle>
 
@@ -163,7 +164,7 @@ else
         <div class="field-grid mb-4">
             <div>
                 <div class="field-label">Role</div>
-                @if (IsEditMode)
+                @if (IsEditMode && _isHrAdmin)
                 {
                     <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
                                Label="Role" Margin="Margin.Dense" Variant="Variant.Outlined" Class="mt-1"
@@ -186,7 +187,7 @@ else
             </div>
             <div>
                 <div class="field-label">Phone Number</div>
-                @if (IsEditMode)
+                @if (IsEditMode && (_isHrAdmin || _isOwnProfile))
                 {
                     <MudTextField @bind-Value="_editPhoneNumber" Margin="Margin.Dense"
                                   Variant="Variant.Outlined" Class="mt-1" Placeholder="+27..." />
@@ -198,7 +199,7 @@ else
             </div>
             <div>
                 <div class="field-label">Preferred Channel</div>
-                @if (IsEditMode)
+                @if (IsEditMode && (_isHrAdmin || _isOwnProfile))
                 {
                     <MudSelect T="string" @bind-Value="_editPreferredChannel" Margin="Margin.Dense"
                                Variant="Variant.Outlined" Class="mt-1">
@@ -242,7 +243,7 @@ else
                             SearchFunc="SearchGoals"
                             OnLink="LinkGoal"
                             OnUnlink="UnlinkGoal"
-                            ReadOnly="@(IsViewMode)" />
+                            ReadOnly="@(IsViewMode || (!_isHrAdmin && !Auth.IsManager()))" />
 
     </div>
 }
@@ -269,8 +270,9 @@ else
     private bool _loading = true;
     private bool _saving;
 
-    // TODO: wire up to real auth/role check
-    private bool _isHrAdmin = false;
+    private bool _isHrAdmin;
+    private Guid? _currentEmployeeId;
+    private bool _isOwnProfile;
 
     // Edit fields (PMS-owned only)
     private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
@@ -291,7 +293,13 @@ else
     {
         if (firstRender)
         {
+            // Ensure token is loaded before reading claims
+            await Auth.GetTokenAsync();
+            _isHrAdmin = Auth.IsHrAdmin();
+            _currentEmployeeId = Auth.GetCurrentEmployeeId();
+
             await LoadEmployee();
+            _isOwnProfile = _currentEmployeeId.HasValue && _currentEmployeeId == _employee?.Id;
             UpdateBreadcrumbs();
             StateHasChanged();
         }

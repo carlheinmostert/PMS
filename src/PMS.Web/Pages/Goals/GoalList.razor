@@ -6,6 +6,7 @@
 @inject ISnackbar Snackbar
 @inject IDialogService Dialog
 @inject IJSRuntime JS
+@inject AuthService Auth
 
 <PageTitle>Goals — PMS</PageTitle>
 
@@ -136,10 +137,13 @@
                 <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
                                OnClick="@(() => Nav.NavigateTo($"/goals/{context.Id}/edit"))" />
             </MudTooltip>
-            <MudTooltip Text="Delete">
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
-                               OnClick="@(() => DeleteGoal(context))" />
-            </MudTooltip>
+            @if (_canManageGoals)
+            {
+                <MudTooltip Text="Delete">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                   OnClick="@(() => DeleteGoal(context))" />
+                </MudTooltip>
+            }
         </MudTd>
     </RowTemplate>
     <PagerContent>
@@ -152,6 +156,7 @@
     private bool _loading = true;
     private string _searchString = "";
     private bool _dense;
+    private bool _canManageGoals;
     private List<string> _employeeNames = [];
 
     // Column filter state
@@ -220,6 +225,16 @@
         }
         catch { /* API may not be running */ }
         finally { _loading = false; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Auth.GetTokenAsync();
+            _canManageGoals = Auth.IsHrAdmin() || Auth.IsManager();
+            StateHasChanged();
+        }
     }
 
     private void ToggleFilter(ref bool filterFlag)

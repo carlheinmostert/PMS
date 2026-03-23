@@ -4,6 +4,7 @@
 @using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
+@inject AuthService Auth
 
 <PageTitle>Organogram — PMS</PageTitle>
 
@@ -153,7 +154,7 @@
     private List<OrganogramNodeModel>? _nodes;
     private bool _loading = true;
     private string? _error;
-    private bool _isHrAdmin = false; // TODO: set from auth state
+    private bool _isHrAdmin;
     private OrganogramNodeModel? _selectedSearchResult = null;
 
     // Selected node for detail panel
@@ -187,11 +188,20 @@
             }
         }
 
+        // Auth state will be resolved in OnAfterRenderAsync (JSInterop not available here)
         await LoadData();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await Auth.GetTokenAsync();
+            _isHrAdmin = Auth.IsHrAdmin();
+            StateHasChanged();
+        }
+
+        // Highlight logic (existing)
         if (_highlightId.HasValue && _chart != null && _nodes != null && firstRender == false && _selectedNode == null)
         {
             var id = _highlightId.Value;
@@ -208,7 +218,6 @@
             }
         }
     }
-
 
     private async Task LoadData()
     {

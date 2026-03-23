@@ -52,20 +52,7 @@ else
 
             if (_isAuthenticated)
             {
-                // Decode email from JWT payload
-                try
-                {
-                    var payload = token!.Split('.')[1];
-                    // Pad base64 if needed
-                    payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
-                    var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
-                    var doc = System.Text.Json.JsonDocument.Parse(json);
-                    _userEmail = doc.RootElement
-                        .GetProperty("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress")
-                        .GetString();
-                }
-                catch { _userEmail = "User"; }
-
+                _userEmail = AuthService.GetCurrentEmail() ?? "User";
                 _userRole = AuthService.GetRoleFromToken();
             }
             else

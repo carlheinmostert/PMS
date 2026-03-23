@@ -67,11 +67,7 @@ else
             <div>
                 <div class="field-label">Status</div>
                 <div class="field-value">
-                    @if (IsViewMode || IsNewMode)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_status)" Class="mt-1">@_status</MudChip>
-                    }
-                    else
+                    @if (IsEditMode && (AuthService.IsHrAdmin() || AuthService.IsManager()))
                     {
                         <MudSelect @bind-Value="_status" Margin="Margin.Dense" Variant="Variant.Outlined">
                             <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
@@ -79,6 +75,10 @@ else
                             <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
                             <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
                         </MudSelect>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_status)" Class="mt-1">@_status</MudChip>
                     }
                 </div>
             </div>
@@ -353,23 +353,10 @@ else
     {
         if (firstRender)
         {
-            // Get employee ID from JWT (needed for new goals)
-            var token = await AuthService.GetTokenAsync();
-            if (token is not null)
-            {
-                try
-                {
-                    var payload = token.Split('.')[1];
-                    payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
-                    var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
-                    var doc = System.Text.Json.JsonDocument.Parse(json);
-                    var idStr = doc.RootElement
-                        .GetProperty("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")
-                        .GetString();
-                    if (idStr is not null) _employeeId = Guid.Parse(idStr);
-                }
-                catch { }
-            }
+            // Ensure token is loaded before reading claims
+            await AuthService.GetTokenAsync();
+            var empId = AuthService.GetCurrentEmployeeId();
+            if (empId.HasValue) _employeeId = empId.Value;
 
             if (GoalId.HasValue)
             {
