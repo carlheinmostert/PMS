@@ -128,7 +128,8 @@ else
                 @* HR Admin can override; all other roles see read-only + Sage label *@
                 <EntitySelector TItem="DepartmentSummaryModel"
                                 Label="Department"
-                                Value="_employee.DepartmentId"
+                                Value="_editDepartmentId"
+                                ValueChanged="@(id => _editDepartmentId = id)"
                                 ReadOnly="@(!IsEditMode || !_isHrAdmin)"
                                 SageLabel="@(!_isHrAdmin)"
                                 ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
@@ -143,7 +144,8 @@ else
                 @* HR Admin can override; all other roles see read-only + Sage label *@
                 <EntitySelector TItem="EmployeeSummaryModel"
                                 Label="Manager"
-                                Value="_employee.ManagerId"
+                                Value="_editManagerId"
+                                ValueChanged="@(id => _editManagerId = id)"
                                 ReadOnly="@(!IsEditMode || !_isHrAdmin)"
                                 SageLabel="@(!_isHrAdmin)"
                                 ShowOverrideWarning="@(_isHrAdmin && IsEditMode)"
@@ -278,6 +280,8 @@ else
     private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
     private string _editPhoneNumber = "";
     private string _editPreferredChannel = "Web";
+    private Guid? _editDepartmentId;
+    private Guid? _editManagerId;
 
     private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive"];
 
@@ -355,6 +359,8 @@ else
         _selectedRoles = ParseRoles(_employee.Role).ToHashSet();
         _editPhoneNumber = _employee.PhoneNumber ?? "";
         _editPreferredChannel = _employee.PreferredChannel;
+        _editDepartmentId = _employee.DepartmentId;
+        _editManagerId = _employee.ManagerId;
     }
 
     private void EnterEditMode()
@@ -385,7 +391,9 @@ else
             {
                 Role = string.Join(", ", _selectedRoles),
                 PhoneNumber = _editPhoneNumber,
-                PreferredChannel = _editPreferredChannel
+                PreferredChannel = _editPreferredChannel,
+                DepartmentId = _isHrAdmin ? _editDepartmentId : null,
+                ManagerId = _isHrAdmin ? _editManagerId : null
             };
 
             var response = await Http.PutAsJsonAsync($"api/v1/employees/{EmployeeId}", command);
