@@ -576,3 +576,36 @@ code {
     color: #3b82f6;
     background: #eff6ff;
 }
+
+/* ── Inline click-to-edit (Organisation section) ── */
+.org-editable {
+    font-weight: 600;
+    color: #2563eb;
+    text-decoration: underline;
+    text-decoration-style: dashed;
+    text-decoration-color: #93c5fd;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.org-editable:hover {
+    background: #eff6ff;
+    text-decoration-color: #3b82f6;
+}
+
+.org-edit-hint {
+    display: none;
+    color: #93c5fd;
+    transition: color 0.15s;
+}
+
+.org-editable:hover .org-edit-hint {
+    display: inline-flex;
+    color: #3b82f6;
+}

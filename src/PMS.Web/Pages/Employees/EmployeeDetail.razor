@@ -121,76 +121,111 @@ else
 
         <div class="section-divider"></div>
 
-        @* ── Organisation (Sage-owned) ── *@
+        @* ── Organisation (inline click-to-edit) ── *@
         <div class="section-header">Organisation</div>
 
-        <div style="font-size:15px;color:#374151;line-height:2.2">
-            @if (IsViewMode || !_isHrAdmin)
+        <div style="font-size:15px;color:#374151;line-height:2.2" @onkeydown="OnOrgKeyDown">
+            @* Job Title — always read-only *@
+            <a href="#" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.Title ?? "No title")</a>
+            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(job title)</span>
+            <text> in </text>
+            @* Department — inline editable for HR Admin *@
+            @if (_editingField == "department")
             {
-                <a href="#" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.Title ?? "No title")</a>
-                <span style="color:#9ca3af;font-size:12px">(job title)</span>
-                @: in
-                @if (_employee.DepartmentId.HasValue)
-                {
-                    <a href="/departments/@_employee.DepartmentId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.DepartmentName ?? "--")</a>
-                }
-                else
-                {
-                    <span style="font-weight:600">--</span>
-                }
-                <span style="color:#9ca3af;font-size:12px">(department)</span>
-                <br />
-                @: reports to
-                @if (_employee.ManagerId.HasValue)
-                {
-                    <a href="/employees/@_employee.ManagerId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.ManagerName ?? "--")</a>
-                }
-                else
-                {
-                    <span style="font-weight:600">--</span>
-                }
-                <span style="color:#9ca3af;font-size:12px">(manager)</span>
-                <span style="font-size:9px;color:#d97706;font-style:italic;margin-left:8px">Synced from Sage</span>
+                <span style="display:inline-flex;align-items:center;vertical-align:baseline">
+                    <MudAutocomplete T="DepartmentSummaryModel"
+                                     @ref="_deptAutocomplete"
+                                     SearchFunc="SearchDepartmentsAsync"
+                                     ToStringFunc="@(d => d is null ? string.Empty : d.Name)"
+                                     ValueChanged="OnDepartmentSelected"
+                                     MinCharacters="2"
+                                     Clearable="false"
+                                     Dense="true"
+                                     Margin="Margin.Dense"
+                                     Variant="Variant.Outlined"
+                                     Placeholder="Search departments..."
+                                     Style="min-width:200px;display:inline-block">
+                        <ItemTemplate Context="dept">
+                            <MudText Typo="Typo.body2">@dept.Name</MudText>
+                            @if (!string.IsNullOrEmpty(dept.HeadName))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@dept.HeadName</MudText>
+                            }
+                        </ItemTemplate>
+                    </MudAutocomplete>
+                    <span style="color:#9ca3af;cursor:pointer;margin-left:4px;font-size:16px"
+                          @onclick="@(() => _editingField = null)">&#x2715;</span>
+                </span>
+            }
+            else if (_isHrAdmin)
+            {
+                <span class="org-editable" @onclick="@(() => _editingField = "department")">
+                    @(_employee.DepartmentName ?? "--")
+                    <svg class="org-edit-hint" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                </span>
+            }
+            else if (_employee.DepartmentId.HasValue)
+            {
+                <a href="/departments/@_employee.DepartmentId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.DepartmentName ?? "--")</a>
             }
             else
             {
-                @* Edit mode for HR Admin *@
-                <span style="font-weight:600;color:#2563eb">@(_employee.Title ?? "No title")</span>
-                <span style="color:#9ca3af;font-size:12px">(job title)</span>
-                @: in
-                <span style="display:inline-block;vertical-align:baseline;min-width:200px">
-                    <EntitySelector TItem="DepartmentSummaryModel"
-                                    Label=""
-                                    Value="_editDepartmentId"
-                                    ValueChanged="@(id => _editDepartmentId = id)"
-                                    ReadOnly="false"
-                                    ShowOverrideWarning="true"
-                                    InitialDisplayText="@_employee.DepartmentName"
-                                    SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<DepartmentSummaryModel>>($"api/v1/departments?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                    DisplayFunc="@(d => d.Name)"
-                                    DetailFunc="@(d => d.HeadName ?? "")"
-                                    NavigateUrl="@(d => $"/departments/{d.Id}")"
-                                    IdFunc="@(d => d.Id)" />
-                </span>
-                <span style="color:#9ca3af;font-size:12px">(department)</span>
-                <br />
-                @: reports to
-                <span style="display:inline-block;vertical-align:baseline;min-width:200px">
-                    <EntitySelector TItem="EmployeeSummaryModel"
-                                    Label=""
-                                    Value="_editManagerId"
-                                    ValueChanged="@(id => _editManagerId = id)"
-                                    ReadOnly="false"
-                                    ShowOverrideWarning="true"
-                                    InitialDisplayText="@_employee.ManagerName"
-                                    SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<EmployeeSummaryModel>>($"api/v1/employees?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                    DisplayFunc="@(e => e.FullName)"
-                                    DetailFunc="@(e => e.Title ?? "")"
-                                    NavigateUrl="@(e => $"/employees/{e.Id}")"
-                                    IdFunc="@(e => e.Id)" />
-                </span>
-                <span style="color:#9ca3af;font-size:12px">(manager)</span>
+                <span style="font-weight:600">--</span>
             }
+            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(department)</span>
+
+            <br />
+            <text>reports to </text>
+            @* Manager — inline editable for HR Admin *@
+            @if (_editingField == "manager")
+            {
+                <span style="display:inline-flex;align-items:center;vertical-align:baseline">
+                    <MudAutocomplete T="EmployeeSummaryModel"
+                                     @ref="_mgrAutocomplete"
+                                     SearchFunc="SearchManagersAsync"
+                                     ToStringFunc="@(e => e is null ? string.Empty : e.FullName)"
+                                     ValueChanged="OnManagerSelected"
+                                     MinCharacters="2"
+                                     Clearable="false"
+                                     Dense="true"
+                                     Margin="Margin.Dense"
+                                     Variant="Variant.Outlined"
+                                     Placeholder="Search employees..."
+                                     Style="min-width:200px;display:inline-block">
+                        <ItemTemplate Context="emp">
+                            <MudText Typo="Typo.body2">@emp.FullName</MudText>
+                            @if (!string.IsNullOrEmpty(emp.Title))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">@emp.Title</MudText>
+                            }
+                        </ItemTemplate>
+                    </MudAutocomplete>
+                    <span style="color:#9ca3af;cursor:pointer;margin-left:4px;font-size:16px"
+                          @onclick="@(() => _editingField = null)">&#x2715;</span>
+                </span>
+            }
+            else if (_isHrAdmin)
+            {
+                <span class="org-editable" @onclick="@(() => _editingField = "manager")">
+                    @(_employee.ManagerName ?? "--")
+                    <svg class="org-edit-hint" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                </span>
+            }
+            else if (_employee.ManagerId.HasValue)
+            {
+                <a href="/employees/@_employee.ManagerId" style="font-weight:600;color:#2563eb;text-decoration:none">@(_employee.ManagerName ?? "--")</a>
+            }
+            else
+            {
+                <span style="font-weight:600">--</span>
+            }
+            <span style="color:#9ca3af;font-size:12px;margin-left:4px">(manager)</span>
+
+            <MudTooltip Text="Synced from Sage. Changes here may be overwritten on next data sync."
+                        Placement="Placement.Top" Arrow="true">
+                <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                         Style="color: #d97706; cursor: help; margin-left: 8px; vertical-align: middle; font-size: 14px" />
+            </MudTooltip>
         </div>
 
         <div class="section-divider"></div>
@@ -315,8 +350,11 @@ else
     private IReadOnlyCollection<string> _selectedRoles = new HashSet<string> { "Employee" };
     private string _editPhoneNumber = "";
     private string _editPreferredChannel = "Web";
-    private Guid? _editDepartmentId;
-    private Guid? _editManagerId;
+
+    // Inline click-to-edit for Organisation
+    private string? _editingField; // null, "department", or "manager"
+    private MudAutocomplete<DepartmentSummaryModel>? _deptAutocomplete;
+    private MudAutocomplete<EmployeeSummaryModel>? _mgrAutocomplete;
 
     private readonly string[] _allRoles = ["Employee", "Manager", "DepartmentHead", "HRAdmin", "Executive"];
 
@@ -394,8 +432,6 @@ else
         _selectedRoles = ParseRoles(_employee.Role).ToHashSet();
         _editPhoneNumber = _employee.PhoneNumber ?? "";
         _editPreferredChannel = _employee.PreferredChannel;
-        _editDepartmentId = _employee.DepartmentId;
-        _editManagerId = _employee.ManagerId;
     }
 
     private void EnterEditMode()
@@ -422,36 +458,11 @@ else
         _saving = true;
         try
         {
-            // Warn if moving a department head to a different department
-            if (_isHrAdmin && _editDepartmentId.HasValue && _editDepartmentId != _employee!.DepartmentId
-                && _employee.DepartmentId.HasValue)
-            {
-                var currentDept = await Http.GetFromJsonAsync<DepartmentDetailModel>(
-                    $"api/v1/departments/{_employee.DepartmentId}");
-                if (currentDept?.HeadId == EmployeeId)
-                {
-                    var confirmed = await Dialog.ShowMessageBoxAsync(
-                        "Department Head Warning",
-                        $"This employee is currently the head of {currentDept.Name}. " +
-                        "Moving them to a different department will leave it without a head. " +
-                        "You should assign a new department head after this change.",
-                        yesText: "Proceed Anyway",
-                        cancelText: "Cancel");
-                    if (confirmed != true)
-                    {
-                        _saving = false;
-                        return;
-                    }
-                }
-            }
-
             var command = new UpdateEmployeeModel
             {
                 Role = string.Join(", ", _selectedRoles),
                 PhoneNumber = _editPhoneNumber,
-                PreferredChannel = _editPreferredChannel,
-                DepartmentId = _isHrAdmin ? _editDepartmentId : null,
-                ManagerId = _isHrAdmin ? _editManagerId : null
+                PreferredChannel = _editPreferredChannel
             };
 
             var response = await Http.PutAsJsonAsync($"api/v1/employees/{EmployeeId}", command);
@@ -599,4 +610,107 @@ else
     }
 
     private string GetManagerName(EmployeeSummaryModel emp) => emp.ManagerName ?? "nobody";
+
+    // ── Inline click-to-edit: Organisation ──
+
+    private void OnOrgKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && _editingField is not null)
+            _editingField = null;
+    }
+
+    private async Task<IEnumerable<DepartmentSummaryModel>> SearchDepartmentsAsync(string text, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length < 2) return [];
+        try
+        {
+            return await Http.GetFromJsonAsync<List<DepartmentSummaryModel>>(
+                $"api/v1/departments?search={Uri.EscapeDataString(text)}", ct) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchManagersAsync(string text, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length < 2) return [];
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(text)}", ct);
+            return results?
+                .Where(e => e.Id != EmployeeId) // exclude self
+                .Select(e => new EmployeeSummaryModel
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Title = e.Title,
+                    ManagerName = e.ManagerName
+                }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task OnDepartmentSelected(DepartmentSummaryModel? dept)
+    {
+        if (dept is null) return;
+        _editingField = null;
+
+        // Warn if employee is head of current department
+        if (_employee!.DepartmentId.HasValue && dept.Id != _employee.DepartmentId)
+        {
+            try
+            {
+                var currentDept = await Http.GetFromJsonAsync<DepartmentDetailModel>(
+                    $"api/v1/departments/{_employee.DepartmentId}");
+                if (currentDept?.HeadId == EmployeeId)
+                {
+                    var confirmed = await Dialog.ShowMessageBoxAsync(
+                        "Department Head Warning",
+                        $"This employee is currently the head of {currentDept.Name}. " +
+                        "Moving them to a different department will leave it without a head. " +
+                        "You should assign a new department head after this change.",
+                        yesText: "Proceed Anyway",
+                        cancelText: "Cancel");
+                    if (confirmed != true)
+                    {
+                        StateHasChanged();
+                        return;
+                    }
+                }
+            }
+            catch { /* proceed if check fails */ }
+        }
+
+        var command = new UpdateEmployeeModel { DepartmentId = dept.Id };
+        var response = await Http.PutAsJsonAsync($"api/v1/employees/{EmployeeId}", command);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Department updated", Severity.Success);
+            await LoadEmployee();
+        }
+        else
+        {
+            Snackbar.Add("Failed to update department", Severity.Error);
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnManagerSelected(EmployeeSummaryModel? mgr)
+    {
+        if (mgr is null) return;
+        _editingField = null;
+
+        var command = new UpdateEmployeeModel { ManagerId = mgr.Id };
+        var response = await Http.PutAsJsonAsync($"api/v1/employees/{EmployeeId}", command);
+        if (response.IsSuccessStatusCode)
+        {
+            Snackbar.Add("Manager updated", Severity.Success);
+            await LoadEmployee();
+        }
+        else
+        {
+            Snackbar.Add("Failed to update manager", Severity.Error);
+        }
+        StateHasChanged();
+    }
 }
