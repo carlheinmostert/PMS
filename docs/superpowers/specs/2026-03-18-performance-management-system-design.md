@@ -25,6 +25,7 @@
 | 2.8 | 2026-03-23 | **Navigation Properties in Entity Tables:** Added navigation properties and inverse collection rows to all 20 entity attribute tables in [Data Model](#data-model). Each entity table now shows resolved FK navigations (e.g., Employee from EmployeeId) and inverse collections (e.g., DirectReports as inverse of Employee.ManagerId). Covers: [Employee](#employee), [Department](#department), [SageSync](#sagesync), [AuditLog](#auditlog), [Goal](#goal), [Key Result](#key-result), [ReviewCycle](#reviewcycle), [Review](#review), [Review Question](#review-question), [Review Response](#review-response), [Peer Nomination](#peer-nomination), [Feedback](#feedback), [Feedback Request](#feedback-request), [Competency](#competency), [JobTitle](#jobtitle), [Role Competency](#role-competency), [Competency Assessment](#competency-assessment), [PIP](#pip), [PIP Goal](#pip-goal), [PIP Check-In](#pip-check-in), [Conversation Session](#conversation-session), [Message Log](#message-log), [Notification](#notification). |
 | 2.9 | 2026-03-23 | **Read Only & Edit Patterns:** Added "Read Only Pattern" and "Edit Pattern" columns to all 23 entity attribute tables in [Data Model](#data-model). Defines how each field renders in view mode (field-value, EntitySelector link, MudChip, collections) and edit mode (MudTextField, MudSelect, MudDatePicker, EntitySelector search, InlineChildEditor, etc.). Sage-owned fields marked with sage-label in read mode and Read-only (Sage) in edit mode. Navigation properties show EntitySelector (link) for read and -- (via FK) for edit. Immutable system entities (AuditLog, SageSync, MessageLog, ConversationSession, Notification) use N/A for edit patterns. |
 | 2.10 | 2026-03-23 | **Role-Based Access in Status Columns:** Updated all entity attribute table status columns to show role-based access using `Edit [roles] / Read-only [roles]` convention. Five roles: Employee, Manager, DeptHead, HRAdmin, Executive. Sage-owned fields are `Read-only [All]`. Employee PMS-owned fields (Role, PhoneNumber, PreferredChannel, ManagerId, DepartmentId) are `Edit [HRAdmin]`. Goal content fields are `Edit [All]` in Draft, status transitions restricted to `Edit [HRAdmin, Manager, DeptHead]`. ReviewCycle management is `Edit [HRAdmin]`. Review responses are `Edit [All]` (reviewers fill in their own). PeerNomination approval is `Edit [HRAdmin]`. Feedback is `Edit [All]`. PIP management is `Edit [HRAdmin, Manager]`. Competency definitions and role mappings are `Edit [HRAdmin]`, assessments are `Edit [Manager, DeptHead]`. System entities (AuditLog, SageSync, ConversationSession, MessageLog, Notification) are `Read-only [All]`. Entities without per-status columns (Department, SageSync, AuditLog, ReviewQuestion, ReviewResponse, Feedback, Competency, JobTitle, RoleCompetency, CompetencyAssessment, PIPCheckIn, MessageLog) gained an "Access" column for role-based access. |
+| 2.11 | 2026-03-23 | **Authentication & Authorization:** Added new consolidated [Authentication & Authorization](#authentication--authorization) section between Architecture and Feature Specifications. Covers [Web Channel Authentication](#web-channel-authentication) (JWT, localStorage, claims), [WhatsApp Channel Authentication](#whatsapp-channel-authentication) (phone + PIN, PBKDF2 hashing, rate limiting), [Role Model](#role-model) (5-role flags enum with multi-role support), [Active Role Switching](#active-role-switching) (client-side role chip switching in app bar), [Field-Level Access Control](#field-level-access-control) (per-status role-based editability), [Sidebar Navigation Visibility](#sidebar-navigation-visibility), and [API Authorization](#api-authorization) (JWT bearer, data scoping, audit logging). Updated [Tech Stack](#tech-stack) auth rows to reflect current implementation (JWT bearer, no SSO yet). |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -46,6 +47,14 @@
     - [Architecture](#architecture-1)
     - [Dashboard Access](#dashboard-access)
     - [Phased Introduction](#phased-introduction)
+- [Authentication & Authorization](#authentication--authorization)
+  - [Web Channel Authentication](#web-channel-authentication)
+  - [WhatsApp Channel Authentication](#whatsapp-channel-authentication)
+  - [Role Model](#role-model)
+  - [Active Role Switching](#active-role-switching)
+  - [Field-Level Access Control](#field-level-access-control)
+  - [Sidebar Navigation Visibility](#sidebar-navigation-visibility)
+  - [API Authorization](#api-authorization)
 - [Feature Specifications](#feature-specifications)
 - [Data Model](#data-model)
   - [Entity Relationship Diagram](#entity-relationship-diagram)
@@ -200,8 +209,8 @@ All open-source:
 | Backend | ASP.NET Core Web API | Single API serving both channels |
 | ORM | Entity Framework Core + Npgsql | Type-safe PostgreSQL access |
 | Database | PostgreSQL | Primary data store |
-| Auth (Web) | ASP.NET Identity + OpenIddict | SSO (SAML/OAuth) with email/password fallback |
-| Auth (WhatsApp) | Phone number verification | Linked to Sage employee record |
+| Auth (Web) | JWT Bearer (email + password) | Token-based auth, SSO planned for future |
+| Auth (WhatsApp) | Phone number + 4-digit PIN | Linked to Sage employee record |
 | Background Jobs | Hangfire + PostgreSQL storage | Scheduled, recurring, and fire-and-forget background tasks |
 | State Management | Stateless (NuGet) | State machines for all entity workflows |
 | Integration | ISyncDataProvider (Excel MVP, Sage future) | Sync employees and departments |
@@ -386,6 +395,97 @@ Jobs are registered incrementally as their parent modules are delivered:
 | 5 -- Analytics | (no new jobs -- analytics are on-demand) |
 
 The Hangfire infrastructure (NuGet packages, PostgreSQL storage, dashboard, server registration) is set up once in Phase 1. Subsequent phases only add new job classes.
+
+## Authentication & Authorization
+[^ toc](#table-of-contents)
+
+> **Summary**
+>
+> This section consolidates all authentication and authorization rules across channels. It covers how users prove their identity (web login, WhatsApp PIN), what roles exist, how multi-role users switch between roles in the UI, what each role can see and edit, and how the API enforces access control.
+
+### Web Channel Authentication
+[^ toc](#table-of-contents)
+
+- Login with email and password. On success, the API issues a JWT token.
+- Token stored in `localStorage` on the client. Attached to all API requests via `AuthDelegatingHandler`.
+- JWT claims include: `nameidentifier` (employeeId as Guid), `emailaddress` (string), `role_flags` (integer representation of flags enum).
+- Token lifetime is configured in API settings (`JwtSettings` section).
+- No SSO yet -- email-only login for MVP. SSO (SAML/OAuth) planned for a future phase.
+
+### WhatsApp Channel Authentication
+[^ toc](#table-of-contents)
+
+- Employees are identified by their phone number, which is linked to their Sage employee record via `Employee.PhoneNumber`.
+- On first interaction, the system prompts the employee to set a 4-digit PIN.
+- PIN is hashed with PBKDF2 and stored in `Employee.PinHash`. Never stored in plain text.
+- Authentication relies on WhatsApp's sender identity guarantee -- the Cloud API verifies the sender's phone number at the platform level.
+- For sensitive actions (review submission, PIP acknowledgment, rating changes), the system requires the 4-digit PIN.
+- Rate limiting: 3 failed PIN attempts = 15 minute lockout (tracked in `Employee.PinFailedAttempts` and `Employee.PinLockedUntil`).
+- PIN can be reset by HR Admin.
+
+### Role Model
+[^ toc](#table-of-contents)
+
+Five roles defined as a `[Flags]` enum:
+
+| Flag | Value | Description |
+|------|-------|-------------|
+| Employee | 1 | Own goals, reviews, feedback, competencies |
+| Manager | 2 | Everything for direct reports + own data |
+| DepartmentHead | 4 | Everything for their department |
+| HRAdmin | 8 | Full system access, configuration, all employee data |
+| Executive | 16 | Org-wide analytics and dashboards, read-only |
+
+- Users can hold multiple roles simultaneously (e.g., Employee + Manager + DeptHead). The flags enum supports this via bitwise OR.
+- Department Head status is derived from `Department.HeadId`, not from `Employee.Role`. A Manager who is also a Department Head gets both permission scopes.
+- Roles are synced from Sage via the PMS Bulk Edit import or assigned by HR Admin directly in PMS.
+- Role hierarchy for UI visibility: Employee < Manager < DeptHead < HRAdmin. Executive is a separate track (read-only analytics, not part of the management chain).
+
+### Active Role Switching
+[^ toc](#table-of-contents)
+
+Users with multiple roles can switch their active role in the app bar without logging out or changing their JWT:
+
+- Role chips are displayed next to the user's name in the app bar. The active role chip is filled/highlighted; inactive role chips are outlined/dimmed.
+- Clicking a chip switches to that role -- the UI re-renders with that role's permissions applied.
+- Clicking the already-active chip deactivates role filtering (all roles active again, which is the default).
+- When a single role is active, an "Acting as:" label appears before the chips.
+- Does NOT change the JWT -- purely a client-side filter on which role's permissions apply to UI visibility and field access.
+- On login, all roles are active by default (no filtering).
+- The active role is stored in the `AuthService` (client-side, not persisted across sessions).
+- Use cases: HR Admins testing what employees see, managers reviewing department head views, verifying role-based field access.
+
+### Field-Level Access Control
+[^ toc](#table-of-contents)
+
+- Every entity attribute has role-based access defined per status (see entity attribute tables in [Data Model](#data-model)).
+- Convention: `Edit [roles] / Read-only [roles]` in status columns.
+- Sage-owned fields: `Read-only [All]` for everyone except HR Admin (who sees an override warning via the Sage label pattern defined in [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md)).
+- The four relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection, LinkableCollection) defined in the [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) all respect role-based access.
+
+### Sidebar Navigation Visibility
+[^ toc](#table-of-contents)
+
+Navigation items are shown or hidden based on the user's active role. Full sidebar structure is defined in [Role-Based UI Adaptation](#role-based-ui-adaptation). Summary:
+
+| Group | Visible To |
+|-------|-----------|
+| Dashboard | All |
+| Organisation (Directory, Departments) | Manager, DeptHead, HRAdmin, Executive |
+| Goals | All |
+| Administration (Data Sync) | HRAdmin only |
+
+When active role switching is engaged, sidebar items filter to match the selected role.
+
+### API Authorization
+[^ toc](#table-of-contents)
+
+- JWT bearer authentication is required on all endpoints (except the login endpoint).
+- The API validates the JWT signature, expiration, and issuer on every request.
+- Role-based endpoint restrictions: future enhancement. Currently all authenticated users can call all endpoints, with business logic enforcing data scoping (e.g., employees only see their own goals).
+- Field-level filtering: the API respects role for sensitive operations (e.g., only HR Admin can update `Employee.ManagerId`, `Employee.DepartmentId`, `Employee.Role`).
+- All API actions are logged to `AuditLog` with the appropriate channel (Web, WhatsApp, MCP, System).
+- MCP channel uses the same JWT-based auth -- see [MCP Server Authorization](#authorization) for details.
 
 ## Feature Specifications
 [^ toc](#table-of-contents)
