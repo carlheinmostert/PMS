@@ -524,3 +524,55 @@ code {
     cursor: pointer;
     min-width: 0;
 }
+
+/* ── Organogram panel splitter ── */
+.pms-splitter {
+    width: 6px;
+    background: #e5e7eb;
+    cursor: col-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+}
+.pms-splitter:hover {
+    background: #3b82f6;
+}
+.pms-splitter-dots {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.pms-splitter-dots span {
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #9ca3af;
+}
+.pms-splitter:hover .pms-splitter-dots span {
+    background: white;
+}
+
+/* ── Organogram panel icon buttons (pin, close) ── */
+.pms-panel-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #6b7280;
+    border: none;
+    background: none;
+    transition: all 0.15s;
+}
+.pms-panel-icon:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+.pms-panel-icon.pinned {
+    color: #3b82f6;
+    background: #eff6ff;
+}
