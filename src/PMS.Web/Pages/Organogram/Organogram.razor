@@ -277,23 +277,23 @@
 
     private async Task ReloadAndRestoreState()
     {
-        // Remember current focus path
-        var savedFocusPath = _focusPath.ToList();
-
-        await LoadData();
-
-        // After data reloads and chart re-initializes, restore the focus if we were drilled in
-        if (savedFocusPath.Count > 0 && _chart != null)
+        // Silently refresh data without destroying the chart (no _loading = true)
+        // This preserves expansion state, zoom, and position
+        try
         {
-            // Wait for chart to initialize
-            await Task.Delay(500);
-            // Re-apply the last focus
-            var lastFocus = savedFocusPath[^1];
-            await _chart.FocusNode(lastFocus.Id);
-            // Restore the full breadcrumb path
-            _focusPath = savedFocusPath;
-            RebuildBreadcrumbs();
-            StateHasChanged();
+            var cacheBuster = DateTime.UtcNow.Ticks;
+            var freshNodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>($"api/v1/organogram?_={cacheBuster}");
+            if (freshNodes != null)
+            {
+                _nodes = freshNodes;
+                // Push new data to the existing chart via JS updateData
+                if (_chart != null)
+                    await _chart.UpdateData(freshNodes);
+            }
+        }
+        catch
+        {
+            // Silent fail on refresh — chart keeps showing last known data
         }
     }
 

@@ -663,12 +663,59 @@ window.pmsOrganogram = {
 
     updateData: function (data) {
         if (this._chart) {
-            // Ensure string IDs for d3-org-chart
+            // Deep clone to avoid mutating the original
+            data = JSON.parse(JSON.stringify(data));
+
+            // Ensure string IDs
             data.forEach(function (n) {
                 if (n.id != null) n.id = String(n.id);
                 if (n.parentId != null) n.parentId = String(n.parentId);
             });
+
+            // Re-run tree unification (same logic as init)
+            var deptIds = {};
+            data.forEach(function (n) { if (n.nodeType === 'department') deptIds[n.id] = true; });
+            data.forEach(function (n) {
+                if (n.nodeType === 'employee' && n.isDepartmentHead && n.departmentId) {
+                    var deptId = String(n.departmentId);
+                    if (deptIds[deptId]) n.parentId = deptId;
+                }
+            });
+            var headByDept = {};
+            data.forEach(function (n) {
+                if (n.nodeType === 'employee' && n.isDepartmentHead && n.departmentId)
+                    headByDept[String(n.departmentId)] = n.id;
+            });
+            var empMap = {};
+            data.forEach(function (n) { if (n.nodeType === 'employee') empMap[n.id] = n; });
+            data.forEach(function (n) {
+                if (n.nodeType === 'employee' && !n.isDepartmentHead && n.parentId && n.departmentId) {
+                    var mgr = empMap[String(n.parentId)];
+                    if (mgr && String(mgr.departmentId) !== String(n.departmentId)) {
+                        var myHead = headByDept[String(n.departmentId)];
+                        if (myHead && myHead !== n.id) n.parentId = myHead;
+                    }
+                }
+            });
+            data.forEach(function (n) {
+                if (n.nodeType === 'employee' && !n.isDepartmentHead && !n.parentId && n.departmentId) {
+                    var myHead = headByDept[String(n.departmentId)];
+                    if (myHead && myHead !== n.id) n.parentId = myHead;
+                }
+            });
+            var roots = data.filter(function (n) { return !n.parentId; });
+            if (roots.length > 1) {
+                var vr = { id: '00000000-0000-0000-0000-000000000000', parentId: null, name: 'Organisation', nodeType: 'department', employeeCount: data.length, childDepartmentCount: roots.length };
+                data = [vr].concat(data);
+                roots.forEach(function (r) { r.parentId = vr.id; });
+            }
+
+            // Update original data reference for focus/drill-down
+            this._originalData = JSON.parse(JSON.stringify(data));
+
+            // Update chart data and re-render (preserves expansion state)
             this._chart.data(data).render();
+            this._addNodeActionIcons();
         }
     },
 
