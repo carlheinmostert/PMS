@@ -663,6 +663,20 @@ window.pmsOrganogram = {
 
     updateData: function (data) {
         if (this._chart) {
+            // Capture current expansion state before replacing data
+            var state = this._chart.getChartState();
+            var expandedIds = {};
+            if (state && state.allNodes) {
+                state.allNodes.forEach(function (n) {
+                    if (n.children || n.data._expanded) {
+                        expandedIds[String(n.data.id)] = true;
+                    }
+                });
+            }
+            // Also capture current zoom transform
+            var svgNode = state && state.svg ? state.svg.node() : null;
+            var savedTransform = svgNode ? d3.zoomTransform(svgNode) : null;
+
             // Deep clone to avoid mutating the original
             data = JSON.parse(JSON.stringify(data));
 
@@ -713,8 +727,27 @@ window.pmsOrganogram = {
             // Update original data reference for focus/drill-down
             this._originalData = JSON.parse(JSON.stringify(data));
 
-            // Update chart data and re-render (preserves expansion state)
-            this._chart.data(data).render();
+            // Update chart data
+            this._chart.data(data);
+
+            // Re-apply expansion state from before the update
+            var newState = this._chart.getChartState();
+            if (newState && newState.allNodes) {
+                newState.allNodes.forEach(function (n) {
+                    if (expandedIds[String(n.data.id)]) {
+                        n.data._expanded = true;
+                    }
+                });
+            }
+
+            // Render with preserved expansion
+            this._chart.render();
+
+            // Restore zoom/pan position
+            if (savedTransform && state.svg && state.zoomBehavior) {
+                state.svg.call(state.zoomBehavior.transform, savedTransform);
+            }
+
             this._addNodeActionIcons();
         }
     },
