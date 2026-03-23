@@ -219,7 +219,9 @@ else
                                       IsEditingChanged="@(editing => OnFieldEditingChanged("role", editing))"
                                       FieldOrder="3">
                         <EditTemplate>
-                            <MudSelect T="string" MultiSelection="true" @bind-SelectedValues="_selectedRoles"
+                            <MudSelect T="string" MultiSelection="true"
+                                       SelectedValues="_selectedRoles"
+                                       SelectedValuesChanged="@(vals => { _selectedRoles = vals.ToHashSet(); _editRole = string.Join(", ", _selectedRoles); StateHasChanged(); })"
                                        Margin="Margin.Dense" Variant="Variant.Outlined"
                                        MultiSelectionTextFunc="@(selected => string.Join(", ", selected))"
                                        Style="min-width:200px">
@@ -452,6 +454,11 @@ else
         _origRole = _editRole;
         _origPhoneNumber = _editPhoneNumber;
         _origPreferredChannel = _editPreferredChannel;
+
+        // Reset ClickToEditField original baselines so dirty tracking works
+        _roleField?.Reset(_editRole);
+        _phoneField?.Reset(_editPhoneNumber);
+        _channelField?.Reset(_editPreferredChannel);
     }
 
     private void EnterEditMode()

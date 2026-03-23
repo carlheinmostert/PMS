@@ -13,7 +13,7 @@ else if (!ReadOnly)
     <span class="cte-editable" @onclick="StartEditing">
         @if (NavigateUrl != null)
         {
-            <a href="@NavigateUrl" @onclick:preventDefault @onclick:stopPropagation>@DisplayText</a>
+            <span style="font-weight:600;color:#2563eb">@DisplayText</span>
         }
         else
         {
