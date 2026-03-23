@@ -1,6 +1,7 @@
 # Performance Management System -- Design Spec
 
 ## Version History
+[^ toc](#table-of-contents)
 
 | Version | Date | Summary |
 |---------|------|---------|
@@ -83,12 +84,14 @@
 - [Testing Strategy](#testing-strategy)
 
 ## Overview
+[^ toc](#table-of-contents)
 
 A Human Performance Management System (PMS) for an enterprise company with 1000+ employees. The system serves a workforce that is 80% blue collar (smartphone/WhatsApp only) and 20% white collar (laptop/web browser). Sage is the system of record for employee and department data.
 
 The HR Director needs the system usable within weeks, so it will be delivered as a phased MVP: foundation and core modules first, additional modules added weekly.
 
 ## Goals
+[^ toc](#table-of-contents)
 
 - Provide a unified performance management platform accessible to all employees regardless of device
 - Support full employee participation via two channels: web application and WhatsApp
@@ -98,6 +101,7 @@ The HR Director needs the system usable within weeks, so it will be delivered as
 - Give HR Admins and Executives visibility into org-wide performance through analytics
 
 ## Non-Goals
+[^ toc](#table-of-contents)
 
 - Payroll or compensation management (stays in Sage)
 - Learning Management System (LMS) -- may be a future addition
@@ -105,6 +109,7 @@ The HR Director needs the system usable within weeks, so it will be delivered as
 - Time and attendance tracking
 
 ## User Roles
+[^ toc](#table-of-contents)
 
 Five-tier role model with hierarchical visibility:
 
@@ -121,12 +126,14 @@ Access control: Managers see their direct reports. HR Admin sees everyone. Depar
 Department Head status is derived from `Department.HeadId`, not from Employee.Role. This means a Manager who is also a Department Head gets both permission scopes. The Role flags enum handles other multi-role cases (e.g., an HR Admin who is also a Manager).
 
 ## Architecture
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
 > This section describes the technology choices behind the system and how all the pieces are structured. It covers which tools are used to build the web app, the WhatsApp channel, and the backend server, as well as how they all connect together securely. Think of it as the blueprint for how the system is constructed.
 
 ### Tech Stack
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -149,6 +156,7 @@ All open-source:
 | Integration | ISyncDataProvider (Excel MVP, Sage future) | Sync employees and departments |
 
 ### Architectural Rule: All Clients Through OpenAPI
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -164,6 +172,7 @@ All open-source:
 This is a non-negotiable constraint. If a new channel or tool is added, it calls the API over HTTP.
 
 ### Clean Architecture
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -185,6 +194,7 @@ PMS.sln
 ```
 
 ### System Flow
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -231,6 +241,7 @@ All client communication goes through the OpenAPI layer. The Blazor WASM client 
 Both channels call the same Application layer use cases. The Conversation Engine translates between WhatsApp message formats and the API's request/response model.
 
 ### Background Job Engine
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -239,6 +250,7 @@ Both channels call the same Application layer use cases. The Conversation Engine
 **Hangfire** is the background job engine for all scheduled, recurring, and event-driven tasks. It uses PostgreSQL as its job store (no additional infrastructure), runs inside the API process, and provides a built-in web dashboard for monitoring.
 
 #### Why Hangfire
+[^ toc](#table-of-contents)
 
 - **PostgreSQL-backed** -- uses the existing database; no Redis, no message broker, no additional infrastructure
 - **Built-in dashboard** -- HR Admin or developers can see scheduled jobs, failures, and retry history at `/hangfire`
@@ -247,6 +259,7 @@ Both channels call the same Application layer use cases. The Conversation Engine
 - **Battle-tested** -- widely used in enterprise .NET applications
 
 #### Job Categories
+[^ toc](#table-of-contents)
 
 | Category | Schedule | Examples |
 |----------|----------|---------|
@@ -256,6 +269,7 @@ Both channels call the same Application layer use cases. The Conversation Engine
 | **Continuation** | Run after another job completes | After Sage sync completes, check for manager changes and notify HR |
 
 #### Registered Jobs
+[^ toc](#table-of-contents)
 
 | Job | Type | Schedule / Trigger | Description |
 |-----|------|--------------------|-------------|
@@ -270,6 +284,7 @@ Both channels call the same Application layer use cases. The Conversation Engine
 | `ReviewCycleAutoCloseJob` | Recurring | Daily at 23:55 | Closes review cycles whose end date has passed |
 
 #### Architecture
+[^ toc](#table-of-contents)
 
 Jobs are defined as classes in the Application layer (they contain business logic) and registered in Infrastructure (Hangfire configuration). The API project hosts the Hangfire server and dashboard.
 
@@ -297,6 +312,7 @@ PMS.Infrastructure/Jobs/
 ```
 
 #### Dashboard Access
+[^ toc](#table-of-contents)
 
 The Hangfire dashboard is mounted at `/hangfire` on the API, protected by role-based authorization (HR Admin only). It shows:
 
@@ -306,6 +322,7 @@ The Hangfire dashboard is mounted at `/hangfire` on the API, protected by role-b
 - Real-time processing status
 
 #### Phased Introduction
+[^ toc](#table-of-contents)
 
 Jobs are registered incrementally as their parent modules are delivered:
 
@@ -320,6 +337,7 @@ Jobs are registered incrementally as their parent modules are delivered:
 The Hangfire infrastructure (NuGet packages, PostgreSQL storage, dashboard, server registration) is set up once in Phase 1. Subsequent phases only add new job classes.
 
 ## Feature Specifications
+[^ toc](#table-of-contents)
 
 Detailed feature designs are maintained as separate specification documents linked below. Each feature spec contains full architecture, data flow, interactions, and implementation details.
 
@@ -329,6 +347,7 @@ Detailed feature designs are maintained as separate specification documents link
 | CRUD Entity Form Standard | [Spec](2026-03-22-crud-entity-form-standard.md) | Standardised patterns for entity CRUD forms: relationship editing (EntitySelector, InlineChildEditor, RelatedCollection), compact form styling, and all form-related conventions | All Phases |
 
 ## Data Model
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -337,6 +356,7 @@ Detailed feature designs are maintained as separate specification documents link
 All state transitions use the Stateless library. Each entity with a `Status` field has a corresponding state machine configuration in the Domain layer.
 
 ### Entity Relationship Diagram
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -637,6 +657,7 @@ All state transitions use the Stateless library. Each entity with a `Status` fie
 > **Convention:** In the per-section diagrams below, stub entities (shown without fields) represent references to entities defined in other modules. Full field details appear only in the entity's home section.
 
 ### Foundation Entities
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -747,6 +768,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 </div>
 
 #### Employee
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Active | Inactive | Business Rules |
 |-----------|------|----------|---------|--------|----------|----------------|
@@ -772,6 +794,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 > **Sage-sourced fields** (Email, FirstName, LastName, Title, JobLevel, ManagerId, DepartmentId, HireDate, Status) are read-only in the PMS -- they are overwritten on each sync.
 
 #### Department
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -784,6 +807,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 > Department records are synced from Sage. Fields are read-only in the PMS.
 
 #### SageSync
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -803,6 +827,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 > Sage is the source of truth. Employee and Department records are synced on a schedule or on-demand via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)).
 
 #### AuditLog
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -819,6 +844,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 > Implemented via EF Core SaveChanges interceptor. Automatically captures all changes to Reviews, PIPs, CompetencyAssessments, Goals, and Feedback. Critical for compliance -- PIP data may surface in labor disputes. AuditLog records are immutable -- never updated or deleted.
 
 ### Goals & OKRs
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -886,6 +912,7 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 </div>
 
 #### Goal
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Draft | Active | Completed | Cancelled | Business Rules |
 |-----------|------|----------|---------|-------|--------|-----------|-----------|----------------|
@@ -926,6 +953,7 @@ stateDiagram-v2
 - **Progress modes:** When a Goal has one or more Key Results, Progress is calculated automatically as the weighted average of Key Result completion percentages -- the progress field is read-only and not shown as an input. When a Goal has no Key Results, a manual slider is rendered (range 0-100, step 5) allowing the employee to report progress directly.
 
 #### Key Result
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Completed (parent) | Cancelled (parent) | Business Rules |
 |-----------|------|----------|---------|----------------|-----------------|--------------------|--------------------|----------------|
@@ -940,6 +968,7 @@ stateDiagram-v2
 > Each Goal has 0-5 measurable Key Results. Goals can cascade (ParentGoalId) from org-level down to individual. When a Goal has Key Results, Progress is calculated as the weighted average of Key Result completion percentages.
 
 ### Performance Reviews
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1055,6 +1084,7 @@ stateDiagram-v2
 </div>
 
 #### ReviewCycle
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Setup | Open | InProgress | Calibration | Closed | Business Rules |
 |-----------|------|----------|---------|-------|------|------------|-------------|--------|----------------|
@@ -1096,6 +1126,7 @@ stateDiagram-v2
 - **Setup/Open -> Cancelled:** Cancel -- HR Admin can cancel a cycle that hasn't progressed past Open.
 
 #### Review
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | NotStarted | InProgress | Submitted | Acknowledged | Business Rules |
 |-----------|------|----------|---------|------------|------------|-----------|--------------|----------------|
@@ -1126,6 +1157,7 @@ stateDiagram-v2
 | Submitted | Acknowledged | Employee acknowledges they've seen the results |
 
 #### Review Question
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1139,6 +1171,7 @@ stateDiagram-v2
 > Review questions are defined during the Setup phase of a ReviewCycle and are immutable once the cycle moves to Open.
 
 #### Review Response
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1149,6 +1182,7 @@ stateDiagram-v2
 | Comment | string | No | null | Required when question Type is Text or Both |
 
 #### Peer Nomination
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Pending | Approved | Rejected | Business Rules |
 |-----------|------|----------|---------|---------|----------|----------|----------------|
@@ -1173,6 +1207,7 @@ stateDiagram-v2
 HR Admin selects which perspectives to include when creating a review cycle. A simple cycle might use only Self + Manager. A full 360-degree review uses all four. The system then auto-generates the corresponding Review records for each employee based on the cycle's perspective configuration.
 
 #### Review Generation
+[^ toc](#table-of-contents)
 
 When a ReviewCycle transitions from **Setup -> Open**, the system generates Review records:
 
@@ -1200,6 +1235,7 @@ flowchart LR
 Peer reviewer nomination is the only step requiring manual input before a cycle can move from Setup to Open.
 
 #### Calibration
+[^ toc](#table-of-contents)
 
 When a ReviewCycle transitions from **InProgress -> Calibration**:
 
@@ -1210,6 +1246,7 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 5. HR Admin approves the calibrated ratings to advance the cycle to Closed
 
 ### Continuous Feedback
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1272,6 +1309,7 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 </div>
 
 #### Feedback
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1287,6 +1325,7 @@ When a ReviewCycle transitions from **InProgress -> Calibration**:
 > Feedback is immutable once created -- it cannot be edited or deleted by the sender. Feedback can be spontaneous or in response to a [FeedbackRequest](#feedback-request).
 
 #### Feedback Request
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Pending | Completed | Declined | Expired | Business Rules |
 |-----------|------|----------|---------|---------|-----------|----------|---------|----------------|
@@ -1315,6 +1354,7 @@ stateDiagram-v2
 | Pending | Expired | Auto-expired after 14 days by `FeedbackRequestExpiryJob` (see [Background Job Engine](#background-job-engine)) |
 
 ### Competency Frameworks
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1405,6 +1445,7 @@ stateDiagram-v2
 </div>
 
 #### Competency
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1416,6 +1457,7 @@ stateDiagram-v2
 > Competencies are defined by HR Admin and are shared across the organisation. They are linked to specific job titles via [RoleCompetency](#role-competency).
 
 #### JobTitle
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1427,6 +1469,7 @@ stateDiagram-v2
 > [Employee](#employee).Title is mapped to a JobTitle record during Sage sync. New unique titles from Sage are auto-created as JobTitle records; HR Admin then maps them to competency profiles.
 
 #### Role Competency
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1438,6 +1481,7 @@ stateDiagram-v2
 > Links competencies to job titles with expected proficiency levels. Managed by HR Admin.
 
 #### Competency Assessment
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1452,6 +1496,7 @@ stateDiagram-v2
 > Assessments can happen during reviews or independently. Immutable once created -- a new assessment supersedes the old one. Tracked in [AuditLog](#audit-log).
 
 ### Performance Improvement Plans (PIPs)
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1524,6 +1569,7 @@ stateDiagram-v2
 </div>
 
 #### PIP
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Draft | Active | Extended | Completed | Terminated | Business Rules |
 |-----------|------|----------|---------|-------|--------|----------|-----------|------------|----------------|
@@ -1562,6 +1608,7 @@ stateDiagram-v2
 | Extended | Terminated | |
 
 #### PIP Goal
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Draft (parent) | Active (parent) | Extended (parent) | Completed (parent) | Terminated (parent) | Business Rules |
 |-----------|------|----------|---------|----------------|-----------------|-------------------|--------------------|--------------------|----------------|
@@ -1575,6 +1622,7 @@ stateDiagram-v2
 > Each PIP has 1+ goals as separate records for proper audit trail -- individual goal status changes are tracked in [AuditLog](#audit-log).
 
 #### PIP Check-In
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1587,6 +1635,7 @@ stateDiagram-v2
 > Check-ins are immutable once created. They serve as a timestamped record of progress during the PIP. Scheduled via `PIPCheckInReminderJob` (see [Background Job Engine](#background-job-engine)).
 
 ### WhatsApp Channel Entities
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1644,6 +1693,7 @@ stateDiagram-v2
 </div>
 
 #### Conversation Session
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Active | Completed | Expired | Business Rules |
 |-----------|------|----------|---------|--------|-----------|---------|----------------|
@@ -1669,6 +1719,7 @@ stateDiagram-v2
 Session timeout is configurable (default: 30 minutes). Expiry is triggered by the `SessionExpiryJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)) that checks `LastActivityAt` every 5 minutes. Expired sessions discard uncommitted flow data. The employee can restart the flow from the main menu.
 
 #### Message Log
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Business Rules |
 |-----------|------|----------|---------|----------------|
@@ -1682,6 +1733,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 > Message logs are immutable -- they serve as a complete record of all WhatsApp communication.
 
 ## Notifications
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1727,6 +1779,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 </div>
 
 #### Notification
+[^ toc](#table-of-contents)
 
 | Attribute | Type | Required | Default | Pending | Sent | Delivered | Failed | Business Rules |
 |-----------|------|----------|---------|---------|------|-----------|--------|----------------|
@@ -1744,6 +1797,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 > Notifications are created by the system (never manually). Failed deliveries are automatically retried up to 3 times via the `NotificationRetryJob` (see [Background Job Engine](#background-job-engine)).
 
 ### Notification Triggers
+[^ toc](#table-of-contents)
 
 | Event | Recipients | Channel |
 |-------|-----------|---------|
@@ -1757,6 +1811,7 @@ Session timeout is configurable (default: 30 minutes). Expiry is triggered by th
 | Manager change during active cycle | HR Admin | Email + web in-app |
 
 ### Delivery Strategy
+[^ toc](#table-of-contents)
 
 ```mermaid
 flowchart TD
@@ -1791,6 +1846,7 @@ flowchart TD
 - Notification delivery is handled by the `NotificationDispatchJob` (see [Background Job Engine](#background-job-engine)), a Hangfire recurring job that polls the Notification table every 30 seconds for pending/scheduled items.
 
 ## Web Frontend Design
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -1799,6 +1855,7 @@ flowchart TD
 The web frontend is a Blazor WebAssembly SPA using MudBlazor components, themed to match the Irvine's Africa brand identity. It serves the white collar workforce (20%) and all administrative roles (HR Admin, Department Heads, Executives).
 
 ### Design Principles
+[^ toc](#table-of-contents)
 
 - **Modern/Warm** -- professional but approachable. Soft rounded corners, subtle shadows, friendly typography. Not sterile corporate, not casual startup.
 - **Action-oriented** -- the dashboard surfaces what needs attention right now. Users open the app and immediately see what to do.
@@ -1806,6 +1863,7 @@ The web frontend is a Blazor WebAssembly SPA using MudBlazor components, themed 
 - **Consistent** -- MudBlazor components used throughout. Custom styling via MudTheme, not ad-hoc CSS overrides.
 
 ### Colour Palette
+[^ toc](#table-of-contents)
 
 Derived from the Irvine's Africa brand (navy + gold) and extended for a modern UI:
 
@@ -1831,6 +1889,7 @@ Derived from the Irvine's Africa brand (navy + gold) and extended for a modern U
 These map directly to a MudBlazor `MudTheme` configuration with both light and dark palettes.
 
 ### Dashboard (Home)
+[^ toc](#table-of-contents)
 
 The dashboard is the default landing page, designed as a command centre:
 
@@ -1867,6 +1926,7 @@ The dashboard is the default landing page, designed as a command centre:
 *Interactive version: [manager-dashboard.html](../../mockups/manager-dashboard.html)*
 
 ### Theming
+[^ toc](#table-of-contents)
 
 Built into the MudBlazor `MudTheme` from day one:
 
@@ -1877,6 +1937,7 @@ Built into the MudBlazor `MudTheme` from day one:
 - **MudBlazor approach** -- single `MudThemeProvider` with `PaletteLight` and `PaletteDark` configurations, switched via `IsDarkMode` binding
 
 ### Role-Based UI Adaptation
+[^ toc](#table-of-contents)
 
 The sidebar navigation is structured into groups. Each item is visible only to the roles listed:
 
@@ -1903,6 +1964,7 @@ The Administration group only appears for HR Admin. The Organisation group only 
 Employees who need to reference colleagues (e.g. selecting a peer for feedback) will use contextual pickers within specific forms, not the directory.
 
 ### Component Library
+[^ toc](#table-of-contents)
 
 All UI is built with MudBlazor components, themed via `MudTheme`:
 
@@ -1923,10 +1985,12 @@ All UI is built with MudBlazor components, themed via `MudTheme`:
 Custom components are only created when MudBlazor doesn't provide the needed pattern. The theme handles all colour, spacing, and border-radius consistency.
 
 ### Entity Page Pattern
+[^ toc](#table-of-contents)
 
 Every entity in the system follows a consistent three-component page pattern: **List**, **Detail** (unified View/Edit/New). This ensures users learn one interaction model and apply it everywhere.
 
 #### Page Structure
+[^ toc](#table-of-contents)
 
 | Page | Route | Purpose |
 |------|-------|---------|
@@ -1938,10 +2002,12 @@ Every entity in the system follows a consistent three-component page pattern: **
 This pattern applies to all entities: Goals, Reviews, Feedback, PIPs, Competencies, etc.
 
 #### Full CRUD Requirement
+[^ toc](#table-of-contents)
 
 Every entity must ship with complete CRUD capability as part of its implementation phase. No partial implementations -- when a new entity is built, it must include Create, Read (list + detail), Update, and Delete from day one. This prevents accumulating UI debt where users can create records but not edit or remove them.
 
 #### Detail Page: Three Modes
+[^ toc](#table-of-contents)
 
 The Detail page is a **single Blazor component** that handles all three modes (View, Edit, New) with a unified layout. The same fields are always shown in the same positions -- only their editability changes.
 
@@ -1956,6 +2022,7 @@ The Detail page is a **single Blazor component** that handles all three modes (V
 **Cancel behaviour:** Cancel discards all unsaved changes by repopulating the form from the last-loaded server state -- no API call is made. The page returns to View mode. This means the user can freely experiment with edits without risk; nothing is persisted until they explicitly click Save.
 
 #### Sticky Header
+[^ toc](#table-of-contents)
 
 Every Detail page has a sticky header below the app bar that remains visible when scrolling:
 
@@ -1975,6 +2042,7 @@ The header contains:
 - **Action buttons** -- context-sensitive per mode (Edit/Delete, Save/Cancel, Create/Cancel)
 
 #### Status-Based Field Locking
+[^ toc](#table-of-contents)
 
 Each entity's data model table (see [Data Model](#data-model)) defines which fields are Editable, Read-only, or Hidden per status. The Detail component reads the entity's current status and applies these rules in Edit mode:
 
@@ -1988,6 +2056,7 @@ Example for [Goal](#goal):
 - **Completed/Cancelled:** Everything is read-only. Edit button is disabled.
 
 #### Key Result Input by Unit Type
+[^ toc](#table-of-contents)
 
 The [Key Result](#key-result) `Unit` field determines how CurrentValue and TargetValue are rendered in the UI:
 
@@ -1999,6 +2068,7 @@ The [Key Result](#key-result) `Unit` field determines how CurrentValue and Targe
 | **Boolean** | `MudCheckbox` | Done / Not Done | TargetValue is always 1. CurrentValue is 0 or 1. Progress is 0% or 100%. |
 
 #### Back Navigation
+[^ toc](#table-of-contents)
 
 All sub-pages use `MudBreadcrumbs` for consistent navigation:
 
@@ -2012,12 +2082,14 @@ All sub-pages use `MudBreadcrumbs` for consistent navigation:
 Clickable breadcrumbs navigate using Blazor's router (SPA navigation, no full page reload).
 
 ## WhatsApp Channel Design
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
 > This section describes how the 80% of the workforce who are blue collar employees interact with the system entirely through WhatsApp on their phones. Employees are identified by their phone number (linked to their Sage record), and sensitive actions require a 4-digit PIN. The system guides them through step-by-step conversations using menus, buttons, and text prompts -- no app download or web browser needed.
 
 ### Authentication
+[^ toc](#table-of-contents)
 
 Blue collar employees are identified by their phone number, which is linked to their Sage employee record. On first interaction:
 
@@ -2070,6 +2142,7 @@ Summary:
 **Security model:** Authentication relies on WhatsApp's sender identity guarantee -- the Cloud API verifies the sender's phone number at the platform level. For sensitive actions (review submission, PIP acknowledgment, rating changes), the system requires the 4-digit PIN. The PIN can be reset by HR Admin. This mitigates SIM-swap and shared-device risks common in blue collar environments.
 
 ### Conversation Flows
+[^ toc](#table-of-contents)
 
 Every PMS action that an employee can take maps to a WhatsApp conversation flow. Flows are multi-step interactions using WhatsApp's interactive message types:
 
@@ -2085,6 +2158,7 @@ Example flows:
 - **Give Feedback:** Select recipient (list/search) -> Choose type: Praise/Constructive (buttons) -> Write content (text) -> Choose visibility (buttons) -> Confirm
 
 ### Conversation Engine
+[^ toc](#table-of-contents)
 
 The `PMS.WhatsApp` project contains:
 
@@ -2095,12 +2169,14 @@ The `PMS.WhatsApp` project contains:
 - **Message Builder:** Constructs WhatsApp interactive message payloads from flow step definitions
 
 ## Sage Integration
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
 > The Data Sync page provides two distinct features: **PMS Bulk Edit** for day-to-day management of PMS-owned employee fields, and **Sage Import** for syncing employee/department data from the Sage HR system. PMS Bulk Edit is the primary workflow today (seed data has no Sage IDs); Sage Import is reserved for when a real Sage system is connected.
 
 ### Sync Architecture
+[^ toc](#table-of-contents)
 
 The sync system uses two separate provider abstractions for two distinct use cases:
 
@@ -2129,6 +2205,7 @@ flowchart LR
 ```
 
 ### PMS Bulk Edit
+[^ toc](#table-of-contents)
 
 The primary day-to-day workflow for HR Admin to manage PMS-owned employee fields in bulk:
 
@@ -2144,6 +2221,7 @@ The primary day-to-day workflow for HR Admin to manage PMS-owned employee fields
 Seed data employees are PMS-native (no Sage IDs), so PMS Bulk Edit is the correct workflow from day one.
 
 ### Sage Import
+[^ toc](#table-of-contents)
 
 Reserved for future use when a real Sage HR system is connected. This is shown as a collapsed secondary section on the Data Sync page.
 
@@ -2154,6 +2232,7 @@ Reserved for future use when a real Sage HR system is connected. This is shown a
 - Validation: required columns checked, data types verified, duplicate SageIds flagged -- errors returned before sync proceeds
 
 ### Sync Strategy
+[^ toc](#table-of-contents)
 
 - **Scheduled sync:** Runs on a configurable schedule (e.g. nightly) via the `SageSyncJob` Hangfire recurring job (see [Background Job Engine](#background-job-engine)) -- applies to Sage Import only
 - **On-demand sync:** HR Admin can trigger from the web UI. PMS Bulk Edit: export-edit-upload cycle. Sage Import: upload triggers sync.
@@ -2161,8 +2240,10 @@ Reserved for future use when a real Sage HR system is connected. This is shown a
 - **Sage Import direction:** One-way, Sage -> PMS (Sage is source of truth for Sage-owned fields)
 
 ### Sync Process
+[^ toc](#table-of-contents)
 
 #### PMS Bulk Edit Flow
+[^ toc](#table-of-contents)
 
 ```mermaid
 flowchart TD
@@ -2179,6 +2260,7 @@ flowchart TD
 ```
 
 #### Sage Import Flow
+[^ toc](#table-of-contents)
 
 ```mermaid
 flowchart TD
@@ -2211,6 +2293,7 @@ flowchart TD
 6. Log results to SageSync record
 
 #### Conflict Resolution
+[^ toc](#table-of-contents)
 
 Manager reassignment during an active review cycle:
 - **In-progress reviews keep the original manager** as reviewer -- the review was started under that relationship
@@ -2224,18 +2307,21 @@ Department changes during an active cycle:
 - `SageSync` logs all org structure changes for HR Admin review
 
 ### Synced Fields (Sage-Owned, Read-Only in PMS)
+[^ toc](#table-of-contents)
 
 These fields come from Sage and are only modified via Sage Import (not PMS Bulk Edit):
 - Employee: Name, Email, Title, JobLevel, ManagerId, DepartmentId, HireDate
 - Department: Name, ParentDepartmentId, HeadId
 
 ### PMS-Owned Fields (Editable via Bulk Edit)
+[^ toc](#table-of-contents)
 
 These fields are managed within PMS and can be edited via PMS Bulk Edit:
 - Employee: Role (PMS role flags), PhoneNumber, PreferredChannel, WhatsApp PIN
 - All performance data (goals, reviews, feedback, competencies, PIPs)
 
 ### Data Retention
+[^ toc](#table-of-contents)
 
 - Employees marked Inactive retain all performance data (legal requirement)
 - Soft-delete: Entities use `IsDeleted` + `DeletedAt` fields rather than hard deletes
@@ -2243,6 +2329,7 @@ These fields are managed within PMS and can be edited via PMS Bulk Edit:
 - Archived data is read-only but remains queryable for compliance
 
 ## Analytics & Reporting (Phase 5)
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -2261,6 +2348,7 @@ Reads across all modules. Key dashboards:
 Available to HR Admin (full detail) and Executives (aggregate/department level).
 
 ## Phased Delivery
+[^ toc](#table-of-contents)
 
 ```mermaid
 gantt
@@ -2296,6 +2384,7 @@ gantt
 Each phase delivers both the web UI and WhatsApp conversation flows for the module.
 
 ## API Versioning & OpenAPI
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -2304,6 +2393,7 @@ Each phase delivers both the web UI and WhatsApp conversation flows for the modu
 The API uses URL-based versioning (`/api/v1/goals`, `/api/v1/reviews`, etc.). Both the Blazor web client and WhatsApp webhook handler target a specific API version. This allows non-breaking evolution as modules are added during phased delivery.
 
 ### OpenAPI Documentation
+[^ toc](#table-of-contents)
 
 All endpoints are documented via **Swashbuckle** (Swagger) with the following conventions:
 
@@ -2316,6 +2406,7 @@ All endpoints are documented via **Swashbuckle** (Swagger) with the following co
 - **Enum serialization:** All enums are serialized as strings across the API boundary using `JsonStringEnumConverter`. Clients receive human-readable values like `"Active"` and `"Percentage"` rather than integer ordinals. This prevents brittle coupling to enum ordering and makes API responses self-documenting.
 
 ## MCP Server (AI Tool Access)
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
@@ -2324,11 +2415,13 @@ All endpoints are documented via **Swashbuckle** (Swagger) with the following co
 The PMS exposes an **MCP (Model Context Protocol) server** so AI tools like Claude, custom agents, and other MCP-compatible clients can interact with the system programmatically. The MCP server calls the same Application layer use cases as the web and WhatsApp channels -- no separate business logic.
 
 ### Transport
+[^ toc](#table-of-contents)
 
 - **SSE (Server-Sent Events)** for remote clients (Claude Desktop, web-based agents)
 - **stdio** for local development and CLI-based agents
 
 ### Exposed Tools
+[^ toc](#table-of-contents)
 
 AI tools can perform actions on behalf of an authenticated user:
 
@@ -2344,6 +2437,7 @@ AI tools can perform actions on behalf of an authenticated user:
 | `get-pip-status` | Check PIP progress for a direct report | "How is John's PIP going?" |
 
 ### Exposed Resources
+[^ toc](#table-of-contents)
 
 Read-only context that AI tools can pull into their context window:
 
@@ -2357,12 +2451,14 @@ Read-only context that AI tools can pull into their context window:
 | `pms://review-cycle/{id}/status` | Cycle progress and completion stats |
 
 ### Authorization
+[^ toc](#table-of-contents)
 
 - MCP tools enforce the **same role-based access control** as the web and WhatsApp channels -- a manager can only see their direct reports, HR sees all, etc.
 - Authentication is handled via OAuth token passed in the MCP connection -- the MCP server resolves the token to an Employee and applies their Role permissions
 - All MCP actions are logged to the AuditLog with `Channel = MCP`
 
 ### Implementation
+[^ toc](#table-of-contents)
 
 - Built as a standalone .NET project (`PMS.McpServer`) in the solution
 - Calls the Web API via HTTP through the OpenAPI layer -- same entry point as all other clients, benefiting from the same validation, auth middleware, and rate limiting
@@ -2371,12 +2467,14 @@ Read-only context that AI tools can pull into their context window:
 - Tool definitions are auto-documented with descriptions and parameter schemas so AI tools can discover capabilities via `tools/list`
 
 ## Roadmap Parking Lot
+[^ toc](#table-of-contents)
 
 > **Summary**
 >
 > These are features and capabilities that are designed or partially designed but deliberately excluded from the MVP phases. They exist here so they are not forgotten -- the data model may already include fields to support them, but no UI, business logic, or API endpoints will be built until these are prioritised. Each item includes enough context to pick up later without re-designing from scratch.
 
 ### Goal Cascading
+[^ toc](#table-of-contents)
 
 **What:** Allow goals to form a hierarchy -- organisation-wide goals break down into department goals, which break down into team goals, which break down into individual goals. A manager creates a strategic goal and employees create sub-goals that "roll up" to it.
 
@@ -2396,6 +2494,7 @@ Read-only context that AI tools can pull into their context window:
 - Should child goals inherit period/due date constraints from the parent?
 
 ### Department Hierarchy Navigation
+[^ toc](#table-of-contents)
 
 **What:** Render the department structure as a navigable tree, allowing HR Admins and Executives to drill down from the top of the org to individual departments and see nested sub-departments.
 
@@ -2411,6 +2510,7 @@ Read-only context that AI tools can pull into their context window:
 - Should department-scoped views (reviews, analytics) include sub-departments by default?
 
 ### Goal Period Filtering
+[^ toc](#table-of-contents)
 
 **What:** Allow goals to be tagged with a performance period (e.g. "Q1 2026", "FY 2026") so that dashboards and reports can filter and group goals by time period rather than just by due date.
 
@@ -2429,6 +2529,7 @@ Read-only context that AI tools can pull into their context window:
 - Should there be an admin UI for defining named periods (Q1 2026 = Jan 1 - Mar 31)?
 
 ### Direct Sage API Integration
+[^ toc](#table-of-contents)
 
 **What:** Replace the manual Excel upload sync with a direct API connection to Sage, enabling fully automated, on-demand employee and department syncing.
 
@@ -2445,6 +2546,7 @@ Read-only context that AI tools can pull into their context window:
 - How to handle Sage API rate limits and partial failures?
 
 ### MCP Server (AI Tool Access)
+[^ toc](#table-of-contents)
 
 **What:** An AI-facing interface that lets tools like Claude interact with PMS data on behalf of authenticated users -- querying goals, submitting feedback, checking review status via natural language.
 
@@ -2458,12 +2560,14 @@ Read-only context that AI tools can pull into their context window:
 **Dependencies:** Requires stable API endpoints across multiple modules before it's useful. Best built after Phase 5 when all API endpoints exist.
 
 ### Learning Management System (LMS)
+[^ toc](#table-of-contents)
 
 **What:** Training content, course assignments, completion tracking, and integration with competency development plans.
 
 **Status:** Listed in [Non-Goals](#non-goals) as "may be a future addition." No data model or design work done.
 
 ## Testing Strategy
+[^ toc](#table-of-contents)
 
 > **Summary**
 >

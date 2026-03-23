@@ -29,6 +29,7 @@
 ---
 
 ## File Structure
+[^ toc](#table-of-contents)
 
 ```
 src/PMS.Web/
@@ -72,6 +73,7 @@ src/PMS.Application/
 ---
 
 ## Task 1: .pms-form CSS Standard
+[^ toc](#table-of-contents)
 
 **Purpose:** Establish the visual foundation all entity forms will use. No component changes -- just CSS.
 
@@ -103,6 +105,7 @@ src/PMS.Application/
 ---
 
 ## Task 2: EntitySelector Component
+[^ toc](#table-of-contents)
 
 **Purpose:** Generic zero-to-one FK selector with search, preview, clickable link in view mode, and Sage override warning.
 
@@ -137,6 +140,7 @@ src/PMS.Application/
 ---
 
 ## Task 3: RelatedCollection Component
+[^ toc](#table-of-contents)
 
 **Purpose:** Read-only expandable section for inverse collections (where the FK lives on the OTHER entity).
 
@@ -170,6 +174,7 @@ src/PMS.Application/
 ---
 
 ## Task 4: InlineChildEditor Component
+[^ toc](#table-of-contents)
 
 **Purpose:** Generic inline CRUD table for one-to-many owned children (e.g., Goal -> KeyResults).
 
@@ -229,6 +234,7 @@ src/PMS.Application/
 ---
 
 ## Task 5: API Enhancements for Search
+[^ toc](#table-of-contents)
 
 **Purpose:** EntitySelector needs server-side search endpoints. The existing list endpoints load all records without filtering by text. Add `?search=` query parameter support.
 
@@ -270,6 +276,7 @@ src/PMS.Application/
 ---
 
 ## Task 6: Model Updates
+[^ toc](#table-of-contents)
 
 **Purpose:** Update Application DTOs and Web Models to carry the new relationship data.
 
@@ -308,6 +315,7 @@ src/PMS.Application/
 ---
 
 ## Task 7: Refactor EmployeeDetail.razor
+[^ toc](#table-of-contents)
 
 **Purpose:** Apply .pms-form styling, replace ad-hoc relationship rendering with EntitySelector and RelatedCollection components.
 
@@ -360,6 +368,7 @@ src/PMS.Application/
 ---
 
 ## Task 8: Refactor DepartmentDetail.razor
+[^ toc](#table-of-contents)
 
 **Purpose:** Apply .pms-form styling, replace MudSelect dropdown with EntitySelector, add missing RelatedCollections.
 
@@ -405,6 +414,7 @@ src/PMS.Application/
 ---
 
 ## Task 9: Refactor GoalDetail.razor
+[^ toc](#table-of-contents)
 
 **Purpose:** Apply .pms-form styling, use EntitySelector for Employee/ParentGoal, replace bespoke KeyResults form with InlineChildEditor, add ChildGoals RelatedCollection.
 
@@ -467,6 +477,7 @@ src/PMS.Application/
 ---
 
 ## Task 10: Integration Testing
+[^ toc](#table-of-contents)
 
 **Purpose:** Verify everything compiles and works together.
 
@@ -490,6 +501,7 @@ src/PMS.Application/
 ---
 
 ## Dependency Graph
+[^ toc](#table-of-contents)
 
 ```
 Task 1 (CSS)
@@ -521,6 +533,7 @@ Task 1 (CSS)
 ---
 
 ## Key Design Decisions
+[^ toc](#table-of-contents)
 
 1. **Per-column ReadOnly on InlineChildEditor:** Added optional `IsReadOnly` func on ColumnDefinition to support Goal's split editability (definition locked in Active, progress still editable). This avoids needing two separate InlineChildEditor instances for the same table.
 

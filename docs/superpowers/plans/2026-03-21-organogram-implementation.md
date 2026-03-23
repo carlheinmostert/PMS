@@ -13,8 +13,11 @@
 ---
 
 ## File Structure
+[^ toc](#table-of-contents)
 
 ### New Files
+[^ toc](#table-of-contents)
+
 ```
 src/PMS.Application/Organogram/
   OrganogramNodeDto.cs                <- Flat node DTO (employee + department node types)
@@ -40,6 +43,8 @@ tests/PMS.Application.Tests/Organogram/
 ```
 
 ### Modified Files
+[^ toc](#table-of-contents)
+
 ```
 src/PMS.Web/wwwroot/index.html                    <- Add d3 + d3-org-chart CDN scripts (in body)
 src/PMS.Web/Layout/NavMenu.razor                   <- Add Organogram nav link
@@ -50,6 +55,7 @@ src/PMS.Infrastructure/DependencyInjection.cs      <- Register GetOrganogramQuer
 ---
 
 ## Task 1: Organogram DTO and Query Handler
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Application/Organogram/OrganogramNodeDto.cs`
@@ -342,6 +348,7 @@ git commit -m "feat(organogram): add OrganogramNodeDto and query handler with ro
 ---
 
 ## Task 2: API Endpoint
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Api/Controllers/OrganogramController.cs`
@@ -397,6 +404,7 @@ git commit -m "feat(organogram): add GET /api/v1/organogram endpoint"
 ---
 
 ## Task 3: JS Interop Layer
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Web/wwwroot/js/organogram-interop.js`
@@ -541,6 +549,7 @@ git commit -m "feat(organogram): add d3-org-chart CDN and JS interop layer"
 ---
 
 ## Task 4: Blazor Client Models
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Web/Models/OrganogramModels.cs`
@@ -582,6 +591,7 @@ git commit -m "feat(organogram): add Blazor client-side OrganogramNodeModel"
 ---
 
 ## Task 5: PmsOrganogram Wrapper Component
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Web/Components/PmsOrganogram.razor`
@@ -671,6 +681,7 @@ git commit -m "feat(organogram): add reusable PmsOrganogram Blazor wrapper compo
 ---
 
 ## Task 6: Organogram Page
+[^ toc](#table-of-contents)
 
 **Files:**
 - Create: `src/PMS.Web/Pages/Organogram/Organogram.razor`
@@ -979,6 +990,7 @@ git commit -m "feat(organogram): add Organogram page with search, breadcrumbs, c
 ---
 
 ## Task 7: Navigation Integration
+[^ toc](#table-of-contents)
 
 **Files:**
 - Modify: `src/PMS.Web/Layout/NavMenu.razor`
@@ -1006,6 +1018,7 @@ git commit -m "feat(organogram): add Organogram link to sidebar navigation"
 ---
 
 ## Task 8: My Team Dashboard Widget
+[^ toc](#table-of-contents)
 
 **Files:**
 - Modify: `src/PMS.Web/Pages/Dashboard.razor`
@@ -1048,6 +1061,7 @@ git commit -m "feat(organogram): add My Team widget to Dashboard with Organogram
 ---
 
 ## Task 9: Integration Testing
+[^ toc](#table-of-contents)
 
 **Files:**
 - No new files -- manual verification
@@ -1084,6 +1098,7 @@ git commit -m "fix(organogram): integration fixes from manual testing"
 ---
 
 ## Task 10: d3-flextree Dependency and Unified Tree
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1092,6 +1107,7 @@ Replaced d3-org-chart with d3-flextree for a unified department/employee tree. d
 ---
 
 ## Task 11: Focus Drill-Down with Accumulating Breadcrumbs
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1100,6 +1116,7 @@ Added focus drill-down via a magnifier floating action icon on each node. Clicki
 ---
 
 ## Task 12: Collapsible Detail Panel with Embedded Entity Forms
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1108,6 +1125,7 @@ Replaced the popup context menu with a click-to-select interaction that opens a 
 ---
 
 ## Task 13: Node Icons, Selection Highlight, and Floating Action Buttons
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1116,6 +1134,7 @@ Added MudBlazor icons to node cards: Crown for department heads, People for empl
 ---
 
 ## Task 14: In-Place Editing via Embedded Parameter
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1124,6 +1143,7 @@ Added `Embedded=true` parameter to EmployeeDetail and DepartmentDetail forms. Wh
 ---
 
 ## Task 15: Colour Palette Customisation
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1136,6 +1156,7 @@ Updated node card colour scheme:
 ---
 
 ## Task 16: Employee Directory Grid Enhancements
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1155,6 +1176,7 @@ Enhanced the Employee Directory page with:
 ---
 
 ## Task 17: Excel-Style Column Filters and Organogram Highlight Navigation
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1163,6 +1185,7 @@ Connected the Employee Directory to the Organogram via "View in Organogram" quic
 ---
 
 ## Task 18: Safari Compatibility Fixes
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1180,6 +1203,7 @@ Fixed critical Safari compatibility issues with d3-org-chart's foreignObject ele
 ---
 
 ## Task 19: SVG Hover Action Icons
+[^ toc](#table-of-contents)
 
 **Status:** Done
 
@@ -1199,6 +1223,7 @@ Replaced always-visible floating action icons with three SVG hover action icons 
 ---
 
 ## Summary
+[^ toc](#table-of-contents)
 
 | Task | Description | Status |
 |------|-------------|--------|
