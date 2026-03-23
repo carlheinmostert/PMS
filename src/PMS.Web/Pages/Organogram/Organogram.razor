@@ -248,7 +248,8 @@
             _panelOpen = false;
             if (_chart != null)
                 await _chart.ClearSelection();
-            StateHasChanged();
+            // Reload data in case the embedded form saved changes
+            await LoadData();
             return;
         }
 
@@ -268,10 +269,10 @@
     {
         _selectedNode = null;
         _panelOpen = false;
-        _needsFitAfterRender = true;
         if (_chart != null)
             await _chart.ClearSelection();
-        StateHasChanged();
+        // Reload data in case the embedded form saved changes
+        await LoadData();
     }
 
     private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
