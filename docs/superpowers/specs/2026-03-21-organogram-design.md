@@ -9,6 +9,7 @@
 | 2.0 | 2026-03-22 | Post-implementation update: replaced d3-org-chart with d3-flextree for unified dept/employee tree; removed popup context menu in favour of click-to-select with collapsible detail panel; added embedded in-place editing via EmployeeDetail/DepartmentDetail forms; added focus drill-down with accumulating breadcrumbs, expand-hierarchy, floating action icons, compact mode; updated node card designs (black dept cards, crown/people/tree icons); added Employee Directory grid enhancements (Excel-style filters, sorting, pagination, avatars, quick actions, CSV export); removed Departments from nav (Organogram + Directory only); added highlight navigation from directory |
 | 2.1 | 2026-03-22 | Safari compatibility and UI refinements: foreignObject DOM mutation rule (never modify after initial render); SVG rect glow for selection instead of border overlay; three SVG hover action icons (magnifier, tree, chevron) replacing always-visible icons; hidden built-in expand/collapse button; double-click to toggle next level; d3 zoom transform for centering; ResizeObserver only updates SVG dimensions; node templates simplified (no position:absolute, no inline SVGs, text glyphs for badges) |
 | 2.2 | 2026-03-23 | Document silent data refresh behaviour (expansion/zoom state preservation on panel close); add department head movement warning for cross-department reassignment |
+| 2.3 | 2026-03-23 | Resizable detail panel with draggable splitter (6px, 400-800px, localStorage). Pin toggle (pushpin icon, pinned=stays open, unpinned=auto-retracts, state in localStorage). Employee Organisation sentence flow with inline Click-to-Edit. Progressive next-level expansion (chevron expands one level deeper each click). Tooltip renames for expand actions. Sage tooltip convention (amber info icon instead of text labels). |
 
 ## Table of Contents
 
@@ -37,8 +38,12 @@
   - [Scoped View for Regular Employees](#scoped-view-for-regular-employees)
 - [Interactions](#interactions)
   - [Node Selection and Detail Panel](#node-selection-and-detail-panel)
+  - [Resizable Detail Panel](#resizable-detail-panel)
+  - [Pin Toggle](#pin-toggle)
+  - [Employee Organisation Section](#employee-organisation-section)
   - [Focus Drill-Down](#focus-drill-down)
   - [Expand Hierarchy](#expand-hierarchy)
+  - [Progressive Next-Level Expansion](#progressive-next-level-expansion)
   - [Floating Action Icons](#floating-action-icons)
   - [Drag-and-Drop Management (HR Admin)](#drag-and-drop-management-hr-admin)
   - [Search](#search)
@@ -339,6 +344,49 @@ There is no popup context menu -- all navigation and actions are handled through
 
 **Double-click:** Double-clicking a card toggles the next level (expand/collapse one level of children). This is a shortcut equivalent to the chevron hover icon.
 
+### Resizable Detail Panel
+[^ toc](#table-of-contents)
+
+The detail panel supports drag-to-resize via a draggable splitter handle:
+
+- **Splitter handle:** 6px wide vertical bar on the left edge of the panel, with a subtle grab cursor
+- **Drag range:** 400px (minimum) to 800px (maximum)
+- **Stored in localStorage:** Panel width persisted as `pms-organogram-panel-width` so the user's preference survives page reloads
+- **Default width:** 480px (or min(480px, 45vw) on smaller viewports)
+- **Interaction:** Click and drag the splitter handle horizontally. The chart area resizes in real-time via the existing ResizeObserver
+
+### Pin Toggle
+[^ toc](#table-of-contents)
+
+A pushpin icon in the detail panel header controls whether the panel stays open when clicking elsewhere on the chart:
+
+- **Pinned (pushpin upright):** Panel stays open when clicking other nodes on the chart. Clicking a new node updates the panel content without closing it first. Panel stays open when clicking the chart background.
+- **Unpinned (pushpin tilted):** Panel auto-retracts when clicking the chart background (deselects node). Clicking a different node closes the current panel and opens it for the new node.
+- **State persisted in localStorage** as `pms-organogram-panel-pinned` (boolean)
+- **Default:** Unpinned
+
+### Employee Organisation Section
+[^ toc](#table-of-contents)
+
+The detail panel for employees shows an Organisation section with a sentence flow layout instead of separate labelled fields:
+
+**Sentence flow format:**
+
+> **Title** (job title) **in** Department (department name) **reports to** Manager (manager name)
+
+Example: **Team Lead** in **Engineering** reports to **Sarah Chen**
+
+- Each value is rendered as a Click-to-Edit field (see [CRUD Entity Form Standard -- Pattern 5](2026-03-22-crud-entity-form-standard.md#pattern-5-click-to-edit-inline-field-editor))
+- Title, Department, and Manager are Sage-synced: show amber info icon (i) with tooltip "Synced from Sage. Changes may be overwritten on next sync." instead of "Synced from Sage" text labels
+- Department and Manager values are clickable links in view mode (navigate to the entity)
+- In edit mode (HR Admin), clicking a value transforms it into an inline EntitySelector for FK fields or MudTextField for scalar fields
+- Non-HR-Admin users see read-only text with Sage tooltip icons
+
+**Sage tooltip convention (all entity forms):**
+- Replaces "Synced from Sage" text labels with a small amber info icon (i)
+- Tooltip on hover: "Synced from Sage. Changes may be overwritten on next sync."
+- Less visual clutter while preserving the ownership signal
+
 ### Focus Drill-Down
 [^ toc](#table-of-contents)
 
@@ -357,15 +405,27 @@ The expand (tree) floating icon recursively expands the hierarchy from the click
 
 - All collapsed children, grandchildren, etc. are expanded in one action
 - Useful for exploring a full department subtree without clicking each node individually
+- **Tooltip:** "Expand Full Hierarchy"
+
+### Progressive Next-Level Expansion
+[^ toc](#table-of-contents)
+
+The chevron floating icon progressively expands one level deeper each click:
+
+- First click: expands the immediate children of the clicked node
+- Second click: expands grandchildren (one level deeper)
+- Each subsequent click expands one more level
+- If all levels are already expanded, the next click collapses back to just the node's immediate children
+- **Tooltip:** "Expand Next Level"
 
 ### Floating Action Icons
 [^ toc](#table-of-contents)
 
 Each node card has three SVG hover action icons positioned above the card (hidden by default, appear on mouse hover):
 
-- **Magnifier icon** -- focus/drill-down into this node's subtree
-- **Tree icon** -- recursively expand full hierarchy from this node + auto-fit the view
-- **Chevron icon** -- toggle next level (expand/collapse one level of children)
+- **Magnifier icon** -- focus/drill-down into this node's subtree (tooltip: "Focus on Subtree")
+- **Tree icon** -- recursively expand full hierarchy from this node + auto-fit the view (tooltip: "Expand Full Hierarchy")
+- **Chevron icon** -- progressively expand one level deeper each click (tooltip: "Expand Next Level")
 
 Icons are pure SVG elements appended to the node `g` elements (not inside foreignObject). An invisible hit area rect above each card extends the hover zone to the icons. Icons use dark colours (#374151) against the white chart background. The built-in d3-org-chart expand/collapse button is hidden (`nodeButtonWidth(0).nodeButtonHeight(0)`) because it caused spatial overlap issues.
 

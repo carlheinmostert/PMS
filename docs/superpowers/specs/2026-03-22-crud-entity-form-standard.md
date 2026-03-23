@@ -8,6 +8,7 @@
 | 1.0 | 2026-03-22 | Initial spec: three relationship editing patterns (EntitySelector, InlineChildEditor, RelatedCollection), Sage override UX, form styling standard, per-entity application matrix |
 | 1.1 | 2026-03-22 | Renamed from "Relationship Editing & Form Standards" to "CRUD Entity Form Standard" to reflect broader scope as the central reference for all entity form conventions |
 | 1.2 | 2026-03-23 | Added Pattern 4: LinkableCollection for editable inverse collections (search-to-link, X-to-unlink). Updated Employee, Department, Goal entity tables. |
+| 1.3 | 2026-03-23 | Added Pattern 5: Click-to-Edit (Inline Field Editor) for editing scalar fields in place without switching to a separate edit layout. Five states (view, edit resting, active editing, dirty, saved), Tab rotation, batch save, Sage tooltip convention. Updated overview to five reusable components. |
 
 ## Table of Contents
 
@@ -20,6 +21,7 @@
   - [Pattern 2: InlineChildEditor (One-to-Many Owned)](#pattern-2-inlinechildeditor-one-to-many-owned)
   - [Pattern 3: RelatedCollection (Read-Only Inverse)](#pattern-3-relatedcollection-read-only-inverse)
   - [Pattern 4: LinkableCollection (Editable Inverse Collection)](#pattern-4-linkablecollection-editable-inverse-collection)
+  - [Pattern 5: Click-to-Edit (Inline Field Editor)](#pattern-5-click-to-edit-inline-field-editor)
 - [Sage Override UX](#sage-override-ux)
 - [Application to Entities](#application-to-entities)
   - [Employee Form](#employee-form)
@@ -36,7 +38,7 @@
 ## Overview
 [^ toc](#table-of-contents)
 
-Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Four reusable Blazor components handle all relationship types. A form styling standard ensures visual consistency.
+Central reference for all standards governing entity create/read/update/delete forms in PMS. Covers relationship editing patterns, form styling conventions, layout rules, and any future form-related standards. Five reusable Blazor components handle all relationship types and inline field editing. A form styling standard ensures visual consistency.
 
 Currently, each entity page implements its own ad-hoc approach to relationship editing -- some use MudSelect dropdowns, some use bespoke inline forms, and some hide relationships entirely. Form layouts vary in spacing, label style, and density. This spec establishes a single set of patterns that all entity pages must follow, starting with the three Phase 1 entities (Employee, Department, Goal) and extending to all future phases.
 
@@ -60,7 +62,7 @@ Currently, each entity page implements its own ad-hoc approach to relationship e
 ## Relationship Editing Patterns
 [^ toc](#table-of-contents)
 
-Four patterns cover every entity relationship in the PMS data model. Each pattern maps to a single reusable Blazor component.
+Five patterns cover every entity relationship and field editing need in the PMS data model. Patterns 1-4 handle relationships; Pattern 5 handles inline scalar field editing.
 
 ### Pattern 1: EntitySelector (Zero-to-One)
 [^ toc](#table-of-contents)
@@ -223,6 +225,70 @@ Four patterns cover every entity relationship in the PMS data model. Each patter
 | ShowOverrideWarning | bool | Shows the Sage override amber warning |
 | DefaultExpanded | bool | Whether to start expanded (default: false) |
 
+### Pattern 5: Click-to-Edit (Inline Field Editor)
+[^ toc](#table-of-contents)
+
+**Purpose:** For editing individual scalar fields directly in place, without switching to a separate edit mode layout. Maintains the visual flow of the form while enabling editing.
+
+**Five states:**
+
+| # | State | Appearance | Behaviour |
+|---|-------|------------|-----------|
+| 1 | View mode | Plain text, blue links for navigable values | No edit affordances visible |
+| 2 | Edit mode (resting) | Value shown with dashed underline (blue, `text-decoration-style: dashed`) and subtle pencil icon on hover. Light blue background on hover | Signals "I'm editable, click me" |
+| 3 | Edit mode (active/editing) | Clicked field transforms into an inline input (MudTextField, MudSelect, MudChipSet, etc.). Other fields stay as text. X button to cancel | Escape key also cancels |
+| 4 | Dirty | Field has been modified but not yet saved. Small amber dot or colour change indicates pending changes | Value differs from last-saved state |
+| 5 | Saved | After Save button is clicked, all dirty fields are persisted in a single API call | Returns to edit mode (resting) with updated values |
+
+**Tab rotation:**
+- Pressing Tab in an active editing field: closes current field, opens the next editable field on the form
+- Shift+Tab goes backward
+- Fields are ordered top-to-bottom, left-to-right as they appear on the form
+- Requires a tracked list of editable field IDs
+
+**Batch save (not auto-save):**
+- Changes accumulate in component state as "dirty" fields
+- A dirty indicator shows which fields have pending changes
+- The Save button persists all changes in one API call
+- This avoids chatty per-field API calls
+
+**Sage tooltip:**
+- Sage-synced fields show a small amber info icon (i) instead of "Synced from Sage" text labels
+- Hover shows tooltip: "Synced from Sage. Changes may be overwritten on next sync."
+- Applied to all Sage fields across all entity forms
+
+**Input types by field:**
+
+| Field Type | Edit Control |
+|---|---|
+| string | MudTextField (inline, dense) |
+| string? (nullable) | MudTextField with clear button |
+| enum | MudSelect (inline, dense) |
+| [Flags] enum | MudChipSet (multi-select) |
+| Guid? (FK) | EntitySelector (inline search) |
+| DateTime | MudDatePicker (inline) |
+| int/decimal | MudNumericField (inline) |
+| bool | MudCheckBox (inline) |
+
+**Component: ClickToEditField<T>**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| Value | T | Current value |
+| ValueChanged | EventCallback<T> | Fires when user modifies |
+| DisplayFunc | Func<T, string> | Format for display |
+| Label | string | Shown in bracket after value |
+| ReadOnly | bool | Disables editing |
+| EditTemplate | RenderFragment | Custom edit control |
+| IsDirty | bool (output) | Indicates pending changes |
+| FieldOrder | int | For Tab rotation |
+
+**Applicability:**
+- Employee: Title (read-only), Role, PhoneNumber, PreferredChannel, Department (FK), Manager (FK)
+- Department: Name (read-only), HeadId (FK)
+- Goal: Title, Description, Type, Status, Weight, DueDate, EmployeeId (FK), ParentGoalId (FK)
+- All future entity forms
+
 ## Sage Override UX
 [^ toc](#table-of-contents)
 
@@ -369,9 +435,11 @@ src/PMS.Web/Components/
   RelatedCollection.razor.cs      -- Code-behind with expand state and navigation
   LinkableCollection.razor        -- Editable inverse collection with search-to-link, X-to-unlink
   LinkableCollection.razor.cs     -- Code-behind with search, link/unlink callbacks
+  ClickToEditField.razor          -- Inline field editor with five-state lifecycle
+  ClickToEditField.razor.cs       -- Code-behind with Tab rotation, dirty tracking, cancel/save
 ```
 
-Each component is a generic Blazor component (`@typeparam TItem`) placed in the shared `Components` folder so all entity pages can reference them. No per-entity copies -- one component serves all use cases via parameters.
+Each component is a generic Blazor component (`@typeparam TItem` or `@typeparam T`) placed in the shared `Components` folder so all entity pages can reference them. No per-entity copies -- one component serves all use cases via parameters.
 
 ## Key Changes from Current State
 [^ toc](#table-of-contents)

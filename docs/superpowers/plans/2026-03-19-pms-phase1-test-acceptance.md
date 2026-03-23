@@ -31,6 +31,9 @@
     - [HR Admin Only](#hr-admin-only)
   - [Employee Directory Enhancements (`/employees`)](#employee-directory-enhancements-employees)
   - [CRUD Entity Form Standard](#crud-entity-form-standard)
+  - [Click-to-Edit](#click-to-edit)
+  - [Panel Features](#panel-features)
+  - [Organisation Section](#organisation-section)
   - [ERD Updates](#erd-updates)
 - [Acceptance Criteria -- API](#acceptance-criteria-api)
 - [Acceptance Criteria -- WhatsApp](#acceptance-criteria-whatsapp)
@@ -351,6 +354,39 @@ Run all tests: `dotnet test` from the solution root.
 | FS10 | Goal.ChildGoals visible as RelatedCollection (was hidden) | Not tested | |
 | FS11 | Department Head uses EntitySelector with search (replaces MudSelect dropdown) | Not tested | |
 | FS12 | KeyResults use InlineChildEditor with per-column IsReadOnly for status-dependent editability | Not tested | |
+
+### Click-to-Edit
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| CE1 | In view mode, no dashed underlines or edit affordances visible | Not tested | |
+| CE2 | In edit mode, editable fields show dashed underline | Not tested | |
+| CE3 | Hovering editable field shows pencil icon + blue background | Not tested | |
+| CE4 | Clicking editable field transforms to inline input | Not tested | |
+| CE5 | X button or Escape cancels inline edit | Not tested | |
+| CE6 | Tab key moves to next editable field | Not tested | |
+| CE7 | Modified fields show dirty indicator | Not tested | |
+| CE8 | Save button persists all dirty fields in one API call | Not tested | |
+
+### Panel Features
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| PF1 | Draggable splitter resizes detail panel (400-800px) | Not tested | |
+| PF2 | Pin toggle keeps panel open on chart clicks when pinned | Not tested | |
+| PF3 | Unpinned panel auto-retracts on chart background click | Not tested | |
+| PF4 | Panel width persisted in localStorage when pinned | Not tested | |
+
+### Organisation Section
+[^ toc](#table-of-contents)
+
+| # | Criteria | Status | Notes |
+|---|---------|--------|-------|
+| OS1 | Sentence flow: "Title (job title) in Department (department) reports to Manager (manager)" | Not tested | |
+| OS2 | Sage fields show amber info tooltip instead of text labels | Not tested | |
+| OS3 | Department head warning dialog when moving head to different department | Not tested | |
 
 ### ERD Updates
 [^ toc](#table-of-contents)
