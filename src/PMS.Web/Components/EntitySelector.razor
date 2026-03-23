@@ -36,15 +36,7 @@ else
 {
     @* ── Edit mode (ReadOnly=false) ─────────────────────────────────────────── *@
 
-    @* ── Sage override banner ── *@
-    @if (ShowOverrideWarning)
-    {
-        <div class="sage-warning mb-2">
-            <strong>Sage-managed field.</strong> Changing this value here will override the value
-            synced from Sage HR. The next Sage sync will not revert your change.
-        </div>
-    }
-
+    <div class="d-flex align-center gap-1">
     <MudAutocomplete T="TItem"
                      Label="@Label"
                      Value="_selectedItem"
@@ -64,6 +56,15 @@ else
             }
         </ItemTemplate>
     </MudAutocomplete>
+    @if (ShowOverrideWarning)
+    {
+        <MudTooltip Text="This field is synced from Sage. Changes made here will take effect immediately but may be overwritten on the next data sync. To make permanent, also update the record in Sage."
+                    Placement="Placement.Top" Arrow="true">
+            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                     Style="color: #d97706; cursor: help; margin-left: 4px; vertical-align: middle" />
+        </MudTooltip>
+    }
+    </div>
 
     @* ── Compact preview card shown when an item is selected ── *@
     @if (_selectedItem is not null && DisplayFunc is not null)
