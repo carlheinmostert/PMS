@@ -17,6 +17,14 @@
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Medium" Immediate="true" Clearable="true"
                       Style="min-width:320px" />
+        @if (_hasActiveFilters)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.FilterListOff"
+                       OnClick="ClearAllFilters">
+                Clear Filters
+            </MudButton>
+        }
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                    StartIcon="@Icons.Material.Filled.Add"
                    OnClick="@(() => Nav.NavigateTo("/goals/new"))">
@@ -43,7 +51,8 @@
 
 <MudTable Items="@_filteredGoals" Loading="@_loading" Hover="true" Striped="true" Dense="@_dense"
           OnRowClick="@(args => Nav.NavigateTo($"/goals/{args.Item!.Id}"))" T="GoalDto"
-          RowStyle="cursor: pointer;" AllowUnsorted="false">
+          RowStyle="cursor: pointer;" AllowUnsorted="false"
+          RowClassFunc="@GetRowClass">
     <HeaderContent>
         <MudTh><MudTableSortLabel SortBy="_sortByTitle">Title</MudTableSortLabel></MudTh>
         <MudTh Style="position:relative">
@@ -51,7 +60,7 @@
                 <MudTableSortLabel SortBy="_sortByEmployee">Employee</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showEmployeeFilter))"
-                               Color="@(_employeeFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_employeeFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showEmployeeFilter)
             {
@@ -73,7 +82,7 @@
                 <MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showStatusFilter))"
-                               Color="@(_statusFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_statusFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showStatusFilter)
             {
@@ -93,7 +102,7 @@
                 <MudTableSortLabel SortBy="_sortByType">Type</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showTypeFilter))"
-                               Color="@(_typeFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_typeFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showTypeFilter)
             {
@@ -152,6 +161,9 @@
 </MudTable>
 
 @code {
+    [SupplyParameterFromQuery(Name = "highlight")] public Guid? Highlight { get; set; }
+    private Guid? _highlightedId;
+
     private List<GoalDto> _goals = [];
     private bool _loading = true;
     private string _searchString = "";
@@ -160,7 +172,7 @@
     private List<string> _employeeNames = [];
 
     // Column filter state
-    private HashSet<string> _statusFilters = new() { "Active" };
+    private HashSet<string> _statusFilters = new();
     private HashSet<string> _typeFilters = new();
     private HashSet<string> _employeeFilters = new();
     private bool _showStatusFilter, _showTypeFilter, _showEmployeeFilter;
@@ -222,6 +234,19 @@
                 .Distinct()
                 .OrderBy(n => n)
                 .ToList();
+
+            if (Highlight.HasValue)
+            {
+                _highlightedId = Highlight;
+                // Move highlighted goal to top so it's on page 1
+                var idx = _goals.FindIndex(g => g.Id == Highlight);
+                if (idx > 0)
+                {
+                    var item = _goals[idx];
+                    _goals.RemoveAt(idx);
+                    _goals.Insert(0, item);
+                }
+            }
         }
         catch { /* API may not be running */ }
         finally { _loading = false; }
@@ -235,6 +260,13 @@
             _canManageGoals = Auth.IsHrAdmin() || Auth.IsManager();
             StateHasChanged();
         }
+
+        if (_highlightedId.HasValue)
+        {
+            _highlightedId = null; // only scroll once
+            await JS.InvokeVoidAsync("eval",
+                "setTimeout(() => document.querySelector('.pms-highlighted-row')?.scrollIntoView({behavior:'smooth', block:'center'}), 200)");
+        }
     }
 
     private void ToggleFilter(ref bool filterFlag)
@@ -247,6 +279,19 @@
         // Toggle the requested one
         filterFlag = !filterFlag;
     }
+
+    private bool _hasActiveFilters => _statusFilters.Count > 0 || _typeFilters.Count > 0 || _employeeFilters.Count > 0;
+
+    private void ClearAllFilters()
+    {
+        _statusFilters.Clear();
+        _typeFilters.Clear();
+        _employeeFilters.Clear();
+        CloseAllFilters();
+    }
+
+    private string GetRowClass(GoalDto goal, int _) =>
+        goal.Id == Highlight ? "pms-highlighted-row" : "";
 
     private void CloseAllFilters()
     {

@@ -1,7 +1,7 @@
 @namespace PMS.Web.Components
 @typeparam TItem
 
-<div class="pms-inline-child-editor">
+<div class="pms-inline-child-editor" @onkeydown="OnTableKeyDown">
     <table class="pms-child-table">
         <thead>
             <tr>
@@ -26,19 +26,36 @@
             }
             else
             {
-                @foreach (var item in Items)
+                @for (var rowIdx = 0; rowIdx < Items.Count; rowIdx++)
                 {
+                    var r = rowIdx;
+                    var item = Items[r];
                     <tr>
-                        @foreach (var col in Columns)
+                        @for (var colIdx = 0; colIdx < Columns.Count; colIdx++)
                         {
+                            var c = colIdx;
+                            var col = Columns[c];
+                            var cellReadOnly = ReadOnly || IsCellReadOnly(col, item);
+                            var isEditing = IsCellEditing(r, c);
+
                             <td>
-                                @if (ReadOnly || IsCellReadOnly(col, item))
+                                @if (isEditing && !cellReadOnly)
                                 {
-                                    @RenderReadOnlyCell(col, item)
+                                    <span class="cte-editing">
+                                        @RenderEditCell(col, item)
+                                        <span class="cte-cancel" @onclick="CancelCellEdit" title="Cancel editing">&#x2715;</span>
+                                    </span>
+                                }
+                                else if (!cellReadOnly)
+                                {
+                                    <span class="cte-editable pms-child-cte" @onclick="@(() => StartCellEdit(r, c))">
+                                        @RenderReadOnlyCell(col, item)
+                                        <svg class="cte-pencil" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                    </span>
                                 }
                                 else
                                 {
-                                    @RenderEditCell(col, item)
+                                    @RenderReadOnlyCell(col, item)
                                 }
                             </td>
                         }
@@ -77,21 +94,32 @@
             var isTrue = value is true || (value is decimal d && d >= 1m) || (value is int i && i >= 1);
             __builder.OpenElement(0, "span");
             __builder.AddAttribute(1, "class", isTrue ? "pms-child-bool-yes" : "pms-child-bool-no");
-            __builder.AddContent(2, isTrue ? "✓" : "—");
+            __builder.AddContent(2, isTrue ? "Yes" : "No");
             __builder.CloseElement();
         }
         else
         {
-            var display = value switch
+            var isEmpty = value is null || (value is string s && string.IsNullOrEmpty(s));
+            if (isEmpty && col.Placeholder is not null)
             {
-                null => "—",
-                decimal d when col.Format is not null => d.ToString(col.Format),
-                double d when col.Format is not null => d.ToString(col.Format),
-                _ => value.ToString() ?? "—"
-            };
-            __builder.OpenElement(0, "span");
-            __builder.AddContent(1, display);
-            __builder.CloseElement();
+                __builder.OpenElement(0, "span");
+                __builder.AddAttribute(1, "class", "cte-placeholder");
+                __builder.AddContent(2, col.Placeholder);
+                __builder.CloseElement();
+            }
+            else
+            {
+                var display = value switch
+                {
+                    null => "--",
+                    decimal d when col.Format is not null => d.ToString(col.Format),
+                    double d when col.Format is not null => d.ToString(col.Format),
+                    _ => value.ToString() ?? "--"
+                };
+                __builder.OpenElement(0, "span");
+                __builder.AddContent(1, display);
+                __builder.CloseElement();
+            }
         }
     };
 
@@ -129,7 +157,8 @@
                 __builder.AddAttribute(2, "Margin", Margin.Dense);
                 __builder.AddAttribute(3, "Variant", Variant.Outlined);
                 __builder.AddAttribute(4, "HideSpinButtons", true);
-                __builder.AddAttribute(5, "ValueChanged", EventCallback.Factory.Create<int>(this, v =>
+                __builder.AddAttribute(5, "Immediate", true);
+                __builder.AddAttribute(6, "ValueChanged", EventCallback.Factory.Create<int>(this, v =>
                 {
                     SetCellValue(col, item, v);
                 }));
@@ -152,9 +181,10 @@
                 __builder.AddAttribute(3, "Variant", Variant.Outlined);
                 __builder.AddAttribute(4, "HideSpinButtons", true);
                 __builder.AddAttribute(5, "Step", 0.01m);
+                __builder.AddAttribute(6, "Immediate", true);
                 if (col.Format is not null)
-                    __builder.AddAttribute(6, "Format", col.Format);
-                __builder.AddAttribute(7, "ValueChanged", EventCallback.Factory.Create<decimal>(this, v =>
+                    __builder.AddAttribute(7, "Format", col.Format);
+                __builder.AddAttribute(8, "ValueChanged", EventCallback.Factory.Create<decimal>(this, v =>
                 {
                     SetCellValue(col, item, v);
                 }));
@@ -194,7 +224,8 @@
                 __builder.AddAttribute(1, "Value", strValue);
                 __builder.AddAttribute(2, "Margin", Margin.Dense);
                 __builder.AddAttribute(3, "Variant", Variant.Outlined);
-                __builder.AddAttribute(4, "ValueChanged", EventCallback.Factory.Create<string>(this, v =>
+                __builder.AddAttribute(4, "Immediate", true);
+                __builder.AddAttribute(5, "ValueChanged", EventCallback.Factory.Create<string>(this, v =>
                 {
                     SetCellValue(col, item, v);
                 }));

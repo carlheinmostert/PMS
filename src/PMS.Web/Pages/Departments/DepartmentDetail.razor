@@ -166,9 +166,9 @@ else
     bool IEmbeddedForm.IsViewMode => IsViewMode;
     bool IEmbeddedForm.IsSaving => _saving;
     bool IEmbeddedForm.HasDirtyFields => HasDirtyFields;
-    async Task IEmbeddedForm.EnterEditMode() => EnterEditMode();
-    async Task IEmbeddedForm.Save() => await Save();
-    async Task IEmbeddedForm.CancelEdit() => CancelEdit();
+    async Task IEmbeddedForm.EnterEditMode() { EnterEditMode(); StateHasChanged(); }
+    async Task IEmbeddedForm.Save() { await Save(); StateHasChanged(); }
+    async Task IEmbeddedForm.CancelEdit() { CancelEdit(); StateHasChanged(); }
 
     private bool IsEditMode => _mode == FormMode.Edit;
     private bool IsViewMode => _mode == FormMode.View;

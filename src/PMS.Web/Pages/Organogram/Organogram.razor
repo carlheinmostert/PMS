@@ -461,7 +461,6 @@
     {
         if (_embeddedForm == null) return;
         await _embeddedForm.EnterEditMode();
-        await Task.Delay(50); // Let child render its new state
         StateHasChanged();
     }
 
@@ -469,7 +468,6 @@
     {
         if (_embeddedForm == null) return;
         await _embeddedForm.Save();
-        await Task.Delay(50);
         StateHasChanged();
     }
 
@@ -477,7 +475,6 @@
     {
         if (_embeddedForm == null) return;
         await _embeddedForm.CancelEdit();
-        await Task.Delay(50);
         StateHasChanged();
     }
 

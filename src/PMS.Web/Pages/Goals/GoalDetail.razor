@@ -3,12 +3,15 @@
 @page "/goals/{GoalId:guid}/edit"
 @using MudBlazor
 @using PMS.Web.Models
+
+@using System.Globalization
 @using PMS.Web.Components
 @inject HttpClient Http
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
 @inject IDialogService Dialog
 @inject AuthService AuthService
+@inject IJSRuntime JS
 
 <PageTitle>@PageTitle — PMS</PageTitle>
 
@@ -36,14 +39,14 @@
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
                                    Disabled="@(_saving || !HasDirtyFields)">
-                            @(_saving ? "Saving..." : "Save Changes")
+                            @(_saving ? "Saving..." : "Save")
                         </MudButton>
                         <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
                     }
                     @if (IsNewMode)
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
-                            @(_saving ? "Saving..." : "Create Goal")
+                            @(_saving ? "Saving..." : "Save")
                         </MudButton>
                         <MudButton Variant="Variant.Text" OnClick="@(() => Nav.NavigateTo("/goals"))">Cancel</MudButton>
                     }
@@ -73,58 +76,44 @@ else
             <div>
                 <div class="field-label">Status</div>
                 <div class="field-value">
-                    @if (IsNewMode)
+                    <ClickToEditField TItem="string" @ref="_statusField"
+                                      Value="@_editStatus" DisplayText="@_editStatus"
+                                      ReadOnly="@(IsNewMode || IsFieldReadOnly("status"))"
+                                      IsEditing="@(!IsNewMode && _editingField == "status")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("status", editing))"
+                                      FieldOrder="4">
+                        <EditTemplate>
+                            <MudSelect T="string" @bind-Value="_editStatus" Margin="Margin.Dense"
+                                       Variant="Variant.Outlined" Style="min-width:160px">
+                                <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
+                                <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                                <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+                                <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                    @if (_editingField != "status")
                     {
-                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_editStatus)" Class="mt-1">@_editStatus</MudChip>
-                    }
-                    else
-                    {
-                        <ClickToEditField TItem="string" @ref="_statusField"
-                                          Value="@_editStatus" DisplayText="@_editStatus"
-                                          ReadOnly="@IsFieldReadOnly("status")"
-                                          IsEditing="@(_editingField == "status")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("status", editing))"
-                                          FieldOrder="4">
-                            <EditTemplate>
-                                <MudSelect T="string" @bind-Value="_editStatus" Margin="Margin.Dense"
-                                           Variant="Variant.Outlined" Style="min-width:160px">
-                                    <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
-                                    <MudSelectItem Value="@("Active")">Active</MudSelectItem>
-                                    <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
-                                    <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
-                                </MudSelect>
-                            </EditTemplate>
-                        </ClickToEditField>
-                        @if (!(_editingField == "status"))
-                        {
-                            <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_editStatus)" Class="ml-1">@_editStatus</MudChip>
-                        }
+                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_editStatus)" Class="ml-1">@_editStatus</MudChip>
                     }
                 </div>
             </div>
             <div>
                 <div class="field-label">Weight</div>
                 <div class="field-value">
-                    @if (IsNewMode)
-                    {
-                        <MudNumericField T="int" @bind-Value="_editWeight" Label="Weight %" Margin="Margin.Dense"
-                                         Variant="Variant.Outlined" Min="0" Max="100" Style="max-width:120px" />
-                    }
-                    else
-                    {
-                        <ClickToEditField TItem="int" @ref="_weightField"
-                                          Value="@_editWeight" DisplayText="@($"{_editWeight}%")"
-                                          ReadOnly="@IsFieldReadOnly("weight")"
-                                          IsEditing="@(_editingField == "weight")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("weight", editing))"
-                                          FieldOrder="5">
-                            <EditTemplate>
-                                <MudNumericField T="int" @bind-Value="_editWeight" Margin="Margin.Dense"
-                                                 Variant="Variant.Outlined" Min="0" Max="100"
-                                                 Style="max-width:120px" />
-                            </EditTemplate>
-                        </ClickToEditField>
-                    }
+                    <ClickToEditField TItem="int" @ref="_weightField"
+                                      Value="@_editWeight" DisplayText="@($"{_editWeight}%")"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("weight"))"
+                                      IsEditing="@(_editingField == "weight")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("weight", editing))"
+
+                                      FieldOrder="5">
+                        <EditTemplate>
+                            <MudNumericField T="int" @bind-Value="_editWeight" Immediate="true"
+                                             Margin="Margin.Dense" Variant="Variant.Outlined"
+                                             Min="0" Max="100" Style="max-width:120px" />
+                        </EditTemplate>
+                    </ClickToEditField>
                 </div>
             </div>
             <div class="field-full">
@@ -142,106 +131,99 @@ else
         @* ── Goal Definition ── *@
         <div class="section-header">Goal Details</div>
 
-        @if (IsNewMode)
-        {
-            @* New mode: standard form fields *@
-            <div class="field-grid mb-3">
-                <div class="field-full">
-                    <MudTextField @bind-Value="_editTitle" Label="Goal Title" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </div>
-                <div class="field-full">
-                    <MudTextField @bind-Value="_editDescription" Label="Description" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </div>
-                <div>
-                    <MudSelect @bind-Value="_editType" Label="Goal Type" Variant="Variant.Outlined" Margin="Margin.Dense">
-                        <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
-                        <MudSelectItem Value="@("Team")">Team</MudSelectItem>
-                        <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
-                    </MudSelect>
-                </div>
-                <div>
-                    <MudDatePicker @bind-Date="_editDueDate" Label="Due Date" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <div class="field-grid mb-3">
+            <div class="field-full">
+                <div class="field-label">Title</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_titleField"
+                                      Value="@_editTitle" DisplayText="@(string.IsNullOrWhiteSpace(_editTitle) ? (IsFieldEffectivelyReadOnly("title") ? "\u2014" : "Add title") : _editTitle)"
+                                      PlaceholderText="Add title"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("title"))"
+                                      IsEditing="@(_editingField == "title")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("title", editing))"
+
+                                      FieldOrder="1">
+                        <EditTemplate>
+                            <MudTextField T="string" @bind-Value="_editTitle" Immediate="true"
+                                          Margin="Margin.Dense" Variant="Variant.Outlined"
+                                          Placeholder="Goal title..." Style="min-width:300px" />
+                        </EditTemplate>
+                    </ClickToEditField>
                 </div>
             </div>
-        }
-        else
-        {
-            @* View/Edit mode: ClickToEditField pattern *@
-            <div class="field-grid mb-3">
-                <div class="field-full">
-                    <div class="field-label">Title</div>
-                    <div class="field-value">
-                        <ClickToEditField TItem="string" @ref="_titleField"
-                                          Value="@_editTitle" DisplayText="@_editTitle"
-                                          ReadOnly="@IsFieldReadOnly("title")"
-                                          IsEditing="@(_editingField == "title")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("title", editing))"
-                                          FieldOrder="1">
-                            <EditTemplate>
-                                <MudTextField T="string" @bind-Value="_editTitle" Immediate="true"
+            <div class="field-full">
+                <div class="field-label">Description</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_descriptionField"
+                                      Value="@_editDescription"
+                                      DisplayText="@(string.IsNullOrWhiteSpace(_editDescription) ? (IsFieldEffectivelyReadOnly("description") ? "\u2014" : "Add description") : _editDescription)"
+                                      PlaceholderText="Add description"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("description"))"
+                                      IsEditing="@(_editingField == "description")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("description", editing))"
+
+                                      FieldOrder="2">
+                        <EditTemplate>
+                            <MudTextField T="string" @bind-Value="_editDescription" Immediate="true"
+                                          Lines="3" Margin="Margin.Dense" Variant="Variant.Outlined"
+                                          Placeholder="Describe the goal..." Style="min-width:400px" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Type</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_typeField"
+                                      Value="@_editType" DisplayText="@_editType"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("type"))"
+                                      IsEditing="@(_editingField == "type")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("type", editing))"
+
+                                      FieldOrder="3">
+                        <EditTemplate>
+                            <MudSelect T="string" @bind-Value="_editType" Margin="Margin.Dense"
+                                       Variant="Variant.Outlined" Style="min-width:160px">
+                                <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
+                                <MudSelectItem Value="@("Team")">Team</MudSelectItem>
+                                <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Due Date</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_dueDateField"
+                                      Value="@(_editDueDate?.ToString("d MMM yyyy") ?? (IsFieldEffectivelyReadOnly("dueDate") ? "\u2014" : "Set due date"))"
+                                      DisplayText="@(_editDueDate?.ToString("d MMM yyyy") ?? (IsFieldEffectivelyReadOnly("dueDate") ? "\u2014" : "Set due date"))"
+                                      PlaceholderText="Set due date"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("dueDate"))"
+                                      IsEditing="@(_editingField == "dueDate")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("dueDate", editing))"
+
+                                      FieldOrder="6">
+                        <EditTemplate>
+                            <div style="display:flex;align-items:center;gap:4px;min-width:220px">
+                                <MudTextField T="string" @bind-Value="_editDueDateText" Immediate="true"
                                               Margin="Margin.Dense" Variant="Variant.Outlined"
-                                              Placeholder="Goal title..." Style="min-width:300px" />
-                            </EditTemplate>
-                        </ClickToEditField>
-                    </div>
-                </div>
-                <div class="field-full">
-                    <div class="field-label">Description</div>
-                    <div class="field-value">
-                        <ClickToEditField TItem="string" @ref="_descriptionField"
-                                          Value="@_editDescription"
-                                          DisplayText="@(string.IsNullOrWhiteSpace(_editDescription) ? "—" : _editDescription)"
-                                          ReadOnly="@IsFieldReadOnly("description")"
-                                          IsEditing="@(_editingField == "description")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("description", editing))"
-                                          FieldOrder="2">
-                            <EditTemplate>
-                                <MudTextField T="string" @bind-Value="_editDescription" Immediate="true"
-                                              Lines="3" Margin="Margin.Dense" Variant="Variant.Outlined"
-                                              Placeholder="Describe the goal..." Style="min-width:400px" />
-                            </EditTemplate>
-                        </ClickToEditField>
-                    </div>
-                </div>
-                <div>
-                    <div class="field-label">Type</div>
-                    <div class="field-value">
-                        <ClickToEditField TItem="string" @ref="_typeField"
-                                          Value="@_editType" DisplayText="@_editType"
-                                          ReadOnly="@IsFieldReadOnly("type")"
-                                          IsEditing="@(_editingField == "type")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("type", editing))"
-                                          FieldOrder="3">
-                            <EditTemplate>
-                                <MudSelect T="string" @bind-Value="_editType" Margin="Margin.Dense"
-                                           Variant="Variant.Outlined" Style="min-width:160px">
-                                    <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
-                                    <MudSelectItem Value="@("Team")">Team</MudSelectItem>
-                                    <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
-                                </MudSelect>
-                            </EditTemplate>
-                        </ClickToEditField>
-                    </div>
-                </div>
-                <div>
-                    <div class="field-label">Due Date</div>
-                    <div class="field-value">
-                        <ClickToEditField TItem="string" @ref="_dueDateField"
-                                          Value="@(_editDueDate?.ToString("d MMM yyyy") ?? "—")"
-                                          DisplayText="@(_editDueDate?.ToString("d MMM yyyy") ?? "—")"
-                                          ReadOnly="@IsFieldReadOnly("dueDate")"
-                                          IsEditing="@(_editingField == "dueDate")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("dueDate", editing))"
-                                          FieldOrder="6">
-                            <EditTemplate>
-                                <MudDatePicker @bind-Date="_editDueDate" Margin="Margin.Dense"
-                                               Variant="Variant.Outlined" Style="min-width:180px" />
-                            </EditTemplate>
-                        </ClickToEditField>
-                    </div>
+                                              Placeholder="e.g. 8 Oct 2026"
+                                              Style="flex:1"
+                                              Error="@_dueDateError"
+                                              ErrorText="Invalid date" />
+                                <MudDatePicker @ref="_dueDatePicker" Date="_editDueDate"
+                                               DateChanged="OnDatePickerChanged"
+                                               PickerVariant="PickerVariant.Dialog"
+                                               Adornment="Adornment.Start"
+                                               AdornmentIcon="@Icons.Material.Filled.CalendarMonth"
+                                               Class="pms-date-icon-only" />
+                            </div>
+                        </EditTemplate>
+                    </ClickToEditField>
                 </div>
             </div>
-        }
+        </div>
 
         <div class="section-divider"></div>
 
@@ -252,68 +234,39 @@ else
             <div>
                 <div class="field-label">Employee</div>
                 <div class="field-value">
-                    @if (IsNewMode)
-                    {
-                        <EntitySelector TItem="EmployeeListDto"
-                                        Label="Employee"
-                                        Value="@_employeeId"
-                                        ReadOnly="true"
-                                        InitialDisplayText="@(_goal?.EmployeeName ?? "")"
-                                        DisplayFunc="@(e => e.FullName)"
-                                        NavigateUrl="@(e => $"/employees/{e.Id}")"
-                                        IdFunc="@(e => e.Id)" />
-                    }
-                    else
-                    {
-                        <ClickToEditField TItem="Guid" Value="@_employeeId"
-                                          DisplayText="@(_goal?.EmployeeName ?? "—")"
-                                          ReadOnly="true"
-                                          NavigateUrl="@($"/employees/{_employeeId}")" />
-                    }
+                    <ClickToEditField TItem="Guid" Value="@_employeeId"
+                                      DisplayText="@(_goal?.EmployeeName ?? "—")"
+                                      ReadOnly="true"
+                                      NavigateUrl="@(_employeeId != Guid.Empty ? $"/employees/{_employeeId}" : null)" />
                 </div>
             </div>
             <div>
                 <div class="field-label">Parent Goal</div>
                 <div class="field-value">
-                    @if (IsNewMode)
-                    {
-                        <EntitySelector TItem="GoalDto"
-                                        Label="Parent Goal"
-                                        Value="@_parentGoalId"
-                                        ValueChanged="@(id => { _parentGoalId = id; })"
-                                        ReadOnly="false"
-                                        InitialDisplayText="@(_goal?.ParentGoalTitle ?? "")"
-                                        SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<GoalDto>>($"api/v1/goals?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                        DisplayFunc="@(g => g.Title)"
-                                        DetailFunc="@(g => $"{g.Status} · {g.EmployeeName}")"
-                                        NavigateUrl="@(g => $"/goals/{g.Id}")"
-                                        IdFunc="@(g => g.Id)" />
-                    }
-                    else
-                    {
-                        <ClickToEditField TItem="string" @ref="_parentGoalField"
-                                          Value="@(_parentGoalId?.ToString() ?? "")"
-                                          DisplayText="@(_goal?.ParentGoalTitle ?? "—")"
-                                          ReadOnly="@IsFieldReadOnly("parentGoal")"
-                                          IsEditing="@(_editingField == "parentGoal")"
-                                          IsEditingChanged="@(editing => OnFieldEditingChanged("parentGoal", editing))"
-                                          NavigateUrl="@(_parentGoalId.HasValue ? $"/goals/{_parentGoalId}" : null)"
-                                          FieldOrder="7">
-                            <EditTemplate>
-                                <EntitySelector TItem="GoalDto"
-                                                Label="Parent Goal"
-                                                Value="@_parentGoalId"
-                                                ValueChanged="@(id => { _parentGoalId = id; _editingField = null; StateHasChanged(); })"
-                                                ReadOnly="false"
-                                                InitialDisplayText="@(_goal?.ParentGoalTitle ?? "")"
-                                                SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<GoalDto>>($"api/v1/goals?search={Uri.EscapeDataString(text)}")) ?? [])"
-                                                DisplayFunc="@(g => g.Title)"
-                                                DetailFunc="@(g => $"{g.Status} · {g.EmployeeName}")"
-                                                NavigateUrl="@(g => $"/goals/{g.Id}")"
-                                                IdFunc="@(g => g.Id)" />
-                            </EditTemplate>
-                        </ClickToEditField>
-                    }
+                    <ClickToEditField TItem="string" @ref="_parentGoalField"
+                                      Value="@(_parentGoalId?.ToString() ?? "")"
+                                      DisplayText="@(_goal?.ParentGoalTitle ?? (IsFieldEffectivelyReadOnly("parentGoal") ? "\u2014" : "Set parent goal"))"
+                                      PlaceholderText="Set parent goal"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("parentGoal"))"
+                                      IsEditing="@(_editingField == "parentGoal")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("parentGoal", editing))"
+
+                                      NavigateUrl="@(_parentGoalId.HasValue ? $"/goals/{_parentGoalId}" : null)"
+                                      FieldOrder="7">
+                        <EditTemplate>
+                            <EntitySelector TItem="GoalDto"
+                                            Label="Parent Goal"
+                                            Value="@_parentGoalId"
+                                            ValueChanged="@(id => { _parentGoalId = id; if (!IsNewMode) { _editingField = null; } StateHasChanged(); })"
+                                            ReadOnly="false"
+                                            InitialDisplayText="@(_goal?.ParentGoalTitle ?? "")"
+                                            SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<GoalDto>>($"api/v1/goals?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                            DisplayFunc="@(g => g.Title)"
+                                            DetailFunc="@(g => $"{g.Status} · {g.EmployeeName}")"
+                                            NavigateUrl="@(g => $"/goals/{g.Id}")"
+                                            IdFunc="@(g => g.Id)" />
+                        </EditTemplate>
+                    </ClickToEditField>
                 </div>
             </div>
         </div>
@@ -383,9 +336,9 @@ else
     bool IEmbeddedForm.IsViewMode => IsViewMode;
     bool IEmbeddedForm.IsSaving => _saving;
     bool IEmbeddedForm.HasDirtyFields => HasDirtyFields;
-    async Task IEmbeddedForm.EnterEditMode() => EnterEditMode();
-    async Task IEmbeddedForm.Save() => await Save();
-    async Task IEmbeddedForm.CancelEdit() => CancelEdit();
+    async Task IEmbeddedForm.EnterEditMode() { EnterEditMode(); StateHasChanged(); }
+    async Task IEmbeddedForm.Save() { await Save(); StateHasChanged(); }
+    async Task IEmbeddedForm.CancelEdit() { CancelEdit(); StateHasChanged(); }
 
     private bool IsNewMode => _mode == FormMode.New;
     private bool IsEditMode => _mode == FormMode.Edit;
@@ -397,7 +350,7 @@ else
     // Draft: everything editable. Active: definition locked. Completed/Cancelled: all locked.
     private bool CanEditDefinition => (IsNewMode || IsEditMode) && IsDraft;
     private bool CanEditKeyResultDefinition => CanEditDefinition;
-    private bool CanEditProgress => IsEditMode && !IsTerminalStatus;
+    private bool CanEditProgress => IsEditMode && _editStatus == "Active";
 
     private string PageTitle => _mode switch
     {
@@ -421,6 +374,10 @@ else
     private int _progress;
     private int _manualProgress;
     private DateTime? _editDueDate;
+    private string _editDueDateText = "";
+    private bool _dueDateError;
+
+    private MudDatePicker? _dueDatePicker;
     private List<EditableKeyResult> _keyResults = [];
     private Guid _employeeId;
     private Guid? _parentGoalId;
@@ -447,7 +404,7 @@ else
     private ClickToEditField<string>? _parentGoalField;
 
     // Tab rotation field ordering
-    private readonly string[] _fieldOrder = ["title", "description", "type", "status", "weight", "dueDate", "parentGoal"];
+    private readonly string[] _fieldOrder = ["status", "weight", "title", "description", "type", "dueDate", "parentGoal"];
 
     private List<BreadcrumbItem> _breadcrumbs = [];
 
@@ -478,11 +435,31 @@ else
     // ── InlineChildEditor column definitions ──
     private List<ColumnDefinition<EditableKeyResult>> _krColumns = [];
 
+    private Guid? _previousGoalId;
+
     protected override void OnInitialized()
     {
+        _previousGoalId = GoalId;
         DetermineMode();
         UpdateBreadcrumbs();
         BuildKrColumns();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Detect same-component navigation (e.g., /goals/new -> /goals/{id})
+        if (GoalId != _previousGoalId)
+        {
+            _previousGoalId = GoalId;
+            DetermineMode();
+            if (GoalId.HasValue)
+            {
+                await AuthService.GetTokenAsync();
+                await LoadGoal();
+            }
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
     }
 
     private void BuildKrColumns()
@@ -496,7 +473,8 @@ else
                 Width = "35%",
                 GetValue = kr => kr.Title,
                 SetValue = (kr, v) => kr.Title = v?.ToString() ?? "",
-                IsReadOnly = kr => _editStatus != "Draft"
+                IsReadOnly = kr => _editStatus != "Draft",
+                Placeholder = "Add key result"
             },
             new ColumnDefinition<EditableKeyResult>
             {
@@ -515,7 +493,8 @@ else
                 Width = "15%",
                 GetValue = kr => kr.TargetValue,
                 SetValue = (kr, v) => kr.TargetValue = v is decimal d ? d : 0m,
-                IsReadOnly = kr => _editStatus != "Draft"
+                IsReadOnly = kr => _editStatus != "Draft",
+                Placeholder = "Set target"
             },
             new ColumnDefinition<EditableKeyResult>
             {
@@ -528,7 +507,8 @@ else
                     kr.CurrentValue = v is decimal d ? d : 0m;
                     _krDirty = true;
                 },
-                IsReadOnly = kr => _editStatus == "Completed" || _editStatus == "Cancelled"
+                IsReadOnly = kr => _editStatus == "Completed" || _editStatus == "Cancelled",
+                Placeholder = "Set value"
             },
             new ColumnDefinition<EditableKeyResult>
             {
@@ -542,6 +522,8 @@ else
             }
         ];
     }
+
+    private bool _needsFocusAfterRender;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -562,8 +544,16 @@ else
             }
 
             UpdateBreadcrumbs();
+            FocusFirstEditableField();
+            _needsFocusAfterRender = true;
             StateHasChanged();
         }
+        else if (_needsFocusAfterRender)
+        {
+            _needsFocusAfterRender = false;
+            await JS.InvokeVoidAsync("eval", "document.querySelector('.cte-editing input, .cte-editing textarea')?.focus()");
+        }
+
     }
 
     private void DetermineMode()
@@ -630,6 +620,7 @@ else
         _progress = _goal.Progress;
         _manualProgress = _goal.Progress;
         _editDueDate = _goal.DueDate?.ToLocalTime();
+        _editDueDateText = _editDueDate?.ToString("d MMM yyyy") ?? "";
         _employeeId = _goal.EmployeeId;
         _parentGoalId = _goal.ParentGoalId;
         _krDirty = false;
@@ -670,9 +661,30 @@ else
         PopulateEditFields();
         _mode = FormMode.Edit;
         UpdateBreadcrumbs();
+        FocusFirstEditableField();
+        _needsFocusAfterRender = true;
         if (!Embedded)
             Nav.NavigateTo($"/goals/{GoalId}/edit", replace: true);
     }
+
+    private void FocusFirstEditableField()
+    {
+        foreach (var field in _fieldOrder)
+        {
+            if (!IsFieldEffectivelyReadOnly(field))
+            {
+                _editingField = field;
+                return;
+            }
+        }
+    }
+
+    // Matches the ReadOnly logic used in the template for each field
+    private bool IsFieldEffectivelyReadOnly(string fieldName) => fieldName switch
+    {
+        "status" => IsNewMode || IsFieldReadOnly(fieldName),
+        _ => !IsNewMode ? IsFieldReadOnly(fieldName) : false
+    };
 
     private void CancelEdit()
     {
@@ -718,14 +730,17 @@ else
                 if (response.IsSuccessStatusCode)
                 {
                     Snackbar.Add("Goal created", Severity.Success);
+                    _saving = false;
                     var created = await response.Content.ReadFromJsonAsync<GoalDetailDto>();
-                    if (created is not null)
-                        Nav.NavigateTo($"/goals/{created.Id}");
-                    else
-                        Nav.NavigateTo("/goals");
+                    var createdId = created?.Id ?? Guid.Empty;
+                    Nav.NavigateTo($"/goals?highlight={createdId}");
+                    return;
                 }
                 else
-                    Snackbar.Add($"Failed to create goal: {response.StatusCode}", Severity.Error);
+                {
+                    var body = await response.Content.ReadAsStringAsync();
+                    Snackbar.Add($"Failed to create goal: {body}", Severity.Error);
+                }
             }
             else
             {
@@ -816,6 +831,8 @@ else
 
     private void OnFieldEditingChanged(string fieldName, bool editing)
     {
+        if (fieldName == "dueDate" && !editing)
+            ParseDueDate();
         _editingField = editing ? fieldName : null;
     }
 
@@ -829,10 +846,15 @@ else
             return;
         }
 
-        if (e.Key == "Tab" && IsEditMode)
+        if (e.Key == "Tab" && (IsEditMode || IsNewMode))
         {
-            var currentIndex = Array.IndexOf(_fieldOrder, _editingField);
+            var currentField = _editingField;
+            var currentIndex = Array.IndexOf(_fieldOrder, currentField);
             if (currentIndex < 0) return;
+
+            // Parse date if leaving dueDate via Tab
+            if (currentField == "dueDate")
+                ParseDueDate();
 
             // Close current field
             _editingField = null;
@@ -843,13 +865,58 @@ else
             {
                 var nextIndex = (currentIndex + i * direction + _fieldOrder.Length) % _fieldOrder.Length;
                 var candidate = _fieldOrder[nextIndex];
-                if (!IsFieldReadOnly(candidate))
+                if (!IsFieldEffectivelyReadOnly(candidate))
                 {
                     _editingField = candidate;
                     break;
                 }
             }
         }
+    }
+
+    private void ParseDueDate()
+    {
+        if (string.IsNullOrWhiteSpace(_editDueDateText))
+        {
+            _editDueDate = null;
+            _dueDateError = false;
+            StateHasChanged();
+            return;
+        }
+
+        string[] formats = [
+            "d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "dd MMMM yyyy",
+            "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy",
+            "d MMM", "dd MMM", "d MMMM", "dd MMMM"
+        ];
+
+        if (DateTime.TryParseExact(_editDueDateText, formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsed))
+        {
+            if (parsed.Year == 1)
+                parsed = new DateTime(DateTime.Now.Year, parsed.Month, parsed.Day);
+            _editDueDate = parsed;
+            _editDueDateText = parsed.ToString("d MMM yyyy");
+            _dueDateError = false;
+        }
+        else if (DateTime.TryParse(_editDueDateText, out parsed))
+        {
+            _editDueDate = parsed;
+            _editDueDateText = parsed.ToString("d MMM yyyy");
+            _dueDateError = false;
+        }
+        else
+        {
+            _dueDateError = true;
+        }
+        StateHasChanged();
+    }
+
+    private void OnDatePickerChanged(DateTime? date)
+    {
+        _editDueDate = date;
+        _editDueDateText = date?.ToString("d MMM yyyy") ?? "";
+        StateHasChanged();
     }
 
     // ── Helpers ──

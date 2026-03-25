@@ -19,6 +19,8 @@ public partial class ClickToEditField<TItem>
     [Parameter] public bool ShowSageTooltip { get; set; }
     [Parameter] public string SageTooltipText { get; set; } = "Synced from Sage. Changes may be overwritten on next sync.";
     [Parameter] public string? NavigateUrl { get; set; }
+    [Parameter] public bool HideCancel { get; set; }
+    [Parameter] public string? PlaceholderText { get; set; }
 
     public bool IsDirty => !EqualityComparer<TItem>.Default.Equals(Value, _originalValue);
 

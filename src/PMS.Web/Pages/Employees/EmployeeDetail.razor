@@ -11,38 +11,38 @@
 
 <PageTitle>@PageTitle — PMS</PageTitle>
 
-@* ── Sticky Header: Breadcrumbs + Title + Actions ── *@
-<div style="@(Embedded ? "padding-bottom: 8px;" : "position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;")">
-    @if (!Embedded)
-    {
+@* ── Sticky Header: Breadcrumbs + Title + Actions (hidden when embedded) ── *@
+@if (!Embedded)
+{
+    <div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
         <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
-    }
 
-    @if (!_loading && _employee is not null)
-    {
-        <MudGrid Class="mt-1">
-            <MudItem xs="12" md="8" Class="d-flex align-center">
-                <MudText Typo="Typo.h4">@PageTitle</MudText>
-            </MudItem>
-            <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
-                @if (IsViewMode)
-                {
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
-                               OnClick="EnterEditMode">Edit</MudButton>
-                }
-                @if (IsEditMode)
-                {
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
-                               Disabled="@(_saving || !HasDirtyFields)">
-                        @(_saving ? "Saving..." : "Save Changes")
-                    </MudButton>
-                    <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
-                }
-            </MudItem>
-        </MudGrid>
-    }
-    <MudDivider Class="mt-2" />
-</div>
+        @if (!_loading && _employee is not null)
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="12" md="8" Class="d-flex align-center">
+                    <MudText Typo="Typo.h4">@PageTitle</MudText>
+                </MudItem>
+                <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                    @if (IsViewMode)
+                    {
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="EnterEditMode">Edit</MudButton>
+                    }
+                    @if (IsEditMode)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
+                                   Disabled="@(_saving || !HasDirtyFields)">
+                            @(_saving ? "Saving..." : "Save Changes")
+                        </MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                    }
+                </MudItem>
+            </MudGrid>
+        }
+        <MudDivider Class="mt-2" />
+    </div>
+}
 
 @if (_loading)
 {
@@ -128,7 +128,8 @@ else
 
             @* Department — inline editable for HR Admin *@
             <ClickToEditField TItem="Guid?" Value="@_employee.DepartmentId"
-                              DisplayText="@(_employee.DepartmentName ?? "--")"
+                              DisplayText="@(_employee.DepartmentName ?? (!_isHrAdmin || IsViewMode ? "\u2014" : "Set department"))"
+                              PlaceholderText="Set department"
                               ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="department"
                               IsEditing="@(_editingField == "department")"
                               IsEditingChanged="@(editing => OnFieldEditingChanged("department", editing))"
@@ -163,7 +164,8 @@ else
 
             @* Manager — inline editable for HR Admin *@
             <ClickToEditField TItem="Guid?" Value="@_employee.ManagerId"
-                              DisplayText="@(_employee.ManagerName ?? "--")"
+                              DisplayText="@(_employee.ManagerName ?? (!_isHrAdmin || IsViewMode ? "\u2014" : "Set manager"))"
+                              PlaceholderText="Set manager"
                               ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="manager"
                               IsEditing="@(_editingField == "manager")"
                               IsEditingChanged="@(editing => OnFieldEditingChanged("manager", editing))"
@@ -248,7 +250,8 @@ else
                 <div class="field-value">
                     <ClickToEditField TItem="string" @ref="_phoneField"
                                       Value="@_editPhoneNumber"
-                                      DisplayText="@(string.IsNullOrWhiteSpace(_editPhoneNumber) ? "—" : _editPhoneNumber)"
+                                      DisplayText="@(string.IsNullOrWhiteSpace(_editPhoneNumber) ? (IsViewMode || (!_isHrAdmin && !_isOwnProfile) ? "\u2014" : "Add phone number") : _editPhoneNumber)"
+                                      PlaceholderText="Add phone number"
                                       ReadOnly="@(IsViewMode || (!_isHrAdmin && !_isOwnProfile))"
                                       IsEditing="@(_editingField == "phone")"
                                       IsEditingChanged="@(editing => OnFieldEditingChanged("phone", editing))"
@@ -320,6 +323,8 @@ else
     </div>
 }
 
+@implements IEmbeddedForm
+
 @code {
     [Parameter] public Guid EmployeeId { get; set; }
     [Parameter] public bool Embedded { get; set; }
@@ -327,6 +332,15 @@ else
     // ── Mode logic ──
     private enum FormMode { View, Edit }
     private FormMode _mode;
+
+    // IEmbeddedForm explicit interface + private accessors
+    bool IEmbeddedForm.IsEditMode => IsEditMode;
+    bool IEmbeddedForm.IsViewMode => IsViewMode;
+    bool IEmbeddedForm.IsSaving => _saving;
+    bool IEmbeddedForm.HasDirtyFields => HasDirtyFields;
+    async Task IEmbeddedForm.EnterEditMode() { EnterEditMode(); StateHasChanged(); }
+    async Task IEmbeddedForm.Save() { await Save(); StateHasChanged(); }
+    async Task IEmbeddedForm.CancelEdit() { CancelEdit(); StateHasChanged(); }
 
     private bool IsEditMode => _mode == FormMode.Edit;
     private bool IsViewMode => _mode == FormMode.View;
@@ -469,6 +483,7 @@ else
         PopulateEditFields();
         _mode = FormMode.Edit;
         UpdateBreadcrumbs();
+        _editingField = _fieldOrder[0];
         if (!Embedded)
             Nav.NavigateTo($"/employees/{EmployeeId}/edit", replace: true);
     }

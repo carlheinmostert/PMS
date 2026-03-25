@@ -5,13 +5,20 @@
 {
     <span class="cte-editing">
         @EditTemplate
-        <span class="cte-cancel" @onclick="Cancel" title="Cancel editing">&#x2715;</span>
+        @if (!HideCancel)
+        {
+            <span class="cte-cancel" @onclick="Cancel" title="Cancel editing">&#x2715;</span>
+        }
     </span>
 }
 else if (!ReadOnly)
 {
     <span class="cte-editable" @onclick="StartEditing">
-        @if (NavigateUrl != null)
+        @if (PlaceholderText != null && DisplayText == PlaceholderText)
+        {
+            <span class="cte-placeholder">@DisplayText</span>
+        }
+        else if (NavigateUrl != null)
         {
             <span style="font-weight:600;color:#2563eb">@DisplayText</span>
         }

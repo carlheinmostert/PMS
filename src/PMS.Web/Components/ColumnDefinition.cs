@@ -12,4 +12,5 @@ public class ColumnDefinition<TItem>
     public List<string>? Options { get; set; } // For Select type
     public string? Format { get; set; } // For Number/Decimal
     public Func<TItem, bool>? IsReadOnly { get; set; } // Per-item, per-column read-only
+    public string? Placeholder { get; set; } // Instructive text for empty cells
 }

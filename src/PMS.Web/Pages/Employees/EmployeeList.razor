@@ -16,6 +16,14 @@
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Medium" Immediate="true" Clearable="true"
                       Style="min-width:320px" />
+        @if (_hasActiveFilters)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.FilterListOff"
+                       OnClick="ClearAllFilters">
+                Clear Filters
+            </MudButton>
+        }
         <MudTooltip Text="Export to CSV">
             <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
         </MudTooltip>
@@ -47,7 +55,7 @@
                 <MudTableSortLabel SortBy="_sortByDepartment">Department</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showDeptFilter))"
-                               Color="@(_deptFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_deptFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showDeptFilter)
             {
@@ -70,7 +78,7 @@
                 <MudTableSortLabel SortBy="_sortByRole">Role</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showRoleFilter))"
-                               Color="@(_roleFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_roleFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showRoleFilter)
             {
@@ -92,7 +100,7 @@
                 <MudTableSortLabel SortBy="_sortByChannel">Ch</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showChannelFilter))"
-                               Color="@(_channelFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_channelFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showChannelFilter)
             {
@@ -112,7 +120,7 @@
                 <MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel>
                 <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
                                OnClick="@(() => ToggleFilter(ref _showStatusFilter))"
-                               Color="@(_statusFilters.Count > 0 ? Color.Primary : Color.Default)" />
+                               Color="@(_statusFilters.Count > 0 ? Color.Error : Color.Default)" />
             </div>
             @if (_showStatusFilter)
             {
@@ -252,6 +260,17 @@
         _roleFilterSearch = "";
         // Toggle the requested one
         filterFlag = !filterFlag;
+    }
+
+    private bool _hasActiveFilters => _deptFilters.Count > 0 || _roleFilters.Count > 0 || _statusFilters.Count > 0 || _channelFilters.Count > 0;
+
+    private void ClearAllFilters()
+    {
+        _deptFilters.Clear();
+        _roleFilters.Clear();
+        _statusFilters.Clear();
+        _channelFilters.Clear();
+        CloseAllFilters();
     }
 
     private void CloseAllFilters()

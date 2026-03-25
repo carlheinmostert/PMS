@@ -292,6 +292,22 @@ code {
     margin-bottom: 0;
 }
 
+/* Click-to-edit inside child table cells — layout overrides for table context */
+.pms-child-table .cte-editable.pms-child-cte {
+    padding: 2px 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 28px;
+    width: 100%;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.pms-child-table .cte-editable.pms-child-cte:hover {
+    background: #eff6ff;
+}
+
 /* ── Shared RelatedCollection / LinkableCollection styles ── */
 .pms-related-collection,
 .pms-linkable-collection {
@@ -625,8 +641,40 @@ code {
     margin-left: 4px;
     vertical-align: super;
 }
+.cte-placeholder {
+    color: var(--mud-palette-text-secondary);
+    font-style: italic;
+    font-weight: normal;
+}
 .cte-editing {
     display: inline-flex;
     align-items: center;
     vertical-align: middle;
+}
+
+/* Date picker icon-only — hide text input, show only calendar icon */
+.pms-date-icon-only {
+    width: 36px !important;
+    min-width: 36px !important;
+    flex: 0 0 36px;
+}
+.pms-date-icon-only .mud-input-control {
+    min-height: unset !important;
+    margin: 0 !important;
+}
+.pms-date-icon-only .mud-input {
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.pms-date-icon-only .mud-input-slot,
+.pms-date-icon-only .mud-input-outlined-border,
+.pms-date-icon-only .mud-input-underline::before,
+.pms-date-icon-only .mud-input-underline::after {
+    display: none !important;
+}
+
+/* Highlighted row after goal creation */
+.pms-highlighted-row {
+    background-color: #fef3c7 !important;
 }
