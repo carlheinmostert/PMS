@@ -7,23 +7,23 @@ using NSubstitute;
 
 namespace PMS.Application.Tests.Sync;
 
-public class SyncEngineTests
+public class ImportEngineTests
 {
     private readonly IRepository<Employee> _empRepo = Substitute.For<IRepository<Employee>>();
     private readonly IRepository<Department> _deptRepo = Substitute.For<IRepository<Department>>();
-    private readonly ISyncDataProvider _provider = Substitute.For<ISyncDataProvider>();
+    private readonly IImportDataProvider _provider = Substitute.For<IImportDataProvider>();
 
     [Fact]
-    public async Task Creates_new_employee_when_SageId_not_found()
+    public async Task Creates_new_employee_when_not_found()
     {
         _empRepo.GetAllAsync().Returns([]);
         _deptRepo.GetAllAsync().Returns([]);
         _provider.GetEmployeesAsync().Returns([
-            new SyncEmployeeDto("SAGE001", "Thandi", "Moyo", "thandi@co.za", "Analyst", "3", "0821234567", DateTime.Parse("2024-01-15"), null, null)
+            new ImportEmployeeDto("SAGE001", null, "Thandi", "Moyo", "thandi@co.za", "Analyst", "3", DateTime.Parse("2024-01-15"), null, null, null, "0821234567", null, null)
         ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new SyncEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesCreated);
@@ -41,11 +41,11 @@ public class SyncEngineTests
         _empRepo.GetAllAsync().Returns([existing]);
         _deptRepo.GetAllAsync().Returns([]);
         _provider.GetEmployeesAsync().Returns([
-            new SyncEmployeeDto("SAGE001", "Old", "Name", "old@co.za", "Senior", "4", null, null, null, null)
+            new ImportEmployeeDto("SAGE001", null, "Old", "Name", "old@co.za", "Senior", "4", null, null, null, null, null, null, null)
         ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new SyncEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesUpdated);
@@ -53,7 +53,7 @@ public class SyncEngineTests
     }
 
     [Fact]
-    public async Task Deactivates_employee_missing_from_source()
+    public async Task Deactivates_employee_via_status_field()
     {
         var existing = new Employee
         {
@@ -62,10 +62,12 @@ public class SyncEngineTests
         };
         _empRepo.GetAllAsync().Returns([existing]);
         _deptRepo.GetAllAsync().Returns([]);
-        _provider.GetEmployeesAsync().Returns([]);
+        _provider.GetEmployeesAsync().Returns([
+            new ImportEmployeeDto("SAGE002", null, null, null, null, null, null, null, null, null, null, null, null, "Inactive")
+        ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new SyncEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesDeactivated);

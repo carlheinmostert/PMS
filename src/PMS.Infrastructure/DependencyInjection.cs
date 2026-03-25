@@ -28,10 +28,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<SyncEngine>();
-        services.AddScoped<SyncPreviewService>();
-        services.AddScoped<BulkEditEngine>();
-        services.AddScoped<BulkEditPreviewService>();
+        services.AddScoped<ImportEngine>();
+        services.AddScoped<ImportPreviewService>();
         services.AddHttpContextAccessor();
 
         services.AddScoped<SageSyncJob>();
