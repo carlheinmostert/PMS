@@ -28,6 +28,7 @@
 | 2.11 | 2026-03-23 | **Authentication & Authorization:** Added new consolidated [Authentication & Authorization](#authentication--authorization) section between Architecture and Feature Specifications. Covers [Web Channel Authentication](#web-channel-authentication) (JWT, localStorage, claims), [WhatsApp Channel Authentication](#whatsapp-channel-authentication) (phone + PIN, PBKDF2 hashing, rate limiting), [Role Model](#role-model) (5-role flags enum with multi-role support), [Active Role Switching](#active-role-switching) (client-side role chip switching in app bar), [Field-Level Access Control](#field-level-access-control) (per-status role-based editability), [Sidebar Navigation Visibility](#sidebar-navigation-visibility), and [API Authorization](#api-authorization) (JWT bearer, data scoping, audit logging). Updated [Tech Stack](#tech-stack) auth rows to reflect current implementation (JWT bearer, no SSO yet). |
 | 2.12 | 2026-03-23 | **Compact Role Access Convention:** Replaced verbose `Edit [roles] / Read-only [complement]` pattern with compact `Edit [roles]` convention across all 23 entity attribute tables. Unlisted roles are implicitly read-only. Added `Self` pseudo-role for Employee.PhoneNumber and Employee.PreferredChannel (`Edit [HRAdmin, Self]`). Updated [Field-Level Access Control](#field-level-access-control) convention description. |
 | 2.13 | 2026-03-23 | **Click-to-Edit & Organogram Enhancements:** Added Pattern 5 (Click-to-Edit inline field editor) to CRUD Entity Form Standard spec -- five-state lifecycle, Tab rotation, batch save, Sage tooltip icons. Organogram updates: resizable detail panel with draggable splitter (400-800px, localStorage), pin toggle (pinned/unpinned, localStorage), Employee Organisation sentence flow with inline Click-to-Edit, progressive next-level expansion (chevron expands one level deeper each click), tooltip renames ("Expand Full Hierarchy", "Expand Next Level"). Sage tooltip convention: amber info icon replaces "Synced from Sage" text labels across all entity forms. Updated Employee entity table Organisation fields to use Click-to-Edit (inline) edit pattern. |
+| 2.14 | 2026-03-24 | **Keyboard-First Editing & Navigation Conventions:** Added [Keyboard-First Editing Principle](#keyboard-first-editing-principle) sub-section under Entity Page Pattern -- Tab rotation, auto-focus, keyboard-operable date/select inputs, preserved error states. Added [Navigation Conventions](#navigation-conventions) sub-section -- post-creation highlight navigation, same-component parameter detection, forceLoad guidance. |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -110,6 +111,8 @@
     - [Status-Based Field Locking](#status-based-field-locking)
     - [Key Result Input by Unit Type](#key-result-input-by-unit-type)
     - [Back Navigation](#back-navigation)
+    - [Keyboard-First Editing Principle](#keyboard-first-editing-principle)
+    - [Navigation Conventions](#navigation-conventions)
 - [WhatsApp Channel Design](#whatsapp-channel-design)
   - [Authentication](#authentication)
   - [Conversation Flows](#conversation-flows)
@@ -1467,6 +1470,26 @@ All sub-pages use `MudBreadcrumbs` for consistent navigation:
 | New Goal | `Goals` -> `New Goal` |
 
 Clickable breadcrumbs navigate using Blazor's router (SPA navigation, no full page reload).
+
+#### Keyboard-First Editing Principle
+[^ toc](#table-of-contents)
+
+All entity forms must be fully operable via keyboard. Mouse is a fallback, not a requirement.
+
+- Tab rotation must work across all editable fields in every form
+- Field order array must match visual top-to-bottom layout
+- Date and select inputs must support keyboard entry (no mouse-only pickers)
+- Auto-focus first editable field when entering New or Edit mode
+- Invalid input preserves error state for re-opening (does not silently discard)
+
+See the [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) for full implementation details (Pattern 5 sub-sections: Keyboard-First Principle, Immediate Binding, Field-Specific Parsers, preventDefault Ban).
+
+#### Navigation Conventions
+[^ toc](#table-of-contents)
+
+- Post-creation: navigate to entity list with `?highlight={id}`, not to detail view (see [CRUD Entity Form Standard](2026-03-22-crud-entity-form-standard.md) Pattern 7: Post-Creation List Highlight)
+- Same-component navigation: use `OnParametersSetAsync` to detect parameter changes when the `Id` route parameter changes on the same Blazor component
+- Avoid `forceLoad: true` unless navigating between routes on the same Blazor component where stale state cannot be cleared otherwise
 
 ## WhatsApp Channel Design
 [^ toc](#table-of-contents)

@@ -1,2 +1,27 @@
 .superpowers/
 .worktrees/
+
+# .NET build outputs
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.vs/
+*.userprefs
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Test results
+TestResults/
+coverage/
+
+# Rider/VS
+.idea/
+*.DotSettings.user

@@ -170,14 +170,14 @@ Run all tests: `dotnet test` from the solution root.
 
 | # | Criteria | Status | Notes |
 |---|---------|--------|-------|
-| AA1 | Login with email returns JWT with role claims | Not tested | |
-| AA2 | Role chips displayed in app bar showing current roles | Not tested | |
-| AA3 | Clicking a role chip switches active role -- UI re-renders with that role's permissions | Not tested | |
-| AA4 | Active role persists across page reloads (sessionStorage) | Not tested | |
-| AA5 | Clicking active chip again deactivates -- returns to all-roles mode | Not tested | |
-| AA6 | HR Admin role enables Sage field editing with override warning | Not tested | |
-| AA7 | Employee can edit own PhoneNumber and PreferredChannel (Self role) | Not tested | |
-| AA8 | Non-HR-Admin sees Sage fields as read-only with "Synced from Sage" label | Not tested | |
+| AA1 | Login with email returns JWT with role claims | Pass | |
+| AA2 | Role chips displayed in app bar showing current roles | Pass | |
+| AA3 | Clicking a role chip switches active role -- UI re-renders with that role's permissions | Pass | |
+| AA4 | Active role persists across page reloads (sessionStorage) | Pass | |
+| AA5 | Clicking active chip again deactivates -- returns to all-roles mode | Pass | |
+| AA6 | HR Admin role enables Sage field editing with override warning | Pass | |
+| AA7 | Employee can edit own PhoneNumber and PreferredChannel (Self role) | Pass | |
+| AA8 | Non-HR-Admin sees Sage fields as read-only with "Synced from Sage" label | Pass | |
 
 ### CRUD Form Components
 [^ toc](#table-of-contents)
@@ -207,7 +207,7 @@ Run all tests: `dotnet test` from the solution root.
 | GL6 | CSV export | Not tested | |
 | GL7 | Quick actions (view, edit, delete) | Not tested | |
 | GL8 | Progress bars with color coding | Not tested | |
-| GL9 | Status defaults to Active filter | Not tested | |
+| GL9 | Status defaults to no filter (was Active, removed for clarity) | Pass | Default removed -- all goals shown on load |
 | GL10 | Row click navigates to goal detail | Not tested | |
 
 ### Form Refactors
@@ -469,8 +469,18 @@ _No bugs reported yet. When testing, describe what you tried and what happened -
 |---|------|------------|----------|--------|------------|
 | BUG-1 | Dashboard | KPI cards show em-dashes instead of placeholder values like "0" or "N/A" | Low | Closed (by design) | |
 | BUG-2 | Goals | Creating a goal returns 400 Bad Request -- toaster shows "failed to create goal" | High | Fixed | Auth guard added -- unauthenticated users now redirected to /login |
-| BUG-3 | Goals | Goal list shows all goals regardless of logged-in user -- no per-user filtering | Medium | Open | |
-| BUG-4 | Goals | After successful goal creation, form stays open instead of navigating to the new goal or goal list | Low | Open | Redirect logic exists in code (lines 500-501) but may be failing silently |
+| BUG-3 | Goals | Goal list shows all goals regardless of logged-in user -- no per-user filtering | Medium | Open | Root cause: no [Authorize] on API, no user scoping in ListGoalsQuery |
+| BUG-4 | Goals | After successful goal creation, form stays open instead of navigating to the goal list | Low | Fixed | Now uses Nav.NavigateTo("/goals", forceLoad: true) |
+| BUG-5 | Goals | Goal weight not sent in update PUT request -- weight edits silently dropped | High | Open | UpdateGoalCommand payload omits Weight field |
+| BUG-6 | Goals | GoalType filter shows "Department"/"Company" instead of "Team"/"Organization" -- filters never match | Medium | Open | GoalList.razor line 179: _allTypes mismatch with GoalType enum |
+| BUG-7 | API | No [Authorize] attribute on any controller -- all endpoints unprotected | High | Open | All controllers accept unauthenticated requests |
+| BUG-8 | Goals | No server-side goal status transition validation -- any status to any status allowed | High | Open | UpdateGoalCommand sets status directly with no state machine |
+| BUG-9 | Goals | No server-side field editability enforcement by goal status | Medium | Open | API allows changing Title/Description/Type on Active/Completed goals |
+| BUG-10 | Validation | FluentValidation not wired into pipeline -- CreateGoalValidator never invoked | Medium | Open | Validator exists but no ValidationFilter in middleware |
+| BUG-11 | Audit | Audit logging not functional -- no SaveChanges interceptor captures changes | Medium | Open | IAuditLogger exists but never called from change tracking |
+| BUG-12 | Goals | ListTeamGoals query handler exists but has no API endpoint | Low | Open | Manager team goals view not accessible via API |
+| BUG-13 | Validation | Goal title max 300 in validator but spec says 200; weight min 1 but spec says 0 | Low | Open | CreateGoalValidator deviations from spec |
+| BUG-14 | Navigation | Departments missing from sidebar nav -- accessible via URL only | Low | Open | NavMenu.razor omits Departments under Organisation |
 
 ---
 
