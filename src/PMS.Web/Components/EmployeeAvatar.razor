@@ -1,0 +1,57 @@
+@namespace PMS.Web.Components
+
+<div style="@ContainerStyle" title="@Name">
+    <span style="@TextStyle">@Initials</span>
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 32;
+
+    private string Initials => GetInitials(Name);
+    private string BackgroundColor => GetColor(Name);
+
+    private string ContainerStyle =>
+        $"width:{Size}px;height:{Size}px;border-radius:50%;background-color:{BackgroundColor};" +
+        "display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;";
+
+    private string TextStyle =>
+        $"color:#fff;font-size:{Size * 0.4}px;font-weight:500;line-height:1;user-select:none;";
+
+    private static string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        if (parts.Length == 1) return parts[0][..1].ToUpperInvariant();
+
+        return $"{parts[0][..1]}{parts[^1][..1]}".ToUpperInvariant();
+    }
+
+    private static readonly string[] Palette =
+    [
+        "#3b82f6", // blue
+        "#10b981", // emerald
+        "#a855f7", // purple
+        "#f59e0b", // amber
+        "#ef4444", // red
+        "#14b8a6", // teal
+        "#f97316", // orange
+        "#6366f1", // indigo
+        "#ec4899", // pink
+        "#8b5cf6", // violet
+    ];
+
+    private static string GetColor(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return Palette[0];
+
+        // Simple stable hash — consistent colour per name
+        var hash = 0;
+        foreach (var c in name)
+            hash = (hash * 31 + c) & 0x7FFFFFFF;
+
+        return Palette[hash % Palette.Length];
+    }
+}

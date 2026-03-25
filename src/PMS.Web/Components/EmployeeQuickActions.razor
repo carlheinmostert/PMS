@@ -1,0 +1,43 @@
+@namespace PMS.Web.Components
+@inject NavigationManager Navigation
+
+<div style="display:inline-flex;gap:4px;align-items:center;">
+    <MudTooltip Text="View Profile">
+        <MudIconButton Icon="@Icons.Material.Filled.Person"
+                       Size="Size.Small"
+                       OnClick="NavigateToProfile" />
+    </MudTooltip>
+    <MudTooltip Text="View Goals">
+        <MudIconButton Icon="@Icons.Material.Filled.Flag"
+                       Size="Size.Small"
+                       OnClick="NavigateToGoals" />
+    </MudTooltip>
+    <MudTooltip Text="View in Organogram">
+        <MudIconButton Icon="@Icons.Material.Filled.AccountTree"
+                       Size="Size.Small"
+                       OnClick="ViewInOrganogram" />
+    </MudTooltip>
+</div>
+
+@code {
+    [Parameter] public Guid EmployeeId { get; set; }
+    [Parameter] public EventCallback<Guid> OnViewInOrganogram { get; set; }
+
+    private void NavigateToProfile()
+    {
+        Navigation.NavigateTo($"/employees/{EmployeeId}");
+    }
+
+    private void NavigateToGoals()
+    {
+        Navigation.NavigateTo($"/goals?employeeId={EmployeeId}");
+    }
+
+    private async Task ViewInOrganogram()
+    {
+        if (OnViewInOrganogram.HasDelegate)
+            await OnViewInOrganogram.InvokeAsync(EmployeeId);
+        else
+            Navigation.NavigateTo($"/organogram?highlight={EmployeeId}");
+    }
+}

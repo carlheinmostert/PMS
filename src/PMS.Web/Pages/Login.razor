@@ -1,0 +1,72 @@
+@page "/login"
+@using MudBlazor
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject AuthService AuthService
+@inject ISnackbar Snackbar
+
+<PageTitle>Login — PMS</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudPaper Class="pa-6" Elevation="3">
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-6">PMS Login</MudText>
+        <MudTextField @bind-Value="_email" Label="Email" InputType="InputType.Email" Required="true" Class="mb-4" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="HandleLogin" Disabled="_loading">
+            @(_loading ? "Signing in..." : "Sign In")
+        </MudButton>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string _email = "";
+    private bool _loading;
+    private string _returnUrl = "/";
+
+    protected override void OnInitialized()
+    {
+        var uri = Nav.ToAbsoluteUri(Nav.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            // Parse returnUrl from query string: ?returnUrl=%2Fgoals%2Fnew
+            var prefix = "returnUrl=";
+            var idx = query.IndexOf(prefix, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                var value = query[(idx + prefix.Length)..];
+                var ampIdx = value.IndexOf('&');
+                if (ampIdx >= 0) value = value[..ampIdx];
+                var decoded = Uri.UnescapeDataString(value);
+                if (!string.IsNullOrWhiteSpace(decoded))
+                    _returnUrl = decoded;
+            }
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/v1/auth/login", new { email = _email });
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
+                if (result?.Token is not null)
+                {
+                    await AuthService.SetTokenAsync(result.Token);
+                    Nav.NavigateTo(_returnUrl, forceLoad: true);
+                }
+            }
+            else
+            {
+                Snackbar.Add("Login failed — check your email", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Connection error: {ex.Message}", Severity.Error);
+        }
+        finally { _loading = false; }
+    }
+}

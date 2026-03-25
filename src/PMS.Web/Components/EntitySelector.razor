@@ -1,0 +1,85 @@
+@namespace PMS.Web.Components
+@typeparam TItem
+
+@* ── View mode (ReadOnly=true, ShowOverrideWarning=false) ───────────────────── *@
+@if (ReadOnly)
+{
+    <div>
+        <div class="field-label">@Label</div>
+
+        @if (HasValue && !string.IsNullOrEmpty(DisplayText))
+        {
+            @if (!string.IsNullOrEmpty(ViewHref))
+            {
+                <div class="field-value">
+                    <a href="@ViewHref">@DisplayText</a>
+                </div>
+            }
+            else
+            {
+                <div class="field-value">@DisplayText</div>
+            }
+        }
+        else
+        {
+            <div class="field-value">--</div>
+        }
+
+        @* ── Sage read-only variant ── *@
+        @if (SageLabel)
+        {
+            <div class="sage-label">Synced from Sage</div>
+        }
+    </div>
+}
+else
+{
+    @* ── Edit mode (ReadOnly=false) ─────────────────────────────────────────── *@
+
+    <div class="d-flex align-center gap-1">
+    <MudAutocomplete T="TItem"
+                     Label="@Label"
+                     Value="_selectedItem"
+                     SearchFunc="OnSearchAsync"
+                     ToStringFunc="@(item => item is null ? string.Empty : (DisplayFunc?.Invoke(item) ?? string.Empty))"
+                     ValueChanged="OnItemSelected"
+                     MinCharacters="2"
+                     Clearable="true"
+                     Margin="Margin.Dense"
+                     Variant="Variant.Outlined"
+                     Class="mb-1">
+        <ItemTemplate Context="item">
+            <MudText Typo="Typo.body2">@(DisplayFunc?.Invoke(item))</MudText>
+            @if (DetailFunc is not null)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@DetailFunc(item)</MudText>
+            }
+        </ItemTemplate>
+    </MudAutocomplete>
+    @if (ShowOverrideWarning)
+    {
+        <MudTooltip Text="This field is synced from Sage. Changes made here will take effect immediately but may be overwritten on the next data sync. To make permanent, also update the record in Sage."
+                    Placement="Placement.Top" Arrow="true">
+            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small"
+                     Style="color: #d97706; cursor: help; margin-left: 4px; vertical-align: middle" />
+        </MudTooltip>
+    }
+    </div>
+
+    @* ── Compact preview card shown when an item is selected ── *@
+    @if (_selectedItem is not null && DisplayFunc is not null)
+    {
+        <div class="d-flex align-center gap-2 mt-1 mb-1" style="font-size:12px; color: var(--mud-palette-text-secondary);">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" Color="Color.Success" />
+            <span>@DisplayFunc(_selectedItem)</span>
+            @if (DetailFunc is not null)
+            {
+                <span style="color: #9ca3af;">— @DetailFunc(_selectedItem)</span>
+            }
+            <MudIconButton Icon="@Icons.Material.Filled.Close"
+                           Size="Size.Small"
+                           OnClick="Clear"
+                           Style="margin-left: auto;" />
+        </div>
+    }
+}

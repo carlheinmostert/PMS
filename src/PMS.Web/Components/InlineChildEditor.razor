@@ -1,0 +1,237 @@
+@namespace PMS.Web.Components
+@typeparam TItem
+
+<div class="pms-inline-child-editor" @onkeydown="OnTableKeyDown">
+    <table class="pms-child-table">
+        <thead>
+            <tr>
+                @foreach (var col in Columns)
+                {
+                    <th style="@(col.Width is not null ? $"width:{col.Width}" : "")">@col.Header</th>
+                }
+                @if (!ReadOnly)
+                {
+                    <th style="width:40px"></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="@(Columns.Count + (ReadOnly ? 0 : 1))" class="pms-child-empty">
+                        No items
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @for (var rowIdx = 0; rowIdx < Items.Count; rowIdx++)
+                {
+                    var r = rowIdx;
+                    var item = Items[r];
+                    <tr>
+                        @for (var colIdx = 0; colIdx < Columns.Count; colIdx++)
+                        {
+                            var c = colIdx;
+                            var col = Columns[c];
+                            var cellReadOnly = ReadOnly || IsCellReadOnly(col, item);
+                            var isEditing = IsCellEditing(r, c);
+
+                            <td>
+                                @if (isEditing && !cellReadOnly)
+                                {
+                                    <span class="cte-editing">
+                                        @RenderEditCell(col, item)
+                                        <span class="cte-cancel" @onclick="CancelCellEdit" title="Cancel editing">&#x2715;</span>
+                                    </span>
+                                }
+                                else if (!cellReadOnly)
+                                {
+                                    <span class="cte-editable pms-child-cte" @onclick="@(() => StartCellEdit(r, c))">
+                                        @RenderReadOnlyCell(col, item)
+                                        <svg class="cte-pencil" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                                    </span>
+                                }
+                                else
+                                {
+                                    @RenderReadOnlyCell(col, item)
+                                }
+                            </td>
+                        }
+                        @if (!ReadOnly)
+                        {
+                            <td class="pms-child-delete-cell">
+                                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               Title="Remove"
+                                               OnClick="@(() => DeleteItem(item))" />
+                            </td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    @if (!ReadOnly)
+    {
+        <button type="button" class="pms-child-add-btn" @onclick="AddItem">
+            <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" Class="mr-1" />
+            @AddLabel
+        </button>
+    }
+</div>
+
+@code {
+    private RenderFragment RenderReadOnlyCell(ColumnDefinition<TItem> col, TItem item) => __builder =>
+    {
+        var value = GetCellValue(col, item);
+
+        if (col.Type == ColumnType.Boolean)
+        {
+            var isTrue = value is true || (value is decimal d && d >= 1m) || (value is int i && i >= 1);
+            __builder.OpenElement(0, "span");
+            __builder.AddAttribute(1, "class", isTrue ? "pms-child-bool-yes" : "pms-child-bool-no");
+            __builder.AddContent(2, isTrue ? "Yes" : "No");
+            __builder.CloseElement();
+        }
+        else
+        {
+            var isEmpty = value is null || (value is string s && string.IsNullOrEmpty(s));
+            if (isEmpty && col.Placeholder is not null)
+            {
+                __builder.OpenElement(0, "span");
+                __builder.AddAttribute(1, "class", "cte-placeholder");
+                __builder.AddContent(2, col.Placeholder);
+                __builder.CloseElement();
+            }
+            else
+            {
+                var display = value switch
+                {
+                    null => "--",
+                    decimal d when col.Format is not null => d.ToString(col.Format),
+                    double d when col.Format is not null => d.ToString(col.Format),
+                    _ => value.ToString() ?? "--"
+                };
+                __builder.OpenElement(0, "span");
+                __builder.AddContent(1, display);
+                __builder.CloseElement();
+            }
+        }
+    };
+
+    private RenderFragment RenderEditCell(ColumnDefinition<TItem> col, TItem item) => __builder =>
+    {
+        var value = GetCellValue(col, item);
+
+        switch (col.Type)
+        {
+            case ColumnType.Boolean:
+            {
+                var isChecked = value is true || (value is decimal d && d >= 1m) || (value is int i && i >= 1);
+                __builder.OpenComponent<MudCheckBox<bool>>(0);
+                __builder.AddAttribute(1, "Value", isChecked);
+                __builder.AddAttribute(2, "Dense", true);
+                __builder.AddAttribute(3, "ValueChanged", EventCallback.Factory.Create<bool>(this, v =>
+                {
+                    SetCellValue(col, item, v);
+                }));
+                __builder.CloseComponent();
+                break;
+            }
+
+            case ColumnType.Number:
+            {
+                var numValue = value switch
+                {
+                    int i => i,
+                    decimal d => (int)d,
+                    double d => (int)d,
+                    _ => 0
+                };
+                __builder.OpenComponent<MudNumericField<int>>(0);
+                __builder.AddAttribute(1, "Value", numValue);
+                __builder.AddAttribute(2, "Margin", Margin.Dense);
+                __builder.AddAttribute(3, "Variant", Variant.Outlined);
+                __builder.AddAttribute(4, "HideSpinButtons", true);
+                __builder.AddAttribute(5, "Immediate", true);
+                __builder.AddAttribute(6, "ValueChanged", EventCallback.Factory.Create<int>(this, v =>
+                {
+                    SetCellValue(col, item, v);
+                }));
+                __builder.CloseComponent();
+                break;
+            }
+
+            case ColumnType.Decimal:
+            {
+                var decValue = value switch
+                {
+                    decimal d => d,
+                    double d => (decimal)d,
+                    int i => (decimal)i,
+                    _ => 0m
+                };
+                __builder.OpenComponent<MudNumericField<decimal>>(0);
+                __builder.AddAttribute(1, "Value", decValue);
+                __builder.AddAttribute(2, "Margin", Margin.Dense);
+                __builder.AddAttribute(3, "Variant", Variant.Outlined);
+                __builder.AddAttribute(4, "HideSpinButtons", true);
+                __builder.AddAttribute(5, "Step", 0.01m);
+                __builder.AddAttribute(6, "Immediate", true);
+                if (col.Format is not null)
+                    __builder.AddAttribute(7, "Format", col.Format);
+                __builder.AddAttribute(8, "ValueChanged", EventCallback.Factory.Create<decimal>(this, v =>
+                {
+                    SetCellValue(col, item, v);
+                }));
+                __builder.CloseComponent();
+                break;
+            }
+
+            case ColumnType.Select:
+            {
+                var strValue = value?.ToString() ?? "";
+                var options = col.Options ?? [];
+                __builder.OpenComponent<MudSelect<string>>(0);
+                __builder.AddAttribute(1, "Value", strValue);
+                __builder.AddAttribute(2, "Margin", Margin.Dense);
+                __builder.AddAttribute(3, "Variant", Variant.Outlined);
+                __builder.AddAttribute(4, "ValueChanged", EventCallback.Factory.Create<string>(this, v =>
+                {
+                    SetCellValue(col, item, v);
+                }));
+                __builder.AddAttribute(5, "ChildContent", (RenderFragment)(__builder2 =>
+                {
+                    foreach (var opt in options)
+                    {
+                        __builder2.OpenComponent<MudSelectItem<string>>(0);
+                        __builder2.AddAttribute(1, "Value", opt);
+                        __builder2.CloseComponent();
+                    }
+                }));
+                __builder.CloseComponent();
+                break;
+            }
+
+            default: // Text
+            {
+                var strValue = value?.ToString() ?? "";
+                __builder.OpenComponent<MudTextField<string>>(0);
+                __builder.AddAttribute(1, "Value", strValue);
+                __builder.AddAttribute(2, "Margin", Margin.Dense);
+                __builder.AddAttribute(3, "Variant", Variant.Outlined);
+                __builder.AddAttribute(4, "Immediate", true);
+                __builder.AddAttribute(5, "ValueChanged", EventCallback.Factory.Create<string>(this, v =>
+                {
+                    SetCellValue(col, item, v);
+                }));
+                __builder.CloseComponent();
+                break;
+            }
+        }
+    };
+}

@@ -1,0 +1,680 @@
+@page "/organogram"
+@using MudBlazor
+@using PMS.Web.Models
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject AuthService Auth
+@inject IJSRuntime JS
+
+<PageTitle>Organogram — PMS</PageTitle>
+
+<MudStack Spacing="2" Style="height: calc(100vh - 64px); display: flex; flex-direction: column">
+    @* Header: title + search *@
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+        <MudText Typo="Typo.h4">Organogram</MudText>
+        <MudSpacer />
+        <MudAutocomplete T="OrganogramNodeModel"
+                         Value="_selectedSearchResult"
+                         ValueChanged="OnSearchResultSelected"
+                         SearchFunc="SearchNodes"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Placeholder="Search employees or departments..."
+                         Variant="Variant.Outlined"
+                         Dense="true"
+                         Style="max-width: 400px"
+                         Adornment="Adornment.Start"
+                         AdornmentIcon="@Icons.Material.Filled.Search"
+                         DebounceInterval="300" />
+    </MudStack>
+
+    @* Breadcrumbs *@
+    <MudBreadcrumbs Items="_breadcrumbs" Separator=">">
+        <ItemTemplate Context="item">
+            <MudButton Variant="Variant.Text" Size="Size.Small"
+                       OnClick="@(() => OnBreadcrumbClicked(item))">
+                @item.Text
+            </MudButton>
+        </ItemTemplate>
+    </MudBreadcrumbs>
+
+    @* Chart + Detail panel *@
+    @if (_loading)
+    {
+        <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Style="flex: 1">
+            <MudProgressCircular Indeterminate="true" />
+            <MudText Typo="Typo.body2" Color="Color.Secondary">Loading organisation data...</MudText>
+        </MudStack>
+    }
+    else if (_error != null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4">
+            @_error
+            <MudButton Variant="Variant.Text" Color="Color.Inherit" OnClick="LoadData" Class="ml-4">Retry</MudButton>
+        </MudAlert>
+    }
+    else
+    {
+        <div style="flex: 1; display: flex; gap: 12px; min-height: 0">
+            @* Chart area — click on background closes unpinned panel *@
+            <div id="chart-wrapper" @onclick="OnChartAreaClicked" style="flex: 1; min-height: 0; background: white; border-radius: 4px; overflow: hidden; position: relative; border: 1px solid #e0e0e0">
+                <PmsOrganogram @ref="_chart"
+                               Data="_nodes"
+                               EnableDragDrop="_isHrAdmin"
+                               OnNodeClicked="HandleNodeClicked"
+                               OnNodeReassigned="HandleNodeReassigned"
+                               OnNodeFocused="HandleNodeFocused" />
+            </div>
+
+            @* Resizable detail panel with splitter *@
+            @if (_panelOpen && _selectedNode != null)
+            {
+                @* Splitter handle *@
+                <div class="pms-splitter" @onmousedown="OnSplitterMouseDown">
+                    <div class="pms-splitter-dots">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                </div>
+
+                <div @ref="_panelRef" data-pms-panel style="width: @(_panelWidth)px; flex-shrink: 0; display: flex; flex-direction: column; background: white; border-radius: 4px; border: 1px solid #e0e0e0; overflow: hidden">
+                    @* Panel header with pin + close *@
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e0e0e0; flex-shrink: 0">
+                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden">
+                            @if (_selectedNode.NodeType == "employee")
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.People" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudText Typo="Typo.subtitle1" Style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">@_selectedNode.Name</MudText>
+                                @if (_selectedNode.IsDepartmentHead)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.Star" Style="color: #f59e0b; font-size: 18px; flex-shrink: 0" />
+                                }
+                            }
+                            else
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.AccountTree" Style="color: #3b82f6; font-size: 20px; flex-shrink: 0" />
+                                <MudText Typo="Typo.subtitle1" Style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">@_selectedNode.Name</MudText>
+                            }
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 2px; flex-shrink: 0">
+                            @if (_embeddedForm != null && _embeddedForm.IsViewMode)
+                            {
+                                <button class="pms-panel-icon" @onclick="OnPanelEditClick" title="Edit">
+                                    <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" />
+                                </button>
+                            }
+                            @if (_embeddedForm != null && _embeddedForm.IsEditMode)
+                            {
+                                <button class="pms-panel-icon" @onclick="OnPanelSaveClick"
+                                        disabled="@(!_embeddedForm.HasDirtyFields || _embeddedForm.IsSaving)" title="Save">
+                                    <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Style="color: #10b981" />
+                                </button>
+                                <button class="pms-panel-icon" @onclick="OnPanelCancelClick" title="Cancel">
+                                    <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" Style="color: #ef4444" />
+                                </button>
+                            }
+                            <button class="pms-panel-icon @(_isPinned ? "pinned" : "")" @onclick="TogglePin" title="@(_isPinned ? "Unpin — width won't be saved" : "Pin — save width for next visit")">
+                                @if (_isPinned)
+                                {
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                                }
+                                else
+                                {
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                                }
+                            </button>
+                            <button class="pms-panel-icon" @onclick="ClosePanel" title="Close panel">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    @* Entity detail content *@
+                    <div class="organogram-detail-panel" style="overflow-y: auto; overflow-x: hidden; flex: 1 1 0px; min-height: 0; position: relative; padding: 16px">
+                        @if (_selectedNode.NodeType == "employee")
+                        {
+                            <PMS.Web.Pages.Employees.EmployeeDetail @ref="_empDetailRef" @key="_selectedNode.Id" EmployeeId="_selectedNode.Id" Embedded="true" />
+                        }
+                        else
+                        {
+                            <PMS.Web.Pages.Departments.DepartmentDetail @ref="_deptDetailRef" @key="_selectedNode.Id" DepartmentId="_selectedNode.Id" Embedded="true" />
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</MudStack>
+
+@* Reassign Manager dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showReassignDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Reassign Manager</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_reassignTarget"
+                         SearchFunc="SearchNodes"
+                         ToStringFunc="@(n => FormatSearchResult(n))"
+                         Label="New Manager"
+                         Placeholder="Search for new manager..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showReassignDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmReassign">Reassign</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@* Move to Department dialog (HR Admin) *@
+<MudDialog @bind-Visible="_showMoveDeptDialog" Options="new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>Move to Department</TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+            This change will take effect immediately but may be overwritten on the next Sage data sync.
+            To make this change permanent, also update the employee's record in Sage.
+        </MudAlert>
+        <MudAutocomplete T="OrganogramNodeModel"
+                         @bind-Value="_moveDeptTarget"
+                         SearchFunc="SearchDepartments"
+                         ToStringFunc="@(n => n?.Name ?? "")"
+                         Label="Target Department"
+                         Placeholder="Search for department..." />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => _showMoveDeptDialog = false)">Cancel</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmMoveDept">Move</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private PmsOrganogram? _chart;
+    private List<OrganogramNodeModel>? _nodes;
+    private bool _loading = true;
+    private string? _error;
+    private bool _isHrAdmin;
+    private OrganogramNodeModel? _selectedSearchResult = null;
+
+    // Selected node for detail panel
+    private OrganogramNodeModel? _selectedNode;
+    private bool _panelOpen;
+    private bool _needsFitAfterRender;
+
+    // Resizable panel + pin
+    private ElementReference _panelRef;
+    private int _panelWidth = 600;
+    private bool _isPinned = false;
+    private bool _isDragging;
+    private bool _nodeJustClicked;
+    private const int PanelMinWidth = 400;
+    private const int PanelMaxWidth = 800;
+    private const int PanelDefaultWidth = 600;
+
+    // Breadcrumbs — accumulating focus path
+    private List<BreadcrumbItem> _breadcrumbs = new() { new("All", "#") };
+    private List<(Guid Id, string Name)> _focusPath = new();
+
+    // Embedded form refs
+    private PMS.Web.Pages.Employees.EmployeeDetail? _empDetailRef;
+    private PMS.Web.Pages.Departments.DepartmentDetail? _deptDetailRef;
+    private IEmbeddedForm? _embeddedForm;
+
+    // HR Admin dialogs
+    private bool _showReassignDialog;
+    private bool _showMoveDeptDialog;
+    private OrganogramNodeModel? _reassignTarget;
+    private OrganogramNodeModel? _moveDeptTarget;
+
+    private Guid? _highlightId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check for ?highlight={id} query parameter (from "View in Organogram" action)
+        var uri = new Uri(Nav.Uri);
+        var query = uri.Query;
+        if (!string.IsNullOrEmpty(query))
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(query, @"highlight=([0-9a-fA-F\-]+)");
+            if (match.Success && Guid.TryParse(match.Groups[1].Value, out var hId))
+            {
+                _highlightId = hId;
+            }
+        }
+
+        // Auth state will be resolved in OnAfterRenderAsync (JSInterop not available here)
+        await LoadData();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Auth.GetTokenAsync();
+            _isHrAdmin = Auth.IsHrAdmin();
+
+            // Load pin state and panel width from localStorage
+            // Default to unpinned; only pin if explicitly saved as "true"
+            try
+            {
+                var pinnedVal = await JS.InvokeAsync<string?>("localStorage.getItem", "pms-panel-pinned");
+                _isPinned = pinnedVal == "true";
+                // Clear any stale pinned state — default experience is unpinned
+                if (pinnedVal is null)
+                {
+                    await JS.InvokeVoidAsync("localStorage.setItem", "pms-panel-pinned", "false");
+                }
+
+                if (_isPinned)
+                {
+                    var widthVal = await JS.InvokeAsync<string?>("localStorage.getItem", "pms-panel-width");
+                    if (int.TryParse(widthVal, out var w) && w >= PanelMinWidth && w <= PanelMaxWidth)
+                        _panelWidth = w;
+                }
+
+                // Register global mousemove/mouseup handlers for splitter drag
+                await JS.InvokeVoidAsync("eval", @"
+                    window._pmsSplitter = {
+                        active: false,
+                        startX: 0,
+                        startWidth: 0,
+                        onMove: null,
+                        onUp: null,
+                        init: function() {
+                            if (window._pmsSplitter.onMove) return;
+                            window._pmsSplitter.onMove = function(e) {
+                                if (!window._pmsSplitter.active) return;
+                                e.preventDefault();
+                                var dx = window._pmsSplitter.startX - e.clientX;
+                                var newW = Math.min(800, Math.max(400, window._pmsSplitter.startWidth + dx));
+                                var panel = document.querySelector('[data-pms-panel]');
+                                if (panel) panel.style.width = newW + 'px';
+                                window._pmsSplitter.currentWidth = newW;
+                            };
+                            window._pmsSplitter.onUp = function(e) {
+                                if (!window._pmsSplitter.active) return;
+                                window._pmsSplitter.active = false;
+                                document.body.style.cursor = '';
+                                document.body.style.userSelect = '';
+                                if (window._pmsSplitter.dotnetRef) {
+                                    window._pmsSplitter.dotnetRef.invokeMethodAsync('OnSplitterDragEnd', window._pmsSplitter.currentWidth || window._pmsSplitter.startWidth);
+                                }
+                            };
+                            document.addEventListener('mousemove', window._pmsSplitter.onMove);
+                            document.addEventListener('mouseup', window._pmsSplitter.onUp);
+                        },
+                        start: function(startX, startWidth, dotnetRef) {
+                            window._pmsSplitter.active = true;
+                            window._pmsSplitter.startX = startX;
+                            window._pmsSplitter.startWidth = startWidth;
+                            window._pmsSplitter.currentWidth = startWidth;
+                            window._pmsSplitter.dotnetRef = dotnetRef;
+                            document.body.style.cursor = 'col-resize';
+                            document.body.style.userSelect = 'none';
+                        }
+                    };
+                    window._pmsSplitter.init();
+                ");
+            }
+            catch { /* localStorage not available — use defaults */ }
+
+            StateHasChanged();
+        }
+
+        // Resolve embedded form ref after render (refs are set during render)
+        if (_panelOpen && _selectedNode != null)
+        {
+            var newRef = _selectedNode.NodeType == "employee"
+                ? _empDetailRef as IEmbeddedForm
+                : _deptDetailRef as IEmbeddedForm;
+            if (newRef != _embeddedForm)
+            {
+                _embeddedForm = newRef;
+                StateHasChanged();
+            }
+        }
+        else if (_embeddedForm != null)
+        {
+            _embeddedForm = null;
+        }
+
+        // Highlight logic (existing)
+        if (_highlightId.HasValue && _chart != null && _nodes != null && firstRender == false && _selectedNode == null)
+        {
+            var id = _highlightId.Value;
+            _highlightId = null; // only do this once
+            var node = _nodes.FirstOrDefault(n => n.Id == id);
+            if (node != null)
+            {
+                _selectedNode = node;
+                _panelOpen = true;
+                await _chart.ExpandNode(id);
+                await _chart.SelectNode(id);
+                await _chart.CenterOnNode(id);
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task OnSplitterMouseDown(MouseEventArgs e)
+    {
+        try
+        {
+            var selfRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("window._pmsSplitter.start", e.ClientX, _panelWidth, selfRef);
+        }
+        catch { /* JS not ready */ }
+    }
+
+    [JSInvokable]
+    public async Task OnSplitterDragEnd(int newWidth)
+    {
+        _panelWidth = Math.Clamp(newWidth, PanelMinWidth, PanelMaxWidth);
+        if (_isPinned)
+        {
+            try { await JS.InvokeVoidAsync("localStorage.setItem", "pms-panel-width", _panelWidth.ToString()); }
+            catch { }
+        }
+        StateHasChanged();
+    }
+
+    private async Task TogglePin()
+    {
+        _isPinned = !_isPinned;
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", "pms-panel-pinned", _isPinned ? "true" : "false");
+            if (_isPinned)
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", "pms-panel-width", _panelWidth.ToString());
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("localStorage.removeItem", "pms-panel-width");
+            }
+        }
+        catch { }
+    }
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            // Add cache-busting query parameter to ensure fresh data on every load
+            var cacheBuster = DateTime.UtcNow.Ticks;
+            _nodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>($"api/v1/organogram?_={cacheBuster}");
+            _loading = false;
+        }
+        catch
+        {
+            _error = "Could not load organisation data. Please try again.";
+            _loading = false;
+        }
+    }
+
+    private async Task OnChartAreaClicked()
+    {
+        // Node clicks (from JS interop) set this flag; skip close if a node was just clicked
+        if (_nodeJustClicked)
+        {
+            _nodeJustClicked = false;
+            return;
+        }
+        // Only auto-retract if unpinned and panel is open
+        if (!_isPinned && _panelOpen)
+        {
+            await ClosePanel();
+        }
+    }
+
+    private async Task HandleNodeClicked((Guid Id, string NodeType) args)
+    {
+        _nodeJustClicked = true;
+        // Toggle: clicking the same node again deselects
+        if (_selectedNode != null && _selectedNode.Id == args.Id)
+        {
+            _selectedNode = null;
+            _panelOpen = false;
+            if (_chart != null)
+                await _chart.ClearSelection();
+            // Reload data in case the embedded form saved changes, restore focus state
+            await ReloadAndRestoreState();
+            return;
+        }
+
+        _selectedNode = _nodes?.FirstOrDefault(n => n.Id == args.Id);
+        _panelOpen = _selectedNode != null;
+        StateHasChanged();
+
+        // Delay center to allow DOM to update (panel appears, container resizes)
+        if (_selectedNode != null && _chart != null)
+        {
+            await Task.Delay(350);
+            await _chart.CenterOnNode(_selectedNode.Id);
+        }
+    }
+
+    private async Task OnPanelEditClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.EnterEditMode();
+        StateHasChanged();
+    }
+
+    private async Task OnPanelSaveClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.Save();
+        StateHasChanged();
+    }
+
+    private async Task OnPanelCancelClick()
+    {
+        if (_embeddedForm == null) return;
+        await _embeddedForm.CancelEdit();
+        StateHasChanged();
+    }
+
+    private async Task ClosePanel()
+    {
+        _selectedNode = null;
+        _panelOpen = false;
+        _embeddedForm = null;
+        _empDetailRef = null;
+        _deptDetailRef = null;
+        if (_chart != null)
+            await _chart.ClearSelection();
+        // Reload data in case the embedded form saved changes, then restore focus state
+        await ReloadAndRestoreState();
+    }
+
+    private async Task ReloadAndRestoreState()
+    {
+        // Silently refresh data without destroying the chart (no _loading = true)
+        // This preserves expansion state, zoom, and position
+        try
+        {
+            var cacheBuster = DateTime.UtcNow.Ticks;
+            var freshNodes = await Http.GetFromJsonAsync<List<OrganogramNodeModel>>($"api/v1/organogram?_={cacheBuster}");
+            if (freshNodes != null)
+            {
+                _nodes = freshNodes;
+                // Push new data to the existing chart via JS updateData
+                if (_chart != null)
+                    await _chart.UpdateData(freshNodes);
+            }
+        }
+        catch
+        {
+            // Silent fail on refresh — chart keeps showing last known data
+        }
+    }
+
+    private async Task HandleNodeReassigned((Guid EmployeeId, Guid NewParentId) args)
+    {
+        // Select the node being reassigned for the detail panel
+        _selectedNode = _nodes?.FirstOrDefault(n => n.Id == args.EmployeeId);
+        _panelOpen = _selectedNode != null;
+        _reassignTarget = _nodes?.FirstOrDefault(n => n.Id == args.NewParentId);
+        _showReassignDialog = true;
+        StateHasChanged();
+    }
+
+    private string FormatSearchResult(OrganogramNodeModel? n)
+    {
+        if (n == null) return "";
+        if (n.NodeType == "department")
+            return $"{n.Name} ({n.EmployeeCount ?? 0} employees)";
+        return $"{n.Name} -- {n.Title ?? "No title"} ({n.DepartmentName ?? ""})";
+    }
+
+    private Task<IEnumerable<OrganogramNodeModel>> SearchNodes(string? value, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(value) || _nodes == null)
+            return Task.FromResult(Enumerable.Empty<OrganogramNodeModel>());
+        return Task.FromResult(_nodes
+            .Where(n => n.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .Take(10));
+    }
+
+    private Task<IEnumerable<OrganogramNodeModel>> SearchDepartments(string? value, CancellationToken ct)
+    {
+        if (_nodes == null)
+            return Task.FromResult(Enumerable.Empty<OrganogramNodeModel>());
+        return Task.FromResult(_nodes
+            .Where(n => n.NodeType == "department" &&
+                        (string.IsNullOrWhiteSpace(value) ||
+                         n.Name.Contains(value, StringComparison.OrdinalIgnoreCase)))
+            .Take(10));
+    }
+
+    private async Task OnSearchResultSelected(OrganogramNodeModel? node)
+    {
+        _selectedSearchResult = node;
+        if (node == null || _chart == null) return;
+        await _chart.CenterOnNode(node.Id);
+        await _chart.SelectNode(node.Id);
+        _selectedNode = node;
+        _panelOpen = true;
+        UpdateBreadcrumbs(node);
+    }
+
+    private async Task ViewTeam(Guid nodeId)
+    {
+        if (_chart == null) return;
+        await _chart.ExpandNode(nodeId);
+        await _chart.CenterOnNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private async Task ExpandDepartment(Guid nodeId)
+    {
+        if (_chart == null) return;
+        await _chart.ExpandNode(nodeId);
+        await _chart.CenterOnNode(nodeId);
+        var node = _nodes?.FirstOrDefault(n => n.Id == nodeId);
+        if (node != null) UpdateBreadcrumbs(node);
+    }
+
+    private async Task HandleNodeFocused((Guid Id, string Name) args)
+    {
+        // If already the last item, do nothing (avoid duplicates)
+        if (_focusPath.Count > 0 && _focusPath[^1].Id == args.Id)
+        {
+            return;
+        }
+
+        // If already in the path, truncate to that point instead of appending
+        var existingIdx = _focusPath.FindIndex(f => f.Id == args.Id);
+        if (existingIdx >= 0)
+        {
+            _focusPath = _focusPath.Take(existingIdx + 1).ToList();
+        }
+        else
+        {
+            _focusPath.Add(args);
+        }
+
+        RebuildBreadcrumbs();
+        StateHasChanged();
+    }
+
+    private async Task OnBreadcrumbClicked(BreadcrumbItem item)
+    {
+        if (_chart == null) return;
+
+        if (item.Text == "All")
+        {
+            _focusPath.Clear();
+            RebuildBreadcrumbs();
+            await _chart.ResetView();
+            StateHasChanged();
+            return;
+        }
+
+        // Find the index in focus path by matching breadcrumb text
+        var idx = _focusPath.FindIndex(f => f.Name == item.Text);
+        if (idx >= 0)
+        {
+            // Truncate everything after this level
+            _focusPath = _focusPath.Take(idx + 1).ToList();
+            RebuildBreadcrumbs();
+            // Re-focus on this node
+            await _chart.FocusNode(_focusPath[idx].Id);
+            StateHasChanged();
+        }
+    }
+
+    private void RebuildBreadcrumbs()
+    {
+        _breadcrumbs = new() { new("All", "#") };
+        foreach (var entry in _focusPath)
+        {
+            _breadcrumbs.Add(new BreadcrumbItem(entry.Name, "#"));
+        }
+    }
+
+    private void UpdateBreadcrumbs(OrganogramNodeModel node)
+    {
+        // Used by search/expand — resets focus path to just this node
+        _focusPath = new() { (node.Id, node.Name) };
+        RebuildBreadcrumbs();
+        StateHasChanged();
+    }
+
+    private async Task ConfirmReassign()
+    {
+        if (_reassignTarget == null || _selectedNode == null) return;
+        try
+        {
+            var update = new { ManagerId = _reassignTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_selectedNode.Id}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showReassignDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+
+    private async Task ConfirmMoveDept()
+    {
+        if (_moveDeptTarget == null || _selectedNode == null) return;
+        try
+        {
+            var update = new { DepartmentId = _moveDeptTarget.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{_selectedNode.Id}", update);
+            if (response.IsSuccessStatusCode)
+            {
+                _showMoveDeptDialog = false;
+                await LoadData(); // Refresh chart
+            }
+        }
+        catch { /* TODO: show snackbar error */ }
+    }
+}

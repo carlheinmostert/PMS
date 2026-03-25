@@ -1,0 +1,44 @@
+using PMS.WhatsApp.Services;
+
+namespace PMS.Application.Tests.WhatsApp;
+
+public class PinAuthServiceTests
+{
+    [Fact]
+    public void HashPin_produces_different_hashes_for_same_pin()
+    {
+        var service = CreateService();
+        var hash1 = service.HashPin("1234");
+        var hash2 = service.HashPin("1234");
+        Assert.NotEqual(hash1, hash2); // Different salts
+    }
+
+    [Fact]
+    public void VerifyPin_returns_true_for_correct_pin()
+    {
+        var service = CreateService();
+        var hash = service.HashPin("5678");
+        Assert.True(service.VerifyPin("5678", hash));
+    }
+
+    [Fact]
+    public void VerifyPin_returns_false_for_wrong_pin()
+    {
+        var service = CreateService();
+        var hash = service.HashPin("5678");
+        Assert.False(service.VerifyPin("0000", hash));
+    }
+
+    [Fact]
+    public void VerifyPin_returns_false_for_malformed_hash()
+    {
+        var service = CreateService();
+        Assert.False(service.VerifyPin("1234", "not-a-valid-hash"));
+    }
+
+    private static PinAuthService CreateService()
+    {
+        // PinAuthService needs PmsDbContext but HashPin/VerifyPin are pure functions
+        return new PinAuthService(null!);
+    }
+}

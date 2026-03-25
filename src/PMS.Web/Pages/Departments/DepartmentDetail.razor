@@ -1,0 +1,489 @@
+@page "/departments/{DepartmentId:guid}"
+@page "/departments/{DepartmentId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+@inject AuthService Auth
+
+<PageTitle>@PageTitle — PMS</PageTitle>
+
+@* ── Sticky Header: Breadcrumbs + Title + Actions (hidden when embedded) ── *@
+@if (!Embedded)
+{
+    <div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
+        <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+
+        @if (!_loading && _department is not null)
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="12" md="8" Class="d-flex align-center">
+                    <MudText Typo="Typo.h4">@PageTitle</MudText>
+                </MudItem>
+                <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                    @if (IsViewMode)
+                    {
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="EnterEditMode">Edit</MudButton>
+                    }
+                    @if (IsEditMode)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
+                                   Disabled="@(_saving || !HasDirtyFields)">
+                            @(_saving ? "Saving..." : "Save Changes")
+                        </MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                    }
+                </MudItem>
+            </MudGrid>
+        }
+        <MudDivider Class="mt-2" />
+    </div>
+}
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (_department is null)
+{
+    <MudText Typo="Typo.h5" Class="mt-4">Department not found</MudText>
+}
+else
+{
+    <div class="pms-form mt-4" @onkeydown="OnFormKeyDown">
+
+        @* ── Department Information (Sage-owned fields) ── *@
+        <div class="section-header">Department Information</div>
+
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">Name</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" Value="@_department.Name" DisplayText="@_department.Name"
+                                      ReadOnly="true" ShowSageTooltip="true" />
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Parent Department</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string"
+                                      Value="@(_department.ParentDepartmentName ?? "—")"
+                                      DisplayText="@(_department.ParentDepartmentName ?? "—")"
+                                      ReadOnly="true" ShowSageTooltip="true"
+                                      NavigateUrl="@(_department.ParentDepartmentId.HasValue ? $"/departments/{_department.ParentDepartmentId}" : null)" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        @* ── Organisation (editable FK fields) ── *@
+        <div class="section-header">Organisation</div>
+
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">Department Head</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="Guid?" @ref="_headField"
+                                      Value="@_editHeadId"
+                                      DisplayText="@(_editHeadName ?? "—")"
+                                      ReadOnly="@(!(_isHrAdmin || _isDeptHead) || IsViewMode)"
+                                      IsEditing="@(_editingField == "head")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("head", editing))"
+                                      NavigateUrl="@(_editHeadId.HasValue ? $"/employees/{_editHeadId}" : null)"
+                                      FieldOrder="1">
+                        <EditTemplate>
+                            <MudAutocomplete T="EmployeeSummaryModel"
+                                             @ref="_headAutocomplete"
+                                             SearchFunc="SearchHeadEmployeesAsync"
+                                             ToStringFunc="@(e => e is null ? string.Empty : e.FullName)"
+                                             ValueChanged="OnHeadSelected"
+                                             MinCharacters="2"
+                                             Clearable="false"
+                                             Dense="true"
+                                             Margin="Margin.Dense"
+                                             Variant="Variant.Outlined"
+                                             Placeholder="Search employees..."
+                                             Style="min-width:200px;display:inline-block">
+                                <ItemTemplate Context="emp">
+                                    <MudText Typo="Typo.body2">@emp.FullName</MudText>
+                                    @if (!string.IsNullOrEmpty(emp.Title))
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@emp.Title</MudText>
+                                    }
+                                </ItemTemplate>
+                            </MudAutocomplete>
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        @* ── Related ── *@
+        <div class="section-header">Related</div>
+
+        <LinkableCollection TItem="EmployeeSummaryModel"
+                            Items="_department.Employees"
+                            Label="Employees"
+                            DisplayFunc="@(e => e.FullName)"
+                            DetailFunc="@(e => e.Title)"
+                            IdFunc="@(e => e.Id)"
+                            NavigateUrl="@(e => $"/employees/{e.Id}")"
+                            SearchFunc="SearchEmployeesForDepartment"
+                            OnLink="LinkEmployee"
+                            OnUnlink="UnlinkEmployee"
+                            ReadOnly="@(!_isHrAdmin || IsViewMode)"
+                            ShowOverrideWarning="_isHrAdmin" />
+
+        <RelatedCollection TItem="DepartmentSummaryModel"
+                           Items="_department.ChildDepartments"
+                           Label="Sub-Departments"
+                           DisplayFunc="@(d => d.Name)"
+                           DetailFunc="@(d => d.HeadName)"
+                           NavigateUrl="@(d => $"/departments/{d.Id}")" />
+
+    </div>
+}
+
+@implements IEmbeddedForm
+
+@code {
+    [Parameter] public Guid DepartmentId { get; set; }
+    [Parameter] public bool Embedded { get; set; }
+
+    // ── Mode logic ──
+    private enum FormMode { View, Edit }
+    private FormMode _mode;
+
+    // IEmbeddedForm explicit interface
+    bool IEmbeddedForm.IsEditMode => IsEditMode;
+    bool IEmbeddedForm.IsViewMode => IsViewMode;
+    bool IEmbeddedForm.IsSaving => _saving;
+    bool IEmbeddedForm.HasDirtyFields => HasDirtyFields;
+    async Task IEmbeddedForm.EnterEditMode() { EnterEditMode(); StateHasChanged(); }
+    async Task IEmbeddedForm.Save() { await Save(); StateHasChanged(); }
+    async Task IEmbeddedForm.CancelEdit() { CancelEdit(); StateHasChanged(); }
+
+    private bool IsEditMode => _mode == FormMode.Edit;
+    private bool IsViewMode => _mode == FormMode.View;
+
+    private string PageTitle => _mode switch
+    {
+        FormMode.Edit => $"Edit: {_department?.Name}",
+        _ => _department?.Name ?? "Department"
+    };
+
+    // ── State ──
+    private DepartmentDetailModel? _department;
+    private bool _loading = true;
+    private bool _saving;
+
+    private bool _isHrAdmin;
+    private bool _isDeptHead;
+
+    // Edit fields (PMS-owned only)
+    private Guid? _editHeadId;
+    private string? _editHeadName;
+
+    // Original values for dirty tracking
+    private Guid? _origHeadId;
+
+    // Inline click-to-edit tracking
+    private string? _editingField;
+    private MudAutocomplete<EmployeeSummaryModel>? _headAutocomplete;
+
+    // ClickToEditField refs for dirty tracking
+    private ClickToEditField<Guid?>? _headField;
+
+    // Tab rotation field ordering
+    private readonly string[] _fieldOrder = ["head"];
+
+    private bool HasDirtyFields => _editHeadId != _origHeadId;
+
+    private List<BreadcrumbItem> _breadcrumbs = [];
+
+    protected override void OnInitialized()
+    {
+        DetermineMode();
+        UpdateBreadcrumbs();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Ensure token is loaded before reading claims
+            await Auth.GetTokenAsync();
+            _isHrAdmin = Auth.IsHrAdmin();
+            _isDeptHead = Auth.HasRole("DepartmentHead");
+
+            await LoadDepartment();
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
+    }
+
+    private void DetermineMode()
+    {
+        if (Embedded)
+        {
+            _mode = FormMode.View;
+            return;
+        }
+        var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        _mode = uri.EndsWith("/edit") ? FormMode.Edit : FormMode.View;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var items = new List<BreadcrumbItem>
+        {
+            new("Departments", href: "/departments")
+        };
+
+        if (_mode == FormMode.View)
+        {
+            items.Add(new(_department?.Name ?? "Department", href: null, disabled: true));
+        }
+        else
+        {
+            items.Add(new(_department?.Name ?? "Department", href: $"/departments/{DepartmentId}"));
+            items.Add(new("Edit", href: null, disabled: true));
+        }
+
+        _breadcrumbs = items;
+    }
+
+    private async Task LoadDepartment()
+    {
+        _loading = true;
+        try
+        {
+            _department = await Http.GetFromJsonAsync<DepartmentDetailModel>($"api/v1/departments/{DepartmentId}");
+            if (_department is not null)
+                PopulateEditFields();
+        }
+        catch { Snackbar.Add("Failed to load department", Severity.Error); }
+        finally { _loading = false; }
+    }
+
+    private void PopulateEditFields()
+    {
+        if (_department is null) return;
+        _editHeadId = _department.HeadId;
+        _editHeadName = _department.HeadName;
+
+        // Store originals for dirty tracking
+        _origHeadId = _department.HeadId;
+
+        // Reset ClickToEditField original baselines so dirty tracking works
+        _headField?.Reset(_editHeadId);
+    }
+
+    private void EnterEditMode()
+    {
+        PopulateEditFields();
+        _mode = FormMode.Edit;
+        UpdateBreadcrumbs();
+        if (!Embedded)
+            Nav.NavigateTo($"/departments/{DepartmentId}/edit", replace: true);
+    }
+
+    private void CancelEdit()
+    {
+        if (_department is not null)
+            PopulateEditFields();
+        _editingField = null;
+        _mode = FormMode.View;
+        UpdateBreadcrumbs();
+        if (!Embedded)
+            Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+    }
+
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            var command = new UpdateDepartmentModel
+            {
+                HeadId = _editHeadId
+            };
+
+            var response = await Http.PutAsJsonAsync($"api/v1/departments/{DepartmentId}", command);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Department updated", Severity.Success);
+                _editingField = null;
+
+                // Mark all fields saved
+                _headField?.MarkSaved();
+
+                await LoadDepartment();
+                _mode = FormMode.View;
+                UpdateBreadcrumbs();
+                if (!Embedded)
+                    Nav.NavigateTo($"/departments/{DepartmentId}", replace: true);
+            }
+            else
+                Snackbar.Add($"Failed to update department: {response.StatusCode}", Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    // ── ClickToEditField: field editing state management ──
+
+    private void OnFieldEditingChanged(string fieldName, bool editing)
+    {
+        _editingField = editing ? fieldName : null;
+    }
+
+    private void OnFormKeyDown(KeyboardEventArgs e)
+    {
+        if (_editingField is null) return;
+
+        if (e.Key == "Escape")
+        {
+            _editingField = null;
+            return;
+        }
+
+        if (e.Key == "Tab" && IsEditMode)
+        {
+            var currentIndex = Array.IndexOf(_fieldOrder, _editingField);
+            if (currentIndex < 0) return;
+
+            // Close current field
+            _editingField = null;
+
+            // Find next editable field
+            var direction = e.ShiftKey ? -1 : 1;
+            for (var i = 1; i <= _fieldOrder.Length; i++)
+            {
+                var nextIndex = (currentIndex + i * direction + _fieldOrder.Length) % _fieldOrder.Length;
+                var candidate = _fieldOrder[nextIndex];
+                if (IsFieldEditable(candidate))
+                {
+                    _editingField = candidate;
+                    break;
+                }
+            }
+        }
+    }
+
+    private bool IsFieldEditable(string fieldName) => fieldName switch
+    {
+        "head" => _isHrAdmin || _isDeptHead,
+        _ => false
+    };
+
+    // ── Inline click-to-edit: Head search/selection ──
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchHeadEmployeesAsync(string text, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length < 2) return [];
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(text)}", ct);
+            return results?.Select(e => new EmployeeSummaryModel
+            {
+                Id = e.Id,
+                FullName = e.FullName,
+                Title = e.Title
+            }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private void OnHeadSelected(EmployeeSummaryModel? emp)
+    {
+        if (emp is null) return;
+        _editingField = null;
+        _editHeadId = emp.Id;
+        _editHeadName = emp.FullName;
+        StateHasChanged();
+    }
+
+    // ── LinkableCollection: Employees ──
+
+    private async Task<IEnumerable<EmployeeSummaryModel>> SearchEmployeesForDepartment(string text, CancellationToken ct)
+    {
+        try
+        {
+            var results = await Http.GetFromJsonAsync<List<EmployeeListDto>>(
+                $"api/v1/employees?search={Uri.EscapeDataString(text)}", ct);
+            var linkedIds = _department?.Employees.Select(e => e.Id).ToHashSet() ?? [];
+            return results?
+                .Where(e => !linkedIds.Contains(e.Id))
+                .Select(e => new EmployeeSummaryModel
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Title = e.Title
+                }) ?? [];
+        }
+        catch { return []; }
+    }
+
+    private async Task LinkEmployee(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            var command = new UpdateEmployeeModel { DepartmentId = _department!.Id };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} added to {_department.Name}", Severity.Success);
+                await LoadDepartment();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to link employee", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task UnlinkEmployee(EmployeeSummaryModel emp)
+    {
+        try
+        {
+            // Warn if removing the department head
+            if (_department?.HeadId == emp.Id)
+            {
+                var confirmed = await Dialog.ShowMessageBoxAsync(
+                    "Department Head Warning",
+                    $"This employee is currently the head of {_department.Name}. " +
+                    "Removing them will leave the department without a head. " +
+                    "You should assign a new department head after this change.",
+                    yesText: "Proceed Anyway",
+                    cancelText: "Cancel");
+                if (confirmed != true)
+                    return;
+            }
+
+            var command = new UpdateEmployeeModel { ClearDepartment = true };
+            var response = await Http.PutAsJsonAsync($"api/v1/employees/{emp.Id}", command);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add($"{emp.FullName} removed from {_department!.Name}", Severity.Success);
+                await LoadDepartment();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to unlink employee", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+}

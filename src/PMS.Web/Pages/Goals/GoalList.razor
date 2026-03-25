@@ -1,0 +1,360 @@
+@page "/goals"
+@using MudBlazor
+@using PMS.Web.Models
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+@inject IJSRuntime JS
+@inject AuthService Auth
+
+<PageTitle>Goals — PMS</PageTitle>
+
+<div class="d-flex align-center justify-space-between mb-4">
+    <MudText Typo="Typo.h4">Goals</MudText>
+    <div class="d-flex align-center gap-2">
+        <MudTextField @bind-Value="_searchString" Placeholder="Search title, employee, status, type..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium" Immediate="true" Clearable="true"
+                      Style="min-width:320px" />
+        @if (_hasActiveFilters)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.FilterListOff"
+                       OnClick="ClearAllFilters">
+                Clear Filters
+            </MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="@(() => Nav.NavigateTo("/goals/new"))">
+            New Goal
+        </MudButton>
+        <MudTooltip Text="Export to CSV">
+            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
+        </MudTooltip>
+        <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
+            <MudToggleIconButton @bind-Toggled="_dense"
+                                 Icon="@Icons.Material.Filled.ViewCompact"
+                                 ToggledIcon="@Icons.Material.Filled.ViewComfy"
+                                 Size="Size.Medium" />
+        </MudTooltip>
+    </div>
+</div>
+
+@* Click-away overlay to close any open filter dropdown *@
+@if (_showStatusFilter || _showTypeFilter || _showEmployeeFilter)
+{
+    <div style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99"
+         @onclick="CloseAllFilters"></div>
+}
+
+<MudTable Items="@_filteredGoals" Loading="@_loading" Hover="true" Striped="true" Dense="@_dense"
+          OnRowClick="@(args => Nav.NavigateTo($"/goals/{args.Item!.Id}"))" T="GoalDto"
+          RowStyle="cursor: pointer;" AllowUnsorted="false"
+          RowClassFunc="@GetRowClass">
+    <HeaderContent>
+        <MudTh><MudTableSortLabel SortBy="_sortByTitle">Title</MudTableSortLabel></MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByEmployee">Employee</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showEmployeeFilter))"
+                               Color="@(_employeeFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showEmployeeFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;max-height:300px;overflow-y:auto;min-width:220px;top:100%;left:0;background:var(--mud-palette-surface)">
+                    <MudTextField @bind-Value="_employeeFilterSearch" Placeholder="Search..." Dense="true"
+                                  Immediate="true" Class="mb-2" />
+                    @foreach (var emp in _employeeNames.Where(e => string.IsNullOrEmpty(_employeeFilterSearch) || e.Contains(_employeeFilterSearch, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        <MudCheckBox T="bool" Value="@(_employeeFilters.Contains(emp))"
+                                     ValueChanged="@(v => ToggleSetFilter(_employeeFilters, emp, v))"
+                                     Label="@emp" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _employeeFilters.Clear(); _showEmployeeFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showStatusFilter))"
+                               Color="@(_statusFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showStatusFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;min-width:160px;top:100%;left:0;background:var(--mud-palette-surface)">
+                    @foreach (var status in _allStatuses)
+                    {
+                        <MudCheckBox T="bool" Value="@(_statusFilters.Contains(status))"
+                                     ValueChanged="@(v => ToggleSetFilter(_statusFilters, status, v))"
+                                     Label="@status" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _statusFilters.Clear(); _showStatusFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByType">Type</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showTypeFilter))"
+                               Color="@(_typeFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showTypeFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;min-width:160px;top:100%;left:0;background:var(--mud-palette-surface)">
+                    @foreach (var type in _allTypes)
+                    {
+                        <MudCheckBox T="bool" Value="@(_typeFilters.Contains(type))"
+                                     ValueChanged="@(v => ToggleSetFilter(_typeFilters, type, v))"
+                                     Label="@type" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _typeFilters.Clear(); _showTypeFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByProgress">Progress</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByDueDate">Due Date</MudTableSortLabel></MudTh>
+        <MudTh Style="width:120px">Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Title">
+            <MudLink Href="@($"/goals/{context.Id}")">@context.Title</MudLink>
+        </MudTd>
+        <MudTd DataLabel="Employee">@context.EmployeeName</MudTd>
+        <MudTd DataLabel="Status">
+            <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Type">@context.Type</MudTd>
+        <MudTd DataLabel="Progress">
+            <div style="display:flex;align-items:center;gap:8px;min-width:120px">
+                <MudProgressLinear Value="@context.Progress" Color="@GetProgressColor(context.Progress)" Size="Size.Small" Style="flex:1" />
+                <MudText Typo="Typo.caption">@context.Progress%</MudText>
+            </div>
+        </MudTd>
+        <MudTd DataLabel="Due">@(context.DueDate?.ToString("d") ?? "—")</MudTd>
+        <MudTd @onclick:stopPropagation="true">
+            <MudTooltip Text="View">
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility" Size="Size.Small"
+                               OnClick="@(() => Nav.NavigateTo($"/goals/{context.Id}"))" />
+            </MudTooltip>
+            <MudTooltip Text="Edit">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                               OnClick="@(() => Nav.NavigateTo($"/goals/{context.Id}/edit"))" />
+            </MudTooltip>
+            @if (_canManageGoals)
+            {
+                <MudTooltip Text="Delete">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                   OnClick="@(() => DeleteGoal(context))" />
+                </MudTooltip>
+            }
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    [SupplyParameterFromQuery(Name = "highlight")] public Guid? Highlight { get; set; }
+    private Guid? _highlightedId;
+
+    private List<GoalDto> _goals = [];
+    private bool _loading = true;
+    private string _searchString = "";
+    private bool _dense;
+    private bool _canManageGoals;
+    private List<string> _employeeNames = [];
+
+    // Column filter state
+    private HashSet<string> _statusFilters = new();
+    private HashSet<string> _typeFilters = new();
+    private HashSet<string> _employeeFilters = new();
+    private bool _showStatusFilter, _showTypeFilter, _showEmployeeFilter;
+    private string _employeeFilterSearch = "";
+
+    // Filter option lists
+    private readonly string[] _allStatuses = ["Draft", "Active", "Completed", "Cancelled"];
+    private readonly string[] _allTypes = ["Individual", "Team", "Department", "Company"];
+
+    // Sort functions
+    private readonly Func<GoalDto, object> _sortByTitle = x => x.Title;
+    private readonly Func<GoalDto, object> _sortByEmployee = x => x.EmployeeName;
+    private readonly Func<GoalDto, object> _sortByStatus = x => x.Status;
+    private readonly Func<GoalDto, object> _sortByType = x => x.Type;
+    private readonly Func<GoalDto, object> _sortByProgress = x => x.Progress;
+    private readonly Func<GoalDto, object> _sortByDueDate = x => x.DueDate ?? DateTime.MaxValue;
+
+    private IEnumerable<GoalDto> _filteredGoals
+    {
+        get
+        {
+            IEnumerable<GoalDto> result = _goals;
+
+            // Status filter
+            if (_statusFilters.Count > 0)
+                result = result.Where(g => _statusFilters.Contains(g.Status));
+
+            // Type filter
+            if (_typeFilters.Count > 0)
+                result = result.Where(g => _typeFilters.Contains(g.Type));
+
+            // Employee filter
+            if (_employeeFilters.Count > 0)
+                result = result.Where(g => _employeeFilters.Contains(g.EmployeeName));
+
+            // Text search across title, employee name, status, type
+            if (!string.IsNullOrWhiteSpace(_searchString))
+            {
+                var search = _searchString;
+                result = result.Where(g =>
+                    g.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || g.EmployeeName.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || g.Status.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || g.Type.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _goals = await Http.GetFromJsonAsync<List<GoalDto>>("api/v1/goals") ?? [];
+            _employeeNames = _goals
+                .Where(g => !string.IsNullOrEmpty(g.EmployeeName))
+                .Select(g => g.EmployeeName)
+                .Distinct()
+                .OrderBy(n => n)
+                .ToList();
+
+            if (Highlight.HasValue)
+            {
+                _highlightedId = Highlight;
+                // Move highlighted goal to top so it's on page 1
+                var idx = _goals.FindIndex(g => g.Id == Highlight);
+                if (idx > 0)
+                {
+                    var item = _goals[idx];
+                    _goals.RemoveAt(idx);
+                    _goals.Insert(0, item);
+                }
+            }
+        }
+        catch { /* API may not be running */ }
+        finally { _loading = false; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Auth.GetTokenAsync();
+            _canManageGoals = Auth.IsHrAdmin() || Auth.IsManager();
+            StateHasChanged();
+        }
+
+        if (_highlightedId.HasValue)
+        {
+            _highlightedId = null; // only scroll once
+            await JS.InvokeVoidAsync("eval",
+                "setTimeout(() => document.querySelector('.pms-highlighted-row')?.scrollIntoView({behavior:'smooth', block:'center'}), 200)");
+        }
+    }
+
+    private void ToggleFilter(ref bool filterFlag)
+    {
+        // Close all others first
+        _showStatusFilter = false;
+        _showTypeFilter = false;
+        _showEmployeeFilter = false;
+        _employeeFilterSearch = "";
+        // Toggle the requested one
+        filterFlag = !filterFlag;
+    }
+
+    private bool _hasActiveFilters => _statusFilters.Count > 0 || _typeFilters.Count > 0 || _employeeFilters.Count > 0;
+
+    private void ClearAllFilters()
+    {
+        _statusFilters.Clear();
+        _typeFilters.Clear();
+        _employeeFilters.Clear();
+        CloseAllFilters();
+    }
+
+    private string GetRowClass(GoalDto goal, int _) =>
+        goal.Id == Highlight ? "pms-highlighted-row" : "";
+
+    private void CloseAllFilters()
+    {
+        _showStatusFilter = false;
+        _showTypeFilter = false;
+        _showEmployeeFilter = false;
+        _employeeFilterSearch = "";
+    }
+
+    private void ToggleSetFilter(HashSet<string> set, string value, bool isChecked)
+    {
+        if (isChecked)
+            set.Add(value);
+        else
+            set.Remove(value);
+    }
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Active" => Color.Success,
+        "Completed" => Color.Primary,
+        "Draft" => Color.Default,
+        "Cancelled" => Color.Error,
+        _ => Color.Default
+    };
+
+    private Color GetProgressColor(int progress) => progress switch
+    {
+        >= 80 => Color.Success,
+        >= 50 => Color.Primary,
+        >= 25 => Color.Warning,
+        _ => Color.Error
+    };
+
+    private async Task DeleteGoal(GoalDto goal)
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "Delete Goal",
+            $"Are you sure you want to delete \"{goal.Title}\"? This cannot be undone.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed == true)
+        {
+            var response = await Http.DeleteAsync($"api/v1/goals/{goal.Id}");
+            if (response.IsSuccessStatusCode)
+            {
+                _goals.Remove(goal);
+                Snackbar.Add("Goal deleted", Severity.Success);
+            }
+            else
+                Snackbar.Add("Failed to delete goal", Severity.Error);
+        }
+    }
+
+    private async Task ExportCsv()
+    {
+        var rows = _filteredGoals.ToList();
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("Title,Employee,Status,Type,Progress,Due Date");
+        foreach (var g in rows)
+        {
+            csv.AppendLine($"\"{g.Title}\",\"{g.EmployeeName}\",\"{g.Status}\",\"{g.Type}\",\"{g.Progress}%\",\"{g.DueDate?.ToString("d") ?? ""}\"");
+        }
+        await JS.InvokeVoidAsync("pmsExport.downloadCsv", $"goals-{DateTime.Now:yyyy-MM-dd}.csv", csv.ToString());
+    }
+}

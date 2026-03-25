@@ -1,0 +1,949 @@
+@page "/goals/new"
+@page "/goals/{GoalId:guid}"
+@page "/goals/{GoalId:guid}/edit"
+@using MudBlazor
+@using PMS.Web.Models
+
+@using System.Globalization
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+@inject AuthService AuthService
+@inject IJSRuntime JS
+
+<PageTitle>@PageTitle — PMS</PageTitle>
+
+@* ── Sticky Header: Breadcrumbs + Title + Actions (hidden when embedded) ── *@
+@if (!Embedded)
+{
+    <div style="position: sticky; top: 64px; z-index: 10; background: var(--mud-palette-background); padding-bottom: 8px;">
+        <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0" />
+
+        @if (!_loading && (_goal is not null || IsNewMode))
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="12" md="8" Class="d-flex align-center">
+                    <MudText Typo="Typo.h4">@PageTitle</MudText>
+                </MudItem>
+                <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
+                    @if (IsViewMode)
+                    {
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
+                                   OnClick="EnterEditMode" Disabled="IsTerminalStatus">Edit</MudButton>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteGoal">Delete</MudButton>
+                    }
+                    @if (IsEditMode)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
+                                   Disabled="@(_saving || !HasDirtyFields)">
+                            @(_saving ? "Saving..." : "Save")
+                        </MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                    }
+                    @if (IsNewMode)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save" Disabled="_saving">
+                            @(_saving ? "Saving..." : "Save")
+                        </MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="@(() => Nav.NavigateTo("/goals"))">Cancel</MudButton>
+                    }
+                </MudItem>
+            </MudGrid>
+        }
+        <MudDivider Class="mt-2" />
+    </div>
+}
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (!IsNewMode && _goal is null)
+{
+    <MudText Typo="Typo.h5" Class="mt-4">Goal not found</MudText>
+}
+else
+{
+    <div class="pms-form mt-4" @onkeydown="OnFormKeyDown">
+
+        @* ── Status & Progress summary ── *@
+        <div class="section-header">Status & Progress</div>
+
+        <div class="field-grid mb-4">
+            <div>
+                <div class="field-label">Status</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_statusField"
+                                      Value="@_editStatus" DisplayText="@_editStatus"
+                                      ReadOnly="@(IsNewMode || IsFieldReadOnly("status"))"
+                                      IsEditing="@(!IsNewMode && _editingField == "status")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("status", editing))"
+                                      FieldOrder="4">
+                        <EditTemplate>
+                            <MudSelect T="string" @bind-Value="_editStatus" Margin="Margin.Dense"
+                                       Variant="Variant.Outlined" Style="min-width:160px">
+                                <MudSelectItem Value="@("Draft")">Draft</MudSelectItem>
+                                <MudSelectItem Value="@("Active")">Active</MudSelectItem>
+                                <MudSelectItem Value="@("Completed")">Completed</MudSelectItem>
+                                <MudSelectItem Value="@("Cancelled")">Cancelled</MudSelectItem>
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                    @if (_editingField != "status")
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_editStatus)" Class="ml-1">@_editStatus</MudChip>
+                    }
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Weight</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="int" @ref="_weightField"
+                                      Value="@_editWeight" DisplayText="@($"{_editWeight}%")"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("weight"))"
+                                      IsEditing="@(_editingField == "weight")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("weight", editing))"
+
+                                      FieldOrder="5">
+                        <EditTemplate>
+                            <MudNumericField T="int" @bind-Value="_editWeight" Immediate="true"
+                                             Margin="Margin.Dense" Variant="Variant.Outlined"
+                                             Min="0" Max="100" Style="max-width:120px" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div class="field-full">
+                <div class="field-label">Overall Progress</div>
+                <div class="field-value d-flex align-center gap-3 mt-1">
+                    <MudText Typo="Typo.h6">@_progress%</MudText>
+                    <MudProgressLinear Value="@_progress" Color="@GetProgressColor(_progress)"
+                                       Size="Size.Medium" Rounded="true" Style="flex:1;" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        @* ── Goal Definition ── *@
+        <div class="section-header">Goal Details</div>
+
+        <div class="field-grid mb-3">
+            <div class="field-full">
+                <div class="field-label">Title</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_titleField"
+                                      Value="@_editTitle" DisplayText="@(string.IsNullOrWhiteSpace(_editTitle) ? (IsFieldEffectivelyReadOnly("title") ? "\u2014" : "Add title") : _editTitle)"
+                                      PlaceholderText="Add title"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("title"))"
+                                      IsEditing="@(_editingField == "title")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("title", editing))"
+
+                                      FieldOrder="1">
+                        <EditTemplate>
+                            <MudTextField T="string" @bind-Value="_editTitle" Immediate="true"
+                                          Margin="Margin.Dense" Variant="Variant.Outlined"
+                                          Placeholder="Goal title..." Style="min-width:300px" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div class="field-full">
+                <div class="field-label">Description</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_descriptionField"
+                                      Value="@_editDescription"
+                                      DisplayText="@(string.IsNullOrWhiteSpace(_editDescription) ? (IsFieldEffectivelyReadOnly("description") ? "\u2014" : "Add description") : _editDescription)"
+                                      PlaceholderText="Add description"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("description"))"
+                                      IsEditing="@(_editingField == "description")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("description", editing))"
+
+                                      FieldOrder="2">
+                        <EditTemplate>
+                            <MudTextField T="string" @bind-Value="_editDescription" Immediate="true"
+                                          Lines="3" Margin="Margin.Dense" Variant="Variant.Outlined"
+                                          Placeholder="Describe the goal..." Style="min-width:400px" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Type</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_typeField"
+                                      Value="@_editType" DisplayText="@_editType"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("type"))"
+                                      IsEditing="@(_editingField == "type")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("type", editing))"
+
+                                      FieldOrder="3">
+                        <EditTemplate>
+                            <MudSelect T="string" @bind-Value="_editType" Margin="Margin.Dense"
+                                       Variant="Variant.Outlined" Style="min-width:160px">
+                                <MudSelectItem Value="@("Individual")">Individual</MudSelectItem>
+                                <MudSelectItem Value="@("Team")">Team</MudSelectItem>
+                                <MudSelectItem Value="@("Organization")">Organization</MudSelectItem>
+                            </MudSelect>
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Due Date</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_dueDateField"
+                                      Value="@(_editDueDate?.ToString("d MMM yyyy") ?? (IsFieldEffectivelyReadOnly("dueDate") ? "\u2014" : "Set due date"))"
+                                      DisplayText="@(_editDueDate?.ToString("d MMM yyyy") ?? (IsFieldEffectivelyReadOnly("dueDate") ? "\u2014" : "Set due date"))"
+                                      PlaceholderText="Set due date"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("dueDate"))"
+                                      IsEditing="@(_editingField == "dueDate")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("dueDate", editing))"
+
+                                      FieldOrder="6">
+                        <EditTemplate>
+                            <div style="display:flex;align-items:center;gap:4px;min-width:220px">
+                                <MudTextField T="string" @bind-Value="_editDueDateText" Immediate="true"
+                                              Margin="Margin.Dense" Variant="Variant.Outlined"
+                                              Placeholder="e.g. 8 Oct 2026"
+                                              Style="flex:1"
+                                              Error="@_dueDateError"
+                                              ErrorText="Invalid date" />
+                                <MudDatePicker @ref="_dueDatePicker" Date="_editDueDate"
+                                               DateChanged="OnDatePickerChanged"
+                                               PickerVariant="PickerVariant.Dialog"
+                                               Adornment="Adornment.Start"
+                                               AdornmentIcon="@Icons.Material.Filled.CalendarMonth"
+                                               Class="pms-date-icon-only" />
+                            </div>
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        @* ── Ownership ── *@
+        <div class="section-header">Ownership</div>
+
+        <div class="field-grid mb-3">
+            <div>
+                <div class="field-label">Employee</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="Guid" Value="@_employeeId"
+                                      DisplayText="@(_goal?.EmployeeName ?? "—")"
+                                      ReadOnly="true"
+                                      NavigateUrl="@(_employeeId != Guid.Empty ? $"/employees/{_employeeId}" : null)" />
+                </div>
+            </div>
+            <div>
+                <div class="field-label">Parent Goal</div>
+                <div class="field-value">
+                    <ClickToEditField TItem="string" @ref="_parentGoalField"
+                                      Value="@(_parentGoalId?.ToString() ?? "")"
+                                      DisplayText="@(_goal?.ParentGoalTitle ?? (IsFieldEffectivelyReadOnly("parentGoal") ? "\u2014" : "Set parent goal"))"
+                                      PlaceholderText="Set parent goal"
+                                      ReadOnly="@(!IsNewMode && IsFieldReadOnly("parentGoal"))"
+                                      IsEditing="@(_editingField == "parentGoal")"
+                                      IsEditingChanged="@(editing => OnFieldEditingChanged("parentGoal", editing))"
+
+                                      NavigateUrl="@(_parentGoalId.HasValue ? $"/goals/{_parentGoalId}" : null)"
+                                      FieldOrder="7">
+                        <EditTemplate>
+                            <EntitySelector TItem="GoalDto"
+                                            Label="Parent Goal"
+                                            Value="@_parentGoalId"
+                                            ValueChanged="@(id => { _parentGoalId = id; if (!IsNewMode) { _editingField = null; } StateHasChanged(); })"
+                                            ReadOnly="false"
+                                            InitialDisplayText="@(_goal?.ParentGoalTitle ?? "")"
+                                            SearchFunc="@(async text => (await Http.GetFromJsonAsync<List<GoalDto>>($"api/v1/goals?search={Uri.EscapeDataString(text)}")) ?? [])"
+                                            DisplayFunc="@(g => g.Title)"
+                                            DetailFunc="@(g => $"{g.Status} · {g.EmployeeName}")"
+                                            NavigateUrl="@(g => $"/goals/{g.Id}")"
+                                            IdFunc="@(g => g.Id)" />
+                        </EditTemplate>
+                    </ClickToEditField>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+        @* ── Key Results ── *@
+        <div class="section-header">
+            Key Results
+            @if (_keyResults.Count > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Class="ml-2">@_keyResults.Count</MudChip>
+            }
+        </div>
+
+        @if (IsViewMode && _keyResults.Count == 0)
+        {
+            <div class="field-value mb-3" style="color: var(--mud-palette-text-secondary); font-size:13px;">
+                No key results — progress is tracked manually.
+            </div>
+        }
+
+        <InlineChildEditor TItem="EditableKeyResult"
+                           Items="_keyResults"
+                           ReadOnly="@(IsViewMode || IsTerminalStatus)"
+                           AddLabel="Add Key Result"
+                           OnAdd="@(() => new EditableKeyResult())"
+                           Columns="@_krColumns" />
+
+        @* ── Manual Progress (edit mode, Active, no key results) ── *@
+        @if (IsEditMode && _keyResults.Count == 0 && CanEditProgress)
+        {
+            <div class="section-divider"></div>
+            <div class="section-header">Manual Progress</div>
+            <MudSlider @bind-Value="_manualProgress" Min="0" Max="100" Step="5" Color="Color.Primary">
+                @_manualProgress%
+            </MudSlider>
+        }
+
+        @* ── Child Goals ── *@
+        @if (!IsNewMode && _goal is not null && _goal.ChildGoals.Count > 0)
+        {
+            <div class="section-divider"></div>
+            <RelatedCollection TItem="GoalSummaryModel"
+                               Items="_goal.ChildGoals"
+                               Label="Child Goals"
+                               DisplayFunc="@(g => g.Title)"
+                               DetailFunc="@(g => g.Status)"
+                               NavigateUrl="@(g => $"/goals/{g.Id}")" />
+        }
+
+    </div>
+}
+
+@implements IEmbeddedForm
+
+@code {
+    [Parameter] public Guid? GoalId { get; set; }
+    [Parameter] public bool Embedded { get; set; }
+
+    // ── Mode logic ──
+    private enum FormMode { View, Edit, New }
+    private FormMode _mode;
+
+    // IEmbeddedForm explicit interface + private accessors
+    bool IEmbeddedForm.IsEditMode => IsEditMode;
+    bool IEmbeddedForm.IsViewMode => IsViewMode;
+    bool IEmbeddedForm.IsSaving => _saving;
+    bool IEmbeddedForm.HasDirtyFields => HasDirtyFields;
+    async Task IEmbeddedForm.EnterEditMode() { EnterEditMode(); StateHasChanged(); }
+    async Task IEmbeddedForm.Save() { await Save(); StateHasChanged(); }
+    async Task IEmbeddedForm.CancelEdit() { CancelEdit(); StateHasChanged(); }
+
+    private bool IsNewMode => _mode == FormMode.New;
+    private bool IsEditMode => _mode == FormMode.Edit;
+    private bool IsViewMode => _mode == FormMode.View;
+
+    private bool IsTerminalStatus => _editStatus is "Completed" or "Cancelled";
+    private bool IsDraft => _editStatus == "Draft";
+
+    // Draft: everything editable. Active: definition locked. Completed/Cancelled: all locked.
+    private bool CanEditDefinition => (IsNewMode || IsEditMode) && IsDraft;
+    private bool CanEditKeyResultDefinition => CanEditDefinition;
+    private bool CanEditProgress => IsEditMode && _editStatus == "Active";
+
+    private string PageTitle => _mode switch
+    {
+        FormMode.New => "New Goal",
+        FormMode.Edit => $"Edit: {_editTitle}",
+        _ => string.IsNullOrEmpty(_editTitle) ? "Goal" : _editTitle
+    };
+
+    // ── State ──
+    private GoalDetailDto? _goal;
+    private bool _loading = true;
+    private bool _saving;
+    private bool _krDirty;
+
+    // Edit fields (tracked for dirty detection)
+    private string _editTitle = "";
+    private string _editDescription = "";
+    private string _editType = "Individual";
+    private string _editStatus = "Draft";
+    private int _editWeight;
+    private int _progress;
+    private int _manualProgress;
+    private DateTime? _editDueDate;
+    private string _editDueDateText = "";
+    private bool _dueDateError;
+
+    private MudDatePicker? _dueDatePicker;
+    private List<EditableKeyResult> _keyResults = [];
+    private Guid _employeeId;
+    private Guid? _parentGoalId;
+
+    // Original values for dirty tracking
+    private string _origTitle = "";
+    private string _origDescription = "";
+    private string _origType = "Individual";
+    private string _origStatus = "Draft";
+    private int _origWeight;
+    private DateTime? _origDueDate;
+    private Guid? _origParentGoalId;
+
+    // Inline click-to-edit tracking
+    private string? _editingField;
+
+    // ClickToEditField refs for dirty tracking
+    private ClickToEditField<string>? _titleField;
+    private ClickToEditField<string>? _descriptionField;
+    private ClickToEditField<string>? _typeField;
+    private ClickToEditField<string>? _statusField;
+    private ClickToEditField<int>? _weightField;
+    private ClickToEditField<string>? _dueDateField;
+    private ClickToEditField<string>? _parentGoalField;
+
+    // Tab rotation field ordering
+    private readonly string[] _fieldOrder = ["status", "weight", "title", "description", "type", "dueDate", "parentGoal"];
+
+    private List<BreadcrumbItem> _breadcrumbs = [];
+
+    private bool HasDirtyFields =>
+        _editTitle != _origTitle ||
+        _editDescription != _origDescription ||
+        _editType != _origType ||
+        _editStatus != _origStatus ||
+        _editWeight != _origWeight ||
+        _editDueDate != _origDueDate ||
+        _parentGoalId != _origParentGoalId ||
+        _krDirty ||
+        _manualProgress != _progress;
+
+    // ── Status-dependent ReadOnly logic ──
+    private bool IsFieldReadOnly(string fieldName) => fieldName switch
+    {
+        "title" => _editStatus != "Draft" || IsViewMode,
+        "description" => _editStatus != "Draft" || IsViewMode,
+        "type" => _editStatus != "Draft" || IsViewMode,
+        "status" => (_editStatus == "Completed" || _editStatus == "Cancelled") || IsViewMode || (!AuthService.IsHrAdmin() && !AuthService.IsManager()),
+        "weight" => _editStatus != "Draft" || IsViewMode,
+        "dueDate" => (_editStatus == "Completed" || _editStatus == "Cancelled") || IsViewMode,
+        "parentGoal" => _editStatus != "Draft" || IsViewMode,
+        _ => true
+    };
+
+    // ── InlineChildEditor column definitions ──
+    private List<ColumnDefinition<EditableKeyResult>> _krColumns = [];
+
+    private Guid? _previousGoalId;
+
+    protected override void OnInitialized()
+    {
+        _previousGoalId = GoalId;
+        DetermineMode();
+        UpdateBreadcrumbs();
+        BuildKrColumns();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Detect same-component navigation (e.g., /goals/new -> /goals/{id})
+        if (GoalId != _previousGoalId)
+        {
+            _previousGoalId = GoalId;
+            DetermineMode();
+            if (GoalId.HasValue)
+            {
+                await AuthService.GetTokenAsync();
+                await LoadGoal();
+            }
+            UpdateBreadcrumbs();
+            StateHasChanged();
+        }
+    }
+
+    private void BuildKrColumns()
+    {
+        _krColumns =
+        [
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Key Result",
+                Type = ColumnType.Text,
+                Width = "35%",
+                GetValue = kr => kr.Title,
+                SetValue = (kr, v) => kr.Title = v?.ToString() ?? "",
+                IsReadOnly = kr => _editStatus != "Draft",
+                Placeholder = "Add key result"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Unit",
+                Type = ColumnType.Select,
+                Width = "15%",
+                Options = ["Percentage", "Number", "Currency", "Boolean"],
+                GetValue = kr => kr.Unit,
+                SetValue = (kr, v) => kr.Unit = v?.ToString() ?? "Percentage",
+                IsReadOnly = kr => _editStatus != "Draft"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Target",
+                Type = ColumnType.Decimal,
+                Width = "15%",
+                GetValue = kr => kr.TargetValue,
+                SetValue = (kr, v) => kr.TargetValue = v is decimal d ? d : 0m,
+                IsReadOnly = kr => _editStatus != "Draft",
+                Placeholder = "Set target"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Current",
+                Type = ColumnType.Decimal,
+                Width = "15%",
+                GetValue = kr => kr.CurrentValue,
+                SetValue = (kr, v) =>
+                {
+                    kr.CurrentValue = v is decimal d ? d : 0m;
+                    _krDirty = true;
+                },
+                IsReadOnly = kr => _editStatus == "Completed" || _editStatus == "Cancelled",
+                Placeholder = "Set value"
+            },
+            new ColumnDefinition<EditableKeyResult>
+            {
+                Header = "Progress",
+                Type = ColumnType.Number,
+                Width = "10%",
+                Format = "N0",
+                GetValue = kr => kr.ProgressPercentage,
+                SetValue = (_, _) => { }, // calculated — read-only always
+                IsReadOnly = _ => true
+            }
+        ];
+    }
+
+    private bool _needsFocusAfterRender;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Ensure token is loaded before reading claims
+            await AuthService.GetTokenAsync();
+            var empId = AuthService.GetCurrentEmployeeId();
+            if (empId.HasValue) _employeeId = empId.Value;
+
+            if (GoalId.HasValue)
+            {
+                await LoadGoal();
+            }
+            else
+            {
+                _loading = false;
+            }
+
+            UpdateBreadcrumbs();
+            FocusFirstEditableField();
+            _needsFocusAfterRender = true;
+            StateHasChanged();
+        }
+        else if (_needsFocusAfterRender)
+        {
+            _needsFocusAfterRender = false;
+            await JS.InvokeVoidAsync("eval", "document.querySelector('.cte-editing input, .cte-editing textarea')?.focus()");
+        }
+
+    }
+
+    private void DetermineMode()
+    {
+        if (Embedded)
+        {
+            _mode = FormMode.View;
+            return;
+        }
+        var uri = Nav.ToBaseRelativePath(Nav.Uri).ToLower();
+        if (!GoalId.HasValue)
+            _mode = FormMode.New;
+        else if (uri.EndsWith("/edit"))
+            _mode = FormMode.Edit;
+        else
+            _mode = FormMode.View;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var items = new List<BreadcrumbItem>
+        {
+            new("Goals", href: "/goals")
+        };
+
+        switch (_mode)
+        {
+            case FormMode.New:
+                items.Add(new("New Goal", href: null, disabled: true));
+                break;
+            case FormMode.View:
+                items.Add(new(string.IsNullOrEmpty(_editTitle) ? "Goal" : _editTitle, href: null, disabled: true));
+                break;
+            case FormMode.Edit:
+                items.Add(new(string.IsNullOrEmpty(_editTitle) ? "Goal" : _editTitle, href: $"/goals/{GoalId}"));
+                items.Add(new("Edit", href: null, disabled: true));
+                break;
+        }
+
+        _breadcrumbs = items;
+    }
+
+    private async Task LoadGoal()
+    {
+        _loading = true;
+        try
+        {
+            _goal = await Http.GetFromJsonAsync<GoalDetailDto>($"api/v1/goals/{GoalId}");
+            if (_goal is not null)
+                PopulateEditFields();
+        }
+        catch { Snackbar.Add("Failed to load goal", Severity.Error); }
+        finally { _loading = false; }
+    }
+
+    private void PopulateEditFields()
+    {
+        if (_goal is null) return;
+        _editTitle = _goal.Title;
+        _editDescription = _goal.Description ?? "";
+        _editType = _goal.Type;
+        _editStatus = _goal.Status;
+        _editWeight = _goal.Weight;
+        _progress = _goal.Progress;
+        _manualProgress = _goal.Progress;
+        _editDueDate = _goal.DueDate?.ToLocalTime();
+        _editDueDateText = _editDueDate?.ToString("d MMM yyyy") ?? "";
+        _employeeId = _goal.EmployeeId;
+        _parentGoalId = _goal.ParentGoalId;
+        _krDirty = false;
+        _keyResults = _goal.KeyResults.Select(kr => new EditableKeyResult
+        {
+            Id = kr.Id,
+            Title = kr.Title,
+            Unit = kr.Unit,
+            TargetValue = kr.TargetValue,
+            CurrentValue = kr.CurrentValue,
+            ProgressPercentage = kr.ProgressPercentage
+        }).ToList();
+
+        // Store originals for dirty tracking
+        _origTitle = _editTitle;
+        _origDescription = _editDescription;
+        _origType = _editType;
+        _origStatus = _editStatus;
+        _origWeight = _editWeight;
+        _origDueDate = _editDueDate;
+        _origParentGoalId = _parentGoalId;
+
+        // Reset ClickToEditField original baselines so dirty tracking works
+        _titleField?.Reset(_editTitle);
+        _descriptionField?.Reset(_editDescription);
+        _typeField?.Reset(_editType);
+        _statusField?.Reset(_editStatus);
+        _weightField?.Reset(_editWeight);
+        _dueDateField?.Reset(_editDueDate?.ToString("d MMM yyyy") ?? "—");
+        _parentGoalField?.Reset(_parentGoalId?.ToString() ?? "");
+
+        // Rebuild columns so IsReadOnly lambdas reflect the now-loaded status
+        BuildKrColumns();
+    }
+
+    private void EnterEditMode()
+    {
+        PopulateEditFields();
+        _mode = FormMode.Edit;
+        UpdateBreadcrumbs();
+        FocusFirstEditableField();
+        _needsFocusAfterRender = true;
+        if (!Embedded)
+            Nav.NavigateTo($"/goals/{GoalId}/edit", replace: true);
+    }
+
+    private void FocusFirstEditableField()
+    {
+        foreach (var field in _fieldOrder)
+        {
+            if (!IsFieldEffectivelyReadOnly(field))
+            {
+                _editingField = field;
+                return;
+            }
+        }
+    }
+
+    // Matches the ReadOnly logic used in the template for each field
+    private bool IsFieldEffectivelyReadOnly(string fieldName) => fieldName switch
+    {
+        "status" => IsNewMode || IsFieldReadOnly(fieldName),
+        _ => !IsNewMode ? IsFieldReadOnly(fieldName) : false
+    };
+
+    private void CancelEdit()
+    {
+        // Revert to loaded state
+        if (_goal is not null)
+            PopulateEditFields();
+        _editingField = null;
+        _mode = FormMode.View;
+        UpdateBreadcrumbs();
+        if (!Embedded)
+            Nav.NavigateTo($"/goals/{GoalId}", replace: true);
+    }
+
+    // ── Save ──
+    private async Task Save()
+    {
+        _saving = true;
+        try
+        {
+            HttpResponseMessage response;
+
+            if (IsNewMode)
+            {
+                var command = new
+                {
+                    EmployeeId = _employeeId,
+                    Title = _editTitle,
+                    Description = _editDescription,
+                    Type = _editType,
+                    ParentGoalId = _parentGoalId,
+                    DueDate = _editDueDate?.ToUniversalTime(),
+                    KeyResults = _keyResults
+                        .Where(kr => !string.IsNullOrWhiteSpace(kr.Title))
+                        .Select(kr => new
+                        {
+                            kr.Title,
+                            kr.Unit,
+                            TargetValue = kr.Unit == "Boolean" ? 1m : kr.TargetValue
+                        }).ToList()
+                };
+                response = await Http.PostAsJsonAsync("api/v1/goals", command);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    Snackbar.Add("Goal created", Severity.Success);
+                    _saving = false;
+                    var created = await response.Content.ReadFromJsonAsync<GoalDetailDto>();
+                    var createdId = created?.Id ?? Guid.Empty;
+                    Nav.NavigateTo($"/goals?highlight={createdId}");
+                    return;
+                }
+                else
+                {
+                    var body = await response.Content.ReadAsStringAsync();
+                    Snackbar.Add($"Failed to create goal: {body}", Severity.Error);
+                }
+            }
+            else
+            {
+                // Update goal fields
+                var command = new
+                {
+                    Title = _editTitle,
+                    Description = _editDescription,
+                    Type = _editType,
+                    Status = _editStatus,
+                    DueDate = _editDueDate?.ToUniversalTime()
+                };
+                response = await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}", command);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    // Save key result progress
+                    if (_keyResults.Count > 0 && _krDirty)
+                    {
+                        var updates = _keyResults
+                            .Where(kr => kr.Id != Guid.Empty)
+                            .Select(kr => new { KeyResultId = kr.Id, kr.CurrentValue })
+                            .ToList();
+                        if (updates.Count > 0)
+                        {
+                            await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}/progress",
+                                new { KeyResultUpdates = updates });
+                        }
+                    }
+
+                    // Save manual progress
+                    if (_keyResults.Count == 0 && _manualProgress != _progress)
+                    {
+                        await Http.PutAsJsonAsync($"api/v1/goals/{GoalId}/progress",
+                            new { ManualProgress = _manualProgress });
+                    }
+
+                    Snackbar.Add("Goal updated", Severity.Success);
+                    _editingField = null;
+
+                    // Mark all fields saved
+                    _titleField?.MarkSaved();
+                    _descriptionField?.MarkSaved();
+                    _typeField?.MarkSaved();
+                    _statusField?.MarkSaved();
+                    _weightField?.MarkSaved();
+                    _dueDateField?.MarkSaved();
+                    _parentGoalField?.MarkSaved();
+
+                    await LoadGoal();
+                    _mode = FormMode.View;
+                    UpdateBreadcrumbs();
+                    if (!Embedded)
+                        Nav.NavigateTo($"/goals/{GoalId}", replace: true);
+                }
+                else
+                    Snackbar.Add($"Failed to update goal: {response.StatusCode}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task DeleteGoal()
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "Delete Goal",
+            $"Are you sure you want to delete \"{_editTitle}\"? This cannot be undone.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed == true)
+        {
+            var response = await Http.DeleteAsync($"api/v1/goals/{GoalId}");
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Goal deleted", Severity.Success);
+                Nav.NavigateTo("/goals");
+            }
+            else
+                Snackbar.Add("Failed to delete goal", Severity.Error);
+        }
+    }
+
+    // ── ClickToEditField: field editing state management ──
+
+    private void OnFieldEditingChanged(string fieldName, bool editing)
+    {
+        if (fieldName == "dueDate" && !editing)
+            ParseDueDate();
+        _editingField = editing ? fieldName : null;
+    }
+
+    private void OnFormKeyDown(KeyboardEventArgs e)
+    {
+        if (_editingField is null) return;
+
+        if (e.Key == "Escape")
+        {
+            _editingField = null;
+            return;
+        }
+
+        if (e.Key == "Tab" && (IsEditMode || IsNewMode))
+        {
+            var currentField = _editingField;
+            var currentIndex = Array.IndexOf(_fieldOrder, currentField);
+            if (currentIndex < 0) return;
+
+            // Parse date if leaving dueDate via Tab
+            if (currentField == "dueDate")
+                ParseDueDate();
+
+            // Close current field
+            _editingField = null;
+
+            // Find next editable field
+            var direction = e.ShiftKey ? -1 : 1;
+            for (var i = 1; i <= _fieldOrder.Length; i++)
+            {
+                var nextIndex = (currentIndex + i * direction + _fieldOrder.Length) % _fieldOrder.Length;
+                var candidate = _fieldOrder[nextIndex];
+                if (!IsFieldEffectivelyReadOnly(candidate))
+                {
+                    _editingField = candidate;
+                    break;
+                }
+            }
+        }
+    }
+
+    private void ParseDueDate()
+    {
+        if (string.IsNullOrWhiteSpace(_editDueDateText))
+        {
+            _editDueDate = null;
+            _dueDateError = false;
+            StateHasChanged();
+            return;
+        }
+
+        string[] formats = [
+            "d MMM yyyy", "dd MMM yyyy", "d MMMM yyyy", "dd MMMM yyyy",
+            "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy",
+            "d MMM", "dd MMM", "d MMMM", "dd MMMM"
+        ];
+
+        if (DateTime.TryParseExact(_editDueDateText, formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsed))
+        {
+            if (parsed.Year == 1)
+                parsed = new DateTime(DateTime.Now.Year, parsed.Month, parsed.Day);
+            _editDueDate = parsed;
+            _editDueDateText = parsed.ToString("d MMM yyyy");
+            _dueDateError = false;
+        }
+        else if (DateTime.TryParse(_editDueDateText, out parsed))
+        {
+            _editDueDate = parsed;
+            _editDueDateText = parsed.ToString("d MMM yyyy");
+            _dueDateError = false;
+        }
+        else
+        {
+            _dueDateError = true;
+        }
+        StateHasChanged();
+    }
+
+    private void OnDatePickerChanged(DateTime? date)
+    {
+        _editDueDate = date;
+        _editDueDateText = date?.ToString("d MMM yyyy") ?? "";
+        StateHasChanged();
+    }
+
+    // ── Helpers ──
+    private Color GetProgressColor(int progress) => progress switch
+    {
+        >= 80 => Color.Success,
+        >= 50 => Color.Primary,
+        >= 25 => Color.Warning,
+        _ => Color.Error
+    };
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Draft" => Color.Default,
+        "Active" => Color.Primary,
+        "Completed" => Color.Success,
+        "Cancelled" => Color.Error,
+        _ => Color.Default
+    };
+
+    private class EditableKeyResult
+    {
+        public Guid Id { get; set; }
+        public string Title { get; set; } = "";
+        public string Unit { get; set; } = "Percentage";
+        public decimal TargetValue { get; set; } = 100;
+        public decimal CurrentValue { get; set; }
+        public int ProgressPercentage { get; set; }
+    }
+}

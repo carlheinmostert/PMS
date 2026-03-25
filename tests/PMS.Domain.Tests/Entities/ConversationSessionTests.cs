@@ -1,0 +1,49 @@
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+
+namespace PMS.Domain.Tests.Entities;
+
+public class ConversationSessionTests
+{
+    [Fact]
+    public void New_session_defaults_to_Active()
+    {
+        var session = new ConversationSession();
+        Assert.Equal(SessionStatus.Active, session.Status);
+    }
+
+    [Fact]
+    public void IsExpired_returns_true_after_timeout()
+    {
+        var session = new ConversationSession
+        {
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-31)
+        };
+        Assert.True(session.IsExpired(TimeSpan.FromMinutes(30)));
+    }
+
+    [Fact]
+    public void IsExpired_returns_false_within_timeout()
+    {
+        var session = new ConversationSession
+        {
+            LastActivityAt = DateTime.UtcNow.AddMinutes(-10)
+        };
+        Assert.False(session.IsExpired(TimeSpan.FromMinutes(30)));
+    }
+
+    [Fact]
+    public void Expire_sets_status_and_clears_flow()
+    {
+        var session = new ConversationSession
+        {
+            CurrentFlowId = "goal-progress",
+            FlowState = "{\"step\":2}"
+        };
+        session.Expire();
+
+        Assert.Equal(SessionStatus.Expired, session.Status);
+        Assert.Null(session.CurrentFlowId);
+        Assert.Null(session.FlowState);
+    }
+}

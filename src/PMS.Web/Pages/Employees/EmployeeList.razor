@@ -1,0 +1,317 @@
+@page "/employees"
+@using MudBlazor
+@using PMS.Web.Models
+@using PMS.Web.Components
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageTitle>Directory — PMS</PageTitle>
+
+<div class="d-flex align-center justify-space-between mb-4">
+    <MudText Typo="Typo.h4">Employee Directory</MudText>
+    <div class="d-flex align-center gap-2">
+        <MudTextField @bind-Value="_searchString" Placeholder="Search name, email, title, department, role..."
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      IconSize="Size.Medium" Immediate="true" Clearable="true"
+                      Style="min-width:320px" />
+        @if (_hasActiveFilters)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.FilterListOff"
+                       OnClick="ClearAllFilters">
+                Clear Filters
+            </MudButton>
+        }
+        <MudTooltip Text="Export to CSV">
+            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
+        </MudTooltip>
+        <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
+            <MudToggleIconButton @bind-Toggled="_dense"
+                                 Icon="@Icons.Material.Filled.ViewCompact"
+                                 ToggledIcon="@Icons.Material.Filled.ViewComfy"
+                                 Size="Size.Medium" />
+        </MudTooltip>
+    </div>
+</div>
+
+@* Click-away overlay to close any open filter dropdown *@
+@if (_showDeptFilter || _showRoleFilter || _showStatusFilter || _showChannelFilter)
+{
+    <div style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99"
+         @onclick="CloseAllFilters"></div>
+}
+
+<MudTable Items="@_filteredEmployees" Loading="@_loading" Hover="true" Striped="true" Dense="@_dense"
+          OnRowClick="@(args => Nav.NavigateTo($"/employees/{args.Item!.Id}"))" T="EmployeeListDto"
+          RowStyle="cursor: pointer;" AllowUnsorted="false">
+    <HeaderContent>
+        <MudTh Style="width:48px"></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByName">Name</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByTitle">Title</MudTableSortLabel></MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByDepartment">Department</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showDeptFilter))"
+                               Color="@(_deptFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showDeptFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;max-height:300px;overflow-y:auto;min-width:220px;top:100%;left:0;background:var(--mud-palette-surface)">
+                    <MudTextField @bind-Value="_deptFilterSearch" Placeholder="Search..." Dense="true"
+                                  Immediate="true" Class="mb-2" />
+                    @foreach (var dept in _departments.Where(d => string.IsNullOrEmpty(_deptFilterSearch) || d.Contains(_deptFilterSearch, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        <MudCheckBox T="bool" Value="@(_deptFilters.Contains(dept))"
+                                     ValueChanged="@(v => ToggleSetFilter(_deptFilters, dept, v))"
+                                     Label="@dept" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _deptFilters.Clear(); _showDeptFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh><MudTableSortLabel SortBy="_sortByManager">Manager</MudTableSortLabel></MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByRole">Role</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showRoleFilter))"
+                               Color="@(_roleFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showRoleFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;max-height:300px;overflow-y:auto;min-width:180px;top:100%;left:0;background:var(--mud-palette-surface)">
+                    <MudTextField @bind-Value="_roleFilterSearch" Placeholder="Search..." Dense="true"
+                                  Immediate="true" Class="mb-2" />
+                    @foreach (var role in _allRoles.Where(r => string.IsNullOrEmpty(_roleFilterSearch) || r.Contains(_roleFilterSearch, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        <MudCheckBox T="bool" Value="@(_roleFilters.Contains(role))"
+                                     ValueChanged="@(v => ToggleSetFilter(_roleFilters, role, v))"
+                                     Label="@role" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _roleFilters.Clear(); _showRoleFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh Style="width:40px;position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByChannel">Ch</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showChannelFilter))"
+                               Color="@(_channelFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showChannelFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;min-width:160px;top:100%;right:0;background:var(--mud-palette-surface)">
+                    @foreach (var ch in _allChannels)
+                    {
+                        <MudCheckBox T="bool" Value="@(_channelFilters.Contains(ch))"
+                                     ValueChanged="@(v => ToggleSetFilter(_channelFilters, ch, v))"
+                                     Label="@ch" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _channelFilters.Clear(); _showChannelFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh Style="position:relative">
+            <div style="display:flex;align-items:center;gap:4px">
+                <MudTableSortLabel SortBy="_sortByStatus">Status</MudTableSortLabel>
+                <MudIconButton Icon="@Icons.Material.Filled.FilterList" Size="Size.Small"
+                               OnClick="@(() => ToggleFilter(ref _showStatusFilter))"
+                               Color="@(_statusFilters.Count > 0 ? Color.Error : Color.Default)" />
+            </div>
+            @if (_showStatusFilter)
+            {
+                <MudPaper Elevation="8" Style="position:absolute;z-index:100;padding:8px;min-width:160px;top:100%;right:0;background:var(--mud-palette-surface)">
+                    @foreach (var status in _allStatuses)
+                    {
+                        <MudCheckBox T="bool" Value="@(_statusFilters.Contains(status))"
+                                     ValueChanged="@(v => ToggleSetFilter(_statusFilters, status, v))"
+                                     Label="@status" Dense="true" />
+                    }
+                    <MudButton Size="Size.Small" OnClick="@(() => { _statusFilters.Clear(); _showStatusFilter = false; })">Clear</MudButton>
+                </MudPaper>
+            }
+        </MudTh>
+        <MudTh Style="width:100px">Actions</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>
+            <EmployeeAvatar Name="@context.FullName" Size="28" />
+        </MudTd>
+        <MudTd DataLabel="Name">
+            <MudLink Href="@($"/employees/{context.Id}")">@context.FullName</MudLink>
+        </MudTd>
+        <MudTd DataLabel="Title">@(context.Title ?? "—")</MudTd>
+        <MudTd DataLabel="Department">@(context.DepartmentName ?? "—")</MudTd>
+        <MudTd DataLabel="Manager">@(context.ManagerName ?? "—")</MudTd>
+        <MudTd DataLabel="Role">
+            <MudChip T="string" Size="Size.Small">@FormatRole(context.Role)</MudChip>
+        </MudTd>
+        <MudTd DataLabel="Channel">
+            <ChannelIndicator Channel="@context.PreferredChannel" />
+        </MudTd>
+        <MudTd DataLabel="Status">
+            <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(context.Status)">@context.Status</MudChip>
+        </MudTd>
+        <MudTd>
+            <EmployeeQuickActions EmployeeId="context.Id" />
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" />
+    </PagerContent>
+</MudTable>
+
+@code {
+    private List<EmployeeListDto> _employees = [];
+    private bool _loading = true;
+    private string _searchString = "";
+    private bool _dense;
+    private List<string> _departments = [];
+
+    // Column filter state
+    private HashSet<string> _deptFilters = new();
+    private HashSet<string> _roleFilters = new();
+    private HashSet<string> _statusFilters = new() { "Active" };
+    private HashSet<string> _channelFilters = new();
+    private bool _showDeptFilter, _showRoleFilter, _showStatusFilter, _showChannelFilter;
+    private string _deptFilterSearch = "", _roleFilterSearch = "";
+
+    // Filter option lists
+    private readonly string[] _allRoles = ["Employee", "Manager", "DeptHead", "HRAdmin", "Executive"];
+    private readonly string[] _allStatuses = ["Active", "Inactive"];
+    private readonly string[] _allChannels = ["Web", "WhatsApp"];
+
+    // Sort functions
+    private readonly Func<EmployeeListDto, object> _sortByName = x => x.FullName;
+    private readonly Func<EmployeeListDto, object> _sortByTitle = x => x.Title ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByDepartment = x => x.DepartmentName ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByManager = x => x.ManagerName ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByRole = x => x.Role;
+    private readonly Func<EmployeeListDto, object> _sortByChannel = x => x.PreferredChannel ?? "";
+    private readonly Func<EmployeeListDto, object> _sortByStatus = x => x.Status;
+
+    private IEnumerable<EmployeeListDto> _filteredEmployees
+    {
+        get
+        {
+            IEnumerable<EmployeeListDto> result = _employees;
+
+            // Status filter
+            if (_statusFilters.Count > 0)
+                result = result.Where(e => _statusFilters.Contains(e.Status));
+
+            // Department filter
+            if (_deptFilters.Count > 0)
+                result = result.Where(e => e.DepartmentName is not null && _deptFilters.Contains(e.DepartmentName));
+
+            // Role filter — show employees matching ANY selected role
+            if (_roleFilters.Count > 0)
+                result = result.Where(e => _roleFilters.Any(r =>
+                    e.Role.Contains(r, StringComparison.OrdinalIgnoreCase)));
+
+            // Channel filter
+            if (_channelFilters.Count > 0)
+                result = result.Where(e => e.PreferredChannel is not null && _channelFilters.Contains(e.PreferredChannel));
+
+            // Text search across name, email, title, department, role
+            if (!string.IsNullOrWhiteSpace(_searchString))
+            {
+                var search = _searchString;
+                result = result.Where(e =>
+                    e.FullName.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || (e.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (e.Title?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (e.DepartmentName?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || e.Role.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return result;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _employees = await Http.GetFromJsonAsync<List<EmployeeListDto>>("api/v1/employees") ?? [];
+            _departments = _employees
+                .Where(e => !string.IsNullOrEmpty(e.DepartmentName))
+                .Select(e => e.DepartmentName!)
+                .Distinct()
+                .OrderBy(d => d)
+                .ToList();
+        }
+        catch { /* API may not be running */ }
+        finally { _loading = false; }
+    }
+
+    private void ToggleFilter(ref bool filterFlag)
+    {
+        // Close all others first
+        _showDeptFilter = false;
+        _showRoleFilter = false;
+        _showStatusFilter = false;
+        _showChannelFilter = false;
+        _deptFilterSearch = "";
+        _roleFilterSearch = "";
+        // Toggle the requested one
+        filterFlag = !filterFlag;
+    }
+
+    private bool _hasActiveFilters => _deptFilters.Count > 0 || _roleFilters.Count > 0 || _statusFilters.Count > 0 || _channelFilters.Count > 0;
+
+    private void ClearAllFilters()
+    {
+        _deptFilters.Clear();
+        _roleFilters.Clear();
+        _statusFilters.Clear();
+        _channelFilters.Clear();
+        CloseAllFilters();
+    }
+
+    private void CloseAllFilters()
+    {
+        _showDeptFilter = false;
+        _showRoleFilter = false;
+        _showStatusFilter = false;
+        _showChannelFilter = false;
+        _deptFilterSearch = "";
+        _roleFilterSearch = "";
+    }
+
+    private void ToggleSetFilter(HashSet<string> set, string value, bool isChecked)
+    {
+        if (isChecked)
+            set.Add(value);
+        else
+            set.Remove(value);
+    }
+
+    private string FormatRole(string role)
+    {
+        return string.IsNullOrEmpty(role) ? "Employee" : role;
+    }
+
+    private Color GetStatusColor(string status) => status switch
+    {
+        "Active" => Color.Success,
+        "Inactive" => Color.Default,
+        _ => Color.Default
+    };
+
+    private async Task ExportCsv()
+    {
+        var rows = _filteredEmployees.ToList();
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine("Name,Title,Department,Manager,Role,Channel,Status,Email");
+        foreach (var e in rows)
+        {
+            csv.AppendLine($"\"{e.FullName}\",\"{e.Title ?? ""}\",\"{e.DepartmentName ?? ""}\",\"{e.ManagerName ?? ""}\",\"{e.Role}\",\"{e.PreferredChannel ?? ""}\",\"{e.Status}\",\"{e.Email ?? ""}\"");
+        }
+        await JS.InvokeVoidAsync("pmsExport.downloadCsv", $"employees-{DateTime.Now:yyyy-MM-dd}.csv", csv.ToString());
+    }
+}
