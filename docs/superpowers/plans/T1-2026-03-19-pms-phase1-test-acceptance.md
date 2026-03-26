@@ -13,7 +13,7 @@
     - [Domain Tests (21 tests)](#domain-tests-21-tests)
     - [Application Tests (13 tests)](#application-tests-13-tests)
     - [Infrastructure Tests (14 tests)](#infrastructure-tests-14-tests)
-    - [API Integration Tests (2 tests)](#api-integration-tests-2-tests)
+    - [API Integration Tests (14 tests)](#api-integration-tests-14-tests)
     - [Frontend Component Tests -- bUnit (38 tests)](#frontend-component-tests-bunit-38-tests)
     - [End-to-End Tests -- Playwright (140 tests)](#end-to-end-tests-playwright-140-tests)
   - [Test Gaps (not yet covered)](#test-gaps-not-yet-covered)
@@ -127,13 +127,25 @@ Run all tests: `dotnet test` from the solution root.
 | 13 | `SessionExpiryJobTests.Does_not_expire_recently_active_sessions` | Active sessions left alone | Automated |
 | 14 | `SessionExpiryJobTests.Does_not_expire_already_completed_sessions` | Completed sessions not re-expired | Automated |
 
-#### API Integration Tests (2 tests)
+#### API Integration Tests (14 tests)
 [^ toc](#table-of-contents)
 
 | # | Test | What it verifies | Automation |
 |---|------|-----------------|------------|
 | 1 | `GoalsControllerTests.Create_goal_returns_201` | POST /api/v1/goals -> 201 Created | Automated |
 | 2 | `GoalsControllerTests.Get_nonexistent_goal_returns_404` | GET /api/v1/goals/{bad-id} -> 404 | Automated |
+| 3 | `GoalsControllerTests.Unauthenticated_request_returns_401` | No JWT -> 401 Unauthorized | Automated |
+| 4 | `GoalsControllerTests.Employee_sees_only_own_goals` | Employee role-based goal filtering | Automated |
+| 5 | `GoalsControllerTests.HRAdmin_sees_all_goals` | HRAdmin sees all goals | Automated |
+| 6 | `GoalsControllerTests.Employee_list_filtered_by_role` | Employee sees only self in employee list | Automated |
+| 7 | `GoalsControllerTests.Create_goal_with_boolean_kr_via_api` | Boolean KR target clamped to 1 | Automated |
+| 8 | `GoalsControllerTests.Update_boolean_kr_clamps_value` | Boolean KR progress clamped to 1 | Automated |
+| 9 | `DepartmentsControllerTests.Employee_sees_only_own_department` | DEP4: Employee department filtering | Automated |
+| 10 | `DepartmentsControllerTests.Manager_sees_own_and_reports_departments` | DEP5: Manager department filtering | Automated |
+| 11 | `DepartmentsControllerTests.DeptHead_sees_own_department_subtree` | DEP6: DeptHead subtree filtering | Automated |
+| 12 | `DepartmentsControllerTests.HRAdmin_sees_all_departments` | DEP7: HRAdmin sees all departments | Automated |
+| 13 | `DepartmentsControllerTests.Employee_search_returns_filtered_results` | PERF1: Search pushed to database | Automated |
+| 14 | `OrganogramControllerTests.DeptHead_organogram_scoped_to_department_subtree` | O32: DeptHead organogram scoping | Automated |
 
 #### Frontend Component Tests -- bUnit (38 tests)
 [^ toc](#table-of-contents)
@@ -169,6 +181,8 @@ Run all tests: `dotnet test` from the solution root.
 | 5 | GoalListGridTests (10) | GL1-GL10: Grid search, filter, sort, pagination, export | Automated |
 | 6 | EmployeeDirectoryTests (16) | E1-E4, ED1-ED12: Employee grid features | Automated |
 | 7 | DepartmentTests (3) | DEP1-DEP3: Department tree and detail | Automated |
+| 7a | DepartmentsControllerTests (5) | DEP4-DEP7, PERF1: Department role filtering, search | Automated |
+| 7b | OrganogramControllerTests (1) | O32: DeptHead organogram scoping | Automated |
 | 8 | AuthTests (8) | AA1-AA8: Role chips, switching, Sage field access | Automated |
 | 9 | ClickToEditTests (12) | CE1-CE12: Full browser click-to-edit behavior | Automated |
 | 10 | FormComponentTests (23) | FC1-FC9, FR1-FR7, FS1-FS9: Form patterns | Automated |
@@ -305,6 +319,10 @@ Run all tests: `dotnet test` from the solution root.
 | DEP1 | View department tree on left, selected department detail on right | Automated |
 | DEP2 | See department employees and head assignment | Automated |
 | DEP3 | Edit department head assignment | Automated |
+| DEP4 | Employee role sees only own department in list | Automated |
+| DEP5 | Manager sees own + reports' departments | Automated |
+| DEP6 | DeptHead sees own department subtree | Automated |
+| DEP7 | HRAdmin/Executive sees all departments | Automated |
 
 ### Data Sync (`/admin/sync`)
 [^ toc](#table-of-contents)
@@ -368,6 +386,7 @@ Run all tests: `dotnet test` from the solution root.
 | O29 | Works in Safari -- no foreignObject positioning bugs on click, select, expand | Manual |
 | O30 | Works in Chrome -- all features functional | Manual |
 | O31 | Clicked node positions at top 10% of viewport vertically, not center, leaving space below for detail panel and children | Automated |
+| O32 | DeptHead organogram scoped to own department subtree | Automated |
 
 > **Manual-only organogram tests:** O17 (error state), O18 (pan/zoom feel), O19 (connection line styling), O20 (compact mode quality), O29 (Safari), O30 (Chrome) -- these are kept as manual tests because they involve subjective visual assessment, error injection, or browser-specific behaviors that are fragile/unreliable in automated testing.
 
@@ -608,6 +627,7 @@ Run all tests: `dotnet test` from the solution root.
 | A32 | `PUT /api/v1/employees/{id}/reset-pin` (non-HRAdmin) | Returns 403 Forbidden | Pending |
 | A33 | `PUT /api/v1/employees/{id}/unlock` (non-HRAdmin) | Returns 403 Forbidden | Pending |
 | A34 | `PUT /api/v1/departments/{id}` (non-HRAdmin) | Returns 403 Forbidden for head update | Pending |
+| PERF1 | `GET /api/v1/employees?search=` | Employee search queries database directly (not in-memory) | Automated |
 
 ---
 
@@ -617,7 +637,11 @@ Run all tests: `dotnet test` from the solution root.
 | # | Flow | Criteria | Automation |
 |---|------|----------|------------|
 | W3 | PIN Auth | Phone number + 4-digit PIN authenticates employee | Automated |
-| W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake works | Automated |
+| W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake validates verify_token | Automated |
+| SEC1 | Webhook Security | Webhook GET validates verify_token -- rejects mismatched tokens | Automated |
+| SEC2 | Webhook Security | Webhook POST validates X-Hub-Signature-256 HMAC -- rejects unsigned payloads | Automated |
+| SEC3 | Webhook Security | Webhook POST accepts correctly signed payloads | Automated |
+| SEC4 | Webhook Security | ConversationSession.AuthToken is encrypted at rest | Automated |
 
 ### WhatsApp Conversation Flows
 [^ toc](#table-of-contents)

@@ -26,23 +26,22 @@ public class ListGoalsQueryHandler
 
     public async Task<IReadOnlyList<GoalDto>> Handle(ListGoalsQuery query, CancellationToken ct = default)
     {
+        var search = query.Search?.Trim();
+        var hasSearch = !string.IsNullOrEmpty(search) && search.Length >= 2;
+        var lower = hasSearch ? search!.ToLower() : "";
+
         var goals = await _goalRepo.FindAsync(g =>
             (!query.EmployeeId.HasValue || g.EmployeeId == query.EmployeeId) &&
             (query.EmployeeIds == null || query.EmployeeIds.Contains(g.EmployeeId)) &&
             (!query.DepartmentId.HasValue || g.Employee!.DepartmentId == query.DepartmentId) &&
             (!query.Status.HasValue || g.Status == query.Status) &&
-            (!query.Type.HasValue || g.Type == query.Type), ct, g => g.Employee!, g => g.KeyResults);
+            (!query.Type.HasValue || g.Type == query.Type) &&
+            (!hasSearch || g.Title.ToLower().Contains(lower)), ct, g => g.Employee!, g => g.KeyResults);
 
         IEnumerable<Goal> filtered = goals;
 
-        var search = query.Search?.Trim();
-        if (!string.IsNullOrEmpty(search) && search.Length >= 2)
-        {
-            var lower = search.ToLower();
-            filtered = filtered
-                .Where(g => g.Title.ToLower().Contains(lower))
-                .Take(20);
-        }
+        if (hasSearch)
+            filtered = filtered.Take(20);
 
         return filtered.Select(g => new GoalDto(
             g.Id, g.Title, g.Status, g.Type,

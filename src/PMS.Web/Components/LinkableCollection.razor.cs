@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 
 namespace PMS.Web.Components;
 
 public partial class LinkableCollection<TItem>
 {
+    [Inject] private ILogger<LinkableCollection<TItem>>? Logger { get; set; }
     [Parameter] public IEnumerable<TItem> Items { get; set; } = [];
     [Parameter] public string Label { get; set; } = "";
     [Parameter] public Func<TItem, string> DisplayFunc { get; set; } = _ => "";
@@ -68,7 +70,7 @@ public partial class LinkableCollection<TItem>
             _searchResults = results.Where(r => !linked.Contains(IdFunc(r)));
         }
         catch (OperationCanceledException) { }
-        catch { _searchResults = []; }
+        catch (Exception ex) { Logger?.LogWarning(ex, "LinkableCollection search failed"); _searchResults = []; }
         finally { _searching = false; }
     }
 

@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 
 namespace PMS.Web.Components;
 
 public partial class EntitySelector<TItem>
 {
+    // ── Injected services ────────────────────────────────────────────────────
+    [Inject] private ILogger<EntitySelector<TItem>>? Logger { get; set; }
+
     // ── Parameters ──────────────────────────────────────────────────────────
 
     [Parameter] public Guid? Value { get; set; }
@@ -67,7 +71,7 @@ public partial class EntitySelector<TItem>
                 var results = await SearchFunc(InitialDisplayText);
                 _selectedItem = results.FirstOrDefault(r => IdFunc(r) == Value.Value);
             }
-            catch { /* silently ignore — view mode will fall back to InitialDisplayText */ }
+            catch (Exception ex) { Logger?.LogWarning(ex, "EntitySelector failed to resolve initial item"); }
         }
 
         await base.OnParametersSetAsync();
@@ -107,8 +111,9 @@ public partial class EntitySelector<TItem>
             _searchResults = await SearchFunc(_searchText);
             return _searchResults;
         }
-        catch
+        catch (Exception ex)
         {
+            Logger?.LogWarning(ex, "EntitySelector search failed for text '{SearchText}'", _searchText);
             return [];
         }
     }

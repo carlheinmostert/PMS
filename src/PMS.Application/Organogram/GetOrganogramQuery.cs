@@ -79,8 +79,20 @@ public class GetOrganogramQueryHandler
             ));
         }
 
+        // Scope filtering for DeptHead (department subtree)
+        if (query.ForDepartmentId.HasValue)
+        {
+            var deptIds = GetDepartmentAndDescendants(query.ForDepartmentId.Value, departments);
+            var ancestorDeptIds = GetAncestorDepartments(query.ForDepartmentId.Value, departments);
+            var allowedDeptIds = deptIds.Union(ancestorDeptIds).ToHashSet();
+
+            nodes = nodes.Where(n =>
+                (n.NodeType == "department" && allowedDeptIds.Contains(n.Id)) ||
+                (n.NodeType == "employee" && n.DepartmentId.HasValue && deptIds.Contains(n.DepartmentId.Value))
+            ).ToList();
+        }
         // Scope filtering for regular employees
-        if (query.ForEmployeeId.HasValue)
+        else if (query.ForEmployeeId.HasValue)
         {
             var emp = employees.FirstOrDefault(e => e.Id == query.ForEmployeeId.Value);
             if (emp != null && emp.DepartmentId.HasValue)

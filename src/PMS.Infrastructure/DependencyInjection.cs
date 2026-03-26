@@ -34,6 +34,9 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
 
         services.AddScoped<SageSyncJob>();
+        services.AddScoped<NotificationDispatchJob>();
+        services.AddScoped<GoalDeadlineReminderJob>();
+        services.AddScoped<SessionExpiryJob>();
 
         // Command/query handlers
         services.AddScoped<CreateGoalCommandHandler>();

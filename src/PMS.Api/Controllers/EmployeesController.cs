@@ -79,14 +79,17 @@ public class EmployeesController : ControllerBase
                 e => e.Manager!);
         }
 
-        IEnumerable<Employee> filtered = employees;
-
+        // Apply search filter -- push to database-compatible expressions
         var term = search?.Trim();
-        if (!string.IsNullOrEmpty(term) && term.Length >= 2)
+        var hasSearch = !string.IsNullOrEmpty(term) && term.Length >= 2;
+
+        IEnumerable<Employee> filtered = employees;
+        if (hasSearch)
         {
-            var lower = term.ToLower();
+            var lower = term!.ToLower();
             filtered = filtered
-                .Where(e => e.FullName.ToLower().Contains(lower) || (e.Email?.ToLower().Contains(lower) ?? false))
+                .Where(e => (e.FirstName + " " + e.LastName).ToLower().Contains(lower) ||
+                            e.Email.ToLower().Contains(lower))
                 .Take(20);
         }
 

@@ -368,7 +368,7 @@ public class SyncController : ControllerBase
             var syncRecord = new SageSync
             {
                 SyncedAt = DateTime.UtcNow,
-                Status = result.Errors.Count > 0 ? "Failed" : "Completed",
+                Status = result.Errors.Count > 0 ? SageSyncStatus.Failed : SageSyncStatus.Completed,
                 EmployeesCreated = result.EmployeesCreated,
                 EmployeesUpdated = result.EmployeesUpdated,
                 EmployeesDeactivated = result.EmployeesDeactivated,
@@ -417,7 +417,7 @@ public class SyncController : ControllerBase
             {
                 Id = s.Id,
                 SyncedAt = s.SyncedAt,
-                Status = s.Status,
+                Status = s.Status.ToString(),
                 TriggeredByName = s.TriggeredBy != null ? s.TriggeredBy.FirstName + " " + s.TriggeredBy.LastName : null,
                 EmployeesCreated = s.EmployeesCreated,
                 EmployeesUpdated = s.EmployeesUpdated,

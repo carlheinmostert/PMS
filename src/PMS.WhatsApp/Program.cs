@@ -1,4 +1,6 @@
-using PMS.Infrastructure;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using PMS.Infrastructure.Persistence;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Conversations.Flows;
 using PMS.WhatsApp.Services;
@@ -6,7 +8,13 @@ using PMS.WhatsApp.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddInfrastructure(builder.Configuration);
+
+// Minimal DB registration for WhatsApp-specific entities (ConversationSession, MessageLog)
+builder.Services.AddDbContext<PmsDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Data Protection for encrypting AuthToken at rest
+builder.Services.AddDataProtection();
 
 // WhatsApp services
 builder.Services.AddScoped<IConversationFlow, MainMenuFlow>();

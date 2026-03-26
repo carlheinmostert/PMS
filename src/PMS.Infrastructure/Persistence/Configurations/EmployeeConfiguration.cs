@@ -15,6 +15,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.HasIndex(e => e.Email).IsUnique();
         builder.Property(e => e.SageEmployeeId).HasMaxLength(50);
         builder.HasIndex(e => e.SageEmployeeId).IsUnique().HasFilter("\"SageEmployeeId\" IS NOT NULL");
+        builder.HasIndex(e => e.PhoneNumber);
 
         builder.HasOne(e => e.Manager)
             .WithMany(e => e.DirectReports)

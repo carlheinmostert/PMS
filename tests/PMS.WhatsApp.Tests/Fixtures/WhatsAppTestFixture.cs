@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,9 @@ public class WhatsAppTestFixture : WebApplicationFactory<Program>
             services.AddDbContext<PmsDbContext>(options =>
                 options.UseInMemoryDatabase(_dbName, _dbRoot));
 
+            // Register PinAuthService for test seeding (not needed by WhatsApp service itself)
+            services.AddScoped<PinAuthService>();
+
             // Replace the named HttpClient for WhatsAppApiClient with our capturing handler.
             services.AddHttpClient<WhatsAppApiClient>()
                 .ConfigurePrimaryHttpMessageHandler(() => MessageHandler);
@@ -63,6 +67,7 @@ public class WhatsAppTestFixture : WebApplicationFactory<Program>
         builder.UseSetting("WhatsApp:PhoneNumberId", "TEST_PHONE_NUMBER_ID");
         builder.UseSetting("WhatsApp:AccessToken", "TEST_ACCESS_TOKEN");
         builder.UseSetting("WhatsApp:VerifyToken", "test-verify-token");
+        builder.UseSetting("WhatsApp:AppSecret", "");
     }
 
     /// <summary>
@@ -135,6 +140,15 @@ public class WhatsAppTestFixture : WebApplicationFactory<Program>
     public void ClearCapturedMessages()
     {
         MessageHandler.CapturedRequests.Clear();
+    }
+
+    /// <summary>
+    /// Gets a data protector using the same purpose string as the WebhookController.
+    /// </summary>
+    public IDataProtector GetDataProtector()
+    {
+        return Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("PMS.WhatsApp.AuthToken");
     }
 
     public record SeedData(Guid EmployeeId, string PhoneNumber, Guid GoalId, Guid KeyResultId, Guid DepartmentId);

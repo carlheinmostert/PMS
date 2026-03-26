@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -6,6 +7,8 @@ using PMS.Domain.Enums;
 using PMS.Infrastructure.Persistence;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Services;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace PMS.WhatsApp.Controllers;
@@ -19,19 +22,27 @@ public class WebhookController : ControllerBase
     private readonly PmsApiClient _pmsApi;
     private readonly PmsDbContext _db;
     private readonly ILogger<WebhookController> _logger;
+    private readonly IConfiguration _config;
+    private readonly IDataProtector _protector;
+
+    private const string DataProtectionPurpose = "PMS.WhatsApp.AuthToken";
 
     public WebhookController(
         ConversationEngine engine,
         WhatsAppApiClient apiClient,
         PmsApiClient pmsApi,
         PmsDbContext db,
-        ILogger<WebhookController> logger)
+        ILogger<WebhookController> logger,
+        IConfiguration config,
+        IDataProtectionProvider dataProtectionProvider)
     {
         _engine = engine;
         _apiClient = apiClient;
         _pmsApi = pmsApi;
         _db = db;
         _logger = logger;
+        _config = config;
+        _protector = dataProtectionProvider.CreateProtector(DataProtectionPurpose);
     }
 
     [HttpGet]
@@ -39,12 +50,53 @@ public class WebhookController : ControllerBase
         [FromQuery(Name = "hub.verify_token")] string token,
         [FromQuery(Name = "hub.challenge")] string challenge)
     {
-        return mode == "subscribe" ? Ok(challenge) : Forbid();
+        var expectedToken = _config["WhatsApp:VerifyToken"];
+        if (mode == "subscribe" && token == expectedToken)
+        {
+            _logger.LogInformation("Webhook verification succeeded");
+            return Ok(challenge);
+        }
+
+        _logger.LogWarning("Webhook verification failed: mode={Mode}, token mismatch={Mismatch}",
+            mode, token != expectedToken);
+        return Forbid();
     }
 
     [HttpPost]
     public async Task<IActionResult> Receive([FromBody] JsonElement payload, CancellationToken ct)
     {
+        // C3: HMAC signature validation
+        var appSecret = _config["WhatsApp:AppSecret"];
+        if (!string.IsNullOrEmpty(appSecret))
+        {
+            var signature = Request.Headers["X-Hub-Signature-256"].FirstOrDefault();
+            if (string.IsNullOrEmpty(signature))
+            {
+                _logger.LogWarning("Webhook POST rejected: missing X-Hub-Signature-256 header");
+                return StatusCode(403, "Missing signature");
+            }
+
+            var payloadBytes = Encoding.UTF8.GetBytes(payload.GetRawText());
+            var keyBytes = Encoding.UTF8.GetBytes(appSecret);
+            using var hmac = new HMACSHA256(keyBytes);
+            var hash = hmac.ComputeHash(payloadBytes);
+            var expectedSignature = "sha256=" + Convert.ToHexStringLower(hash);
+
+            if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(expectedSignature),
+                Encoding.UTF8.GetBytes(signature)))
+            {
+                _logger.LogWarning("Webhook POST rejected: HMAC signature mismatch");
+                return StatusCode(403, "Invalid signature");
+            }
+
+            _logger.LogDebug("HMAC signature validated successfully");
+        }
+        else
+        {
+            _logger.LogWarning("WhatsApp:AppSecret not configured -- skipping HMAC validation (dev mode)");
+        }
+
         string? phoneNumber = null;
         try
         {
@@ -134,7 +186,7 @@ public class WebhookController : ControllerBase
                     {
                         // After PIN setup, get a JWT for the session
                         var verifyResult = await _pmsApi.VerifyPinAsync(lookup.Id, messageText.Trim(), ct);
-                        session.AuthToken = verifyResult.Token;
+                        session.AuthToken = ProtectToken(verifyResult.Token);
                         session.CurrentFlowId = null;
                         session.FlowState = null;
                         await _db.SaveChangesAsync(ct);
@@ -164,10 +216,10 @@ public class WebhookController : ControllerBase
             // 5. Ensure session has a JWT for API calls
             if (string.IsNullOrEmpty(session.AuthToken))
             {
-                var token = await _pmsApi.LoginAsync(lookup.Email, ct);
-                if (token is not null)
+                var jwtToken = await _pmsApi.LoginAsync(lookup.Email, ct);
+                if (jwtToken is not null)
                 {
-                    session.AuthToken = token;
+                    session.AuthToken = ProtectToken(jwtToken);
                     await _db.SaveChangesAsync(ct);
                     _logger.LogInformation("JWT acquired for employee {EmployeeId} via login", lookup.Id);
                 }
@@ -180,6 +232,7 @@ public class WebhookController : ControllerBase
             // 6. Route to conversation engine for flow handling
             // Loop: if a flow transitions to another flow (NextFlowId), execute it immediately
             var currentFlowId = session.CurrentFlowId;
+            var unprotectedToken = UnprotectToken(session.AuthToken);
             _logger.LogInformation("Routing to flow {FlowId} for employee {EmployeeId}", currentFlowId, lookup.Id);
             var currentFlowState = session.FlowState;
             var currentMessage = messageText;
@@ -188,7 +241,7 @@ public class WebhookController : ControllerBase
 
             do
             {
-                var context = new ConversationContext(lookup.Id, phoneNumber, currentFlowId, currentFlowState, session.AuthToken);
+                var context = new ConversationContext(lookup.Id, phoneNumber, currentFlowId, currentFlowState, unprotectedToken);
                 response = await _engine.ProcessAsync(context, currentMessage, ct);
 
                 if (response.NextFlowId is not null)
@@ -229,5 +282,37 @@ public class WebhookController : ControllerBase
         }
 
         return Ok();
+    }
+
+    /// <summary>
+    /// Encrypts a token for storage at rest. Returns null if input is null.
+    /// </summary>
+    private string? ProtectToken(string? token)
+    {
+        if (string.IsNullOrEmpty(token))
+            return token;
+
+        return _protector.Protect(token);
+    }
+
+    /// <summary>
+    /// Decrypts a token from storage. Handles migration period where tokens may be unencrypted.
+    /// Returns null if input is null.
+    /// </summary>
+    private string? UnprotectToken(string? protectedToken)
+    {
+        if (string.IsNullOrEmpty(protectedToken))
+            return protectedToken;
+
+        try
+        {
+            return _protector.Unprotect(protectedToken);
+        }
+        catch (CryptographicException)
+        {
+            // Token is not encrypted (migration period) -- return as-is
+            _logger.LogWarning("AuthToken found in unencrypted form -- will be re-encrypted on next save");
+            return protectedToken;
+        }
     }
 }

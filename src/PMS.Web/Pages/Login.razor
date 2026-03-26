@@ -5,6 +5,7 @@
 @inject AuthService AuthService
 @inject ISnackbar Snackbar
 @inject IConfiguration Configuration
+@inject ILogger<Login> Logger
 
 <PageTitle>Login — PMS</PageTitle>
 
@@ -97,8 +98,9 @@
                 $"api/v1/auth/users?search={Uri.EscapeDataString(search)}", ct);
             return users ?? [];
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogWarning(ex, "Dev user search failed");
             return [];
         }
     }

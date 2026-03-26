@@ -261,6 +261,8 @@ namespace PMS.Infrastructure.Migrations
 
                     b.HasIndex("ManagerId");
 
+                    b.HasIndex("PhoneNumber");
+
                     b.HasIndex("SageEmployeeId")
                         .IsUnique()
                         .HasFilter("\"SageEmployeeId\" IS NOT NULL");
@@ -533,7 +535,8 @@ namespace PMS.Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("SyncedAt")
                         .HasColumnType("timestamp with time zone");

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Auth.DTOs;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.Domain.Interfaces;
@@ -141,11 +142,3 @@ public class AuthController : ControllerBase
         return names.Count > 0 ? string.Join(", ", names) : "Employee";
     }
 }
-
-public record LoginRequest(string Email);
-public record WhatsAppLookupRequest(string PhoneNumber);
-public record WhatsAppLookupResponse(Guid Id, string Email, string FullName, bool HasPinSetup, bool IsPinLocked);
-public record PinSetupRequest(Guid EmployeeId, string Pin);
-public record PinSetupResponse(bool Success, string Message);
-public record PinVerifyRequest(Guid EmployeeId, string Pin);
-public record PinVerifyResponse(bool Success, string? Token, string Message);
