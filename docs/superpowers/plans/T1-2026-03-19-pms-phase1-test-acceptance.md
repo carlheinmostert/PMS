@@ -46,6 +46,7 @@
   - [Import Preview](#import-preview)
 - [Acceptance Criteria -- API](#acceptance-criteria-api)
 - [Acceptance Criteria -- WhatsApp](#acceptance-criteria-whatsapp)
+  - [WhatsApp Conversation Flows](#whatsapp-conversation-flows)
   - [WhatsApp Session Management](#whatsapp-session-management)
   - [Notifications](#notifications)
 - [Bugs & Issues](#bugs-issues)
@@ -615,10 +616,22 @@ Run all tests: `dotnet test` from the solution root.
 
 | # | Flow | Criteria | Auto | Status | Build | Notes |
 |---|------|---------|------|--------|-------|-------|
-| W1 | Main Menu | Any message -> shows options: 1. Goals, 2. Reviews, 3. Feedback | | Not tested | | |
-| W2 | Goal Progress | "1" from menu -> lists user's goals with progress % | | Not tested | | |
-| W3 | PIN Auth | Phone number + 4-digit PIN -> authenticates employee | | Not tested | | |
+| W3 | PIN Auth | Phone number + 4-digit PIN authenticates employee | | Not tested | | |
 | W4 | Webhook verification | WhatsApp Cloud API challenge/response handshake works | | Not tested | | |
+
+### WhatsApp Conversation Flows
+[^ toc](#table-of-contents)
+
+| # | Flow | Criteria | Auto | Status | Build | Notes |
+|---|------|---------|------|--------|-------|-------|
+| WA-PIN | PIN Setup | First-time user sees welcoming prompt, 4-digit validation rejects non-numeric and wrong-length | | Not tested | | |
+| WA-MENU | Main Menu | Main menu shows 3 reply buttons (Goals/Reviews/Feedback), accepts both tap and typed text ("1", "goals") | | Not tested | | |
+| WA-GOALS | Goal Progress | Goal list displayed as List Message with progress %, Main Menu as last row, works even with 1-2 goals | | Not tested | | |
+| WA-DETAIL | Goal Detail | Goal detail shows title, status, progress, due date; KRs listed with boolean as Complete/Incomplete; action list (Update/Back/Menu) | | Not tested | | |
+| WA-UPDATE-SIMPLE | Simple Update | Goals without KRs prompt for 0-100 number, validates range, updates progress, returns to detail | | Not tested | | |
+| WA-UPDATE-KR | KR Update | KR list shown for selection; numeric KRs prompt for number; boolean KRs show Yes/No reply buttons | | Not tested | | |
+| WA-NAV | Navigation | "home" returns to main menu from any flow; "back" returns to previous flow; Main Menu row in every list | | Not tested | | |
+| WA-STATUS | Status Notifications | Delivery/read receipt webhooks (no messages property) return 200 without errors or processing | | Not tested | | |
 
 ### WhatsApp Session Management
 [^ toc](#table-of-contents)

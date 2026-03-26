@@ -12,10 +12,12 @@
   - [GET /webhook -- Verification Handshake](#get-webhook----verification-handshake)
   - [POST /webhook -- Inbound Message Processing](#post-webhook----inbound-message-processing)
   - [Inbound Payload Structure](#inbound-payload-structure)
+  - [Status Notification Handling](#status-notification-handling)
   - [Processing Pipeline](#processing-pipeline)
 - [Conversation Engine](#conversation-engine)
   - [Flow Registry](#flow-registry)
   - [Data Contracts](#data-contracts)
+    - [FlowState Storage](#flowstate-storage)
   - [Routing Rules](#routing-rules)
 - [Interactive Message Patterns](#interactive-message-patterns)
   - [Pattern 1: Reply Buttons](#pattern-1-reply-buttons)
@@ -23,8 +25,12 @@
   - [Pattern 3: Text Input](#pattern-3-text-input)
   - [Fallback Handling](#fallback-handling)
 - [Conversation Flows (Phase 1)](#conversation-flows-phase-1)
+  - [Navigation Principles](#navigation-principles)
   - [Main Menu Flow](#main-menu-flow)
   - [Goal Progress Flow](#goal-progress-flow)
+  - [Goal Detail Flow](#goal-detail-flow)
+  - [Simple Goal Update Flow](#simple-goal-update-flow)
+  - [KR Update Flow](#kr-update-flow)
   - [PIN Setup Flow](#pin-setup-flow)
   - [Future Flows](#future-flows)
 - [PIN Authentication](#pin-authentication)
@@ -73,6 +79,7 @@
 | 1.1     | 2026-03-25 | Added [HR Admin WhatsApp Management](#hr-admin-whatsapp-management) section -- web UI access management via Employee detail form, Reset PIN and Unlock API endpoints |
 | 1.2     | 2026-03-25 | Added conversation flow map diagram (PNG + interactive HTML) to [Conversation Flows (Phase 1)](#conversation-flows-phase-1) section. Diagrams stored in S5-whatsapp-channel/ subdirectory. |
 | 1.3     | 2026-03-25 | Added [Interactive Message Patterns](#interactive-message-patterns) section -- three reusable WhatsApp message patterns (Reply Buttons, List Message, Text Input) with API payload structures and fallback handling |
+| 1.4     | 2026-03-26 | Major flow restructure: split GoalUpdateFlow into GoalDetailFlow, SimpleGoalUpdateFlow, and KrUpdateFlow. Added navigation principles (home/back commands, Main Menu row in List Messages). Documented boolean KR handling (Complete/Incomplete display, Yes/No reply buttons). FlowState column changed from jsonb to text with pipe-separated format. Webhook now skips status notifications without messages property. |
 
 ---
 
@@ -219,21 +226,33 @@ The service reads:
 
 Currently only text messages are supported. Other message types (images, voice notes, locations) are not handled and will cause the processing to fail silently (caught by the try/catch, 200 returned).
 
+### Status Notification Handling
+
+[^ toc](#table-of-contents)
+
+WhatsApp sends status notifications (delivery receipts, read receipts) through the same webhook endpoint as messages. These payloads contain a `statuses` property instead of a `messages` property.
+
+The controller checks for the presence of the `messages` property in the payload. If `messages` is absent (indicating a status notification rather than an inbound message), the controller returns 200 OK immediately without any further processing.
+
+This early exit prevents null reference errors that would otherwise occur when the pipeline attempts to extract phone number and message text from a payload that has no `messages` array.
+
 ### Processing Pipeline
 
 [^ toc](#table-of-contents)
 
 The POST handler follows this exact sequence:
 
-1. Parse the phone number and message text from the payload
-2. Look up the employee by phone number (via PinAuthService)
-3. If no employee found, send "not registered" message and return
-4. Find or create an active ConversationSession for this phone number
-5. Log the inbound message as a MessageLog entry
-6. Save to database (session + message log)
-7. If the employee has no PIN set up, redirect to PIN setup flow and return
-8. Build a ConversationContext and pass to the ConversationEngine
-9. Send the engine's response back via WhatsAppApiClient
+1. Parse the JSON payload
+2. Check for `messages` property -- if absent (status notification), return 200 immediately
+3. Extract the phone number and message text from the payload
+4. Look up the employee by phone number (via PinAuthService)
+5. If no employee found, send "not registered" message and return
+6. Find or create an active ConversationSession for this phone number
+7. Log the inbound message as a MessageLog entry
+8. Save to database (session + message log)
+9. If the employee has no PIN set up, redirect to PIN setup flow and return
+10. Build a ConversationContext and pass to the ConversationEngine
+11. Send the engine's response back via WhatsAppApiClient
 
 ---
 
@@ -253,6 +272,9 @@ Flows are registered in `Program.cs` as scoped services:
 
 - `MainMenuFlow` (flow ID: "main-menu")
 - `GoalProgressFlow` (flow ID: "goal-progress")
+- `GoalDetailFlow` (flow ID: "goal-detail")
+- `SimpleGoalUpdateFlow` (flow ID: "goal-update-simple")
+- `KrUpdateFlow` (flow ID: "goal-update-kr")
 
 ### Data Contracts
 
@@ -265,7 +287,7 @@ Flows are registered in `Program.cs` as scoped services:
 | EmployeeId    | Guid    | The authenticated employee's ID                     |
 | PhoneNumber   | string  | The sender's phone number                           |
 | CurrentFlowId | string? | The flow the session is currently in (null = none)  |
-| FlowState     | string? | JSON blob of flow-specific state (null = none)      |
+| FlowState     | string? | Flow-specific state string (null = none)            |
 
 **ConversationResponse** -- output from every flow:
 
@@ -275,6 +297,20 @@ Flows are registered in `Program.cs` as scoped services:
 | NextFlowId       | string? | null    | Flow to transition to (null = stay in current) |
 | FlowState        | string? | null    | Updated flow state to persist                  |
 | EndConversation  | bool    | false   | Whether to end the session                     |
+
+#### FlowState Storage
+
+[^ toc](#table-of-contents)
+
+The FlowState column is `text` (not `jsonb`) in PostgreSQL. Each flow stores a plain string or pipe-separated values as needed.
+
+| Flow                 | Format              | Example                                          |
+|----------------------|---------------------|--------------------------------------------------|
+| MainMenuFlow         | not used (null)     | --                                               |
+| GoalProgressFlow     | not used (null)     | --                                               |
+| GoalDetailFlow       | plain GUID string   | `a1b2c3d4-e5f6-7890-abcd-ef1234567890`          |
+| SimpleGoalUpdateFlow | plain GUID string   | `a1b2c3d4-e5f6-7890-abcd-ef1234567890`          |
+| KrUpdateFlow         | pipe-separated      | `a1b2c3d4-...|f6e5d4c3-...` (goalId\|krId)      |
 
 ### Routing Rules
 
@@ -300,7 +336,7 @@ Up to 3 buttons per message. User taps a button to respond.
 
 **When to use:** Fixed choices with 3 or fewer options -- menus, confirmations, navigation actions.
 
-**Used in:** Main Menu (3 options), Goal Detail (Update/Back/Menu), Progress Update confirmation (Confirm/Cancel), PIN setup success (show menu).
+**Used in:** Main Menu (3 options), Goal Detail (Update/Back/Menu), Progress Update confirmation (Confirm/Cancel), PIN setup success (show menu), KR Update boolean confirmation (Yes/No).
 
 **API payload structure:**
 
@@ -326,7 +362,7 @@ Expandable list with up to 10 items grouped in sections. Each item has a title a
 
 **When to use:** Variable-length selections where items need descriptions -- goal lists, review lists, feedback items.
 
-**Used in:** Goal Progress (list of employee's goals with progress percentages and due dates).
+**Used in:** Goal Progress (list of employee's goals with progress percentages and due dates), Goal Detail (action selection), KR Update (KR selection).
 
 **API payload structure:**
 
@@ -355,7 +391,7 @@ Plain text message. User types a free-form response.
 
 **When to use:** Numeric input, PIN entry, or any response that cannot be expressed as a fixed set of choices.
 
-**Used in:** PIN setup (4-digit PIN), Progress update (0-100 number), fallback for all interactive messages (users who type "1" instead of tapping a button).
+**Used in:** PIN setup (4-digit PIN), Simple goal progress update (0-100 number), KR numeric update, fallback for all interactive messages (users who type "1" instead of tapping a button).
 
 **API payload structure:**
 
@@ -392,22 +428,36 @@ The diagram below shows the complete conversation flow map for Phase 1, includin
 
 [View interactive flow diagram (HTML)](S5-whatsapp-channel/conversation-flows.html)
 
+### Navigation Principles
+
+[^ toc](#table-of-contents)
+
+All conversation flows follow these navigation rules:
+
+- **"home" command:** Typing "home" (case-insensitive) from any flow returns the user to the main menu immediately.
+- **"back" command:** Typing "back" (case-insensitive) returns to the previous flow contextually (e.g., from goal detail back to goal list, from KR update back to goal detail).
+- **Main Menu row in List Messages:** Every List Message includes "Main Menu" as the last row, giving users a tap target to return home without typing.
+- **Reply Buttons for fixed choices:** Reply Buttons (max 3) are used only when the number of options is known and small.
+- **List Messages for variable-length selections:** List Messages are used for anything that can generically exceed 3 items or needs descriptions (goal lists, KR lists, action menus).
+
 ### Main Menu Flow
 
 [^ toc](#table-of-contents)
 
 **Flow ID:** "main-menu"
 
-The entry point for all conversations. Presents numbered options and routes to sub-flows based on user input.
+**Message type:** Reply Buttons (3 options)
+
+The entry point for all conversations. Presents three reply buttons and routes to sub-flows based on user input. Both button taps and typed text are accepted.
 
 **User input mapping:**
 
-| Input         | Response                                            | Next Flow       |
-|---------------|-----------------------------------------------------|-----------------|
-| "1" or "goals"   | "Loading your goals..."                          | goal-progress   |
-| "2" or "reviews" | "Reviews module coming in Phase 2."              | (stays on menu) |
-| "3" or "feedback" | "Feedback module coming in Phase 3."            | (stays on menu) |
-| Anything else | Full menu text with numbered options                | (stays on menu) |
+| Input              | Response                               | Next Flow       |
+|--------------------|----------------------------------------|-----------------|
+| "1" or "goals"    | "Loading your goals..."               | goal-progress   |
+| "2" or "reviews"  | "Reviews module coming in Phase 2."   | (stays on menu) |
+| "3" or "feedback" | "Feedback module coming in Phase 3."  | (stays on menu) |
+| Anything else      | Full menu text with reply buttons     | (stays on menu) |
 
 Input matching is case-insensitive and trimmed.
 
@@ -429,25 +479,93 @@ Reply with a number to continue.
 
 **Flow ID:** "goal-progress"
 
-Lists the employee's goals with progress percentages. Uses the Application layer's `ListGoalsQueryHandler` directly.
+**Message type:** List Message (always, even for 1-2 goals)
+
+Lists the employee's goals with progress percentages and due dates. Uses the Application layer's `ListGoalsQueryHandler` directly.
 
 **Behavior:**
 
 - Queries goals filtered by the employee's ID
-- If no goals exist: "You have no active goals. Reply 0 for main menu."
-- If goals exist: numbered list with title and progress percentage for each
-- User can reply "0" to return to the main menu
+- If no goals exist: "You have no active goals." with a Main Menu reply button
+- If goals exist: List Message with each goal as a row (title, progress %, due date in description)
+- Last row is always "Main Menu" for navigation back to the main menu
+- Selecting a goal row transitions to the goal-detail flow with FlowState set to the goal's GUID
 
-**Example output:**
+**Example List Message rows:**
 
 ```
-Your goals:
-
-1. Complete safety certification -- 75%
-2. Reduce machine downtime -- 30%
-
-Reply 0 for main menu.
+Section: "Your Goals"
+  Row 1: "Complete safety cert..." | "75% -- Due 2026-06-30"
+  Row 2: "Reduce machine downtime" | "30% -- Due 2026-09-15"
+Section: "Navigation"
+  Row 3: "Main Menu"
 ```
+
+### Goal Detail Flow
+
+[^ toc](#table-of-contents)
+
+**Flow ID:** "goal-detail"
+
+**Message type:** List Message with actions
+
+Displays detailed information about a single goal. Loads the goal from FlowState (plain GUID string).
+
+**Display:**
+
+- Goal title, status, overall progress percentage, due date
+- Key Results listed with current values:
+  - Numeric KRs: show current value / target value (e.g., "50 / 200")
+  - Boolean KRs: show "Complete" or "Incomplete"
+
+**Action rows (List Message):**
+
+| Row           | Behavior                                                                 |
+|---------------|--------------------------------------------------------------------------|
+| Update        | Transitions to goal-update-simple (no KRs) or goal-update-kr (has KRs)  |
+| Back to Goals | Returns to goal-progress flow                                           |
+| Main Menu     | Returns to main-menu flow                                               |
+
+### Simple Goal Update Flow
+
+[^ toc](#table-of-contents)
+
+**Flow ID:** "goal-update-simple"
+
+**Message type:** Text Input (0-100)
+
+Used for goals that have no Key Results. Prompts the user to enter a progress percentage.
+
+**Behavior:**
+
+- Sends a text message asking for a number between 0 and 100
+- Validates the input is a number in the 0-100 range
+- On invalid input: repeats the prompt with an error message
+- On valid input: updates the goal's manual progress, sends confirmation, returns to goal-detail
+- FlowState: plain GUID string (the goal ID)
+
+### KR Update Flow
+
+[^ toc](#table-of-contents)
+
+**Flow ID:** "goal-update-kr"
+
+**Message type:** List Message (step 1) / Text Input or Reply Buttons (step 2)
+
+Used for goals that have Key Results. Two-step process: select a KR, then update it.
+
+**Step 1 -- KR Selection:**
+
+- List Message showing all KRs for the goal
+- Each row shows the KR title and current value in the description
+- Last row is "Back to Goal" for navigation
+- Selecting a KR stores the selection in FlowState as pipe-separated `goalId|krId`
+
+**Step 2 -- KR Update:**
+
+- **Numeric KRs:** Text input prompt asking for the new current value. Validates it is a number >= 0.
+- **Boolean KRs:** Reply Buttons with "Yes" and "No" options. "Yes" marks the KR as complete (current = target), "No" marks it as incomplete (current = 0).
+- On valid input: updates the KR value, sends confirmation, returns to goal-detail
 
 ### PIN Setup Flow
 
@@ -455,12 +573,13 @@ Reply 0 for main menu.
 
 **Flow ID:** "pin-setup"
 
-Not yet implemented as a full IConversationFlow. Currently handled inline in the WebhookController: when an employee has no PIN configured (`HasPinSetup` is false), the controller sets the session's `CurrentFlowId` to "pin-setup" and sends a prompt to choose a 4-digit PIN.
+Not yet implemented as a full IConversationFlow. Currently handled inline in the WebhookController: when an employee has no PIN configured (`HasPinSetup` is false), the controller sets the session's `CurrentFlowId` to "pin-setup" and sends a welcoming prompt to choose a 4-digit PIN.
 
-Future implementation will extract this into a proper flow with:
-- PIN entry and confirmation
-- Validation (must be exactly 4 digits)
-- Success message and redirect to main menu
+**Behavior:**
+
+- First-time user receives: "Welcome! For security, please set up a 4-digit PIN. Reply with your chosen PIN:"
+- Validates input is exactly 4 digits (rejects non-numeric and wrong length)
+- On success: hashes the PIN, saves it, and redirects to main menu
 
 ### Future Flows
 
@@ -468,7 +587,6 @@ Future implementation will extract this into a proper flow with:
 
 Planned for later phases:
 
-- **Goal Detail Flow** -- drill into a specific goal, update progress
 - **Review Submission Flow** -- complete self-review questions via chat
 - **Feedback Flow** -- give or view feedback
 - **PIN Verification Flow** -- verify PIN before sensitive operations
@@ -596,7 +714,7 @@ Inherits from `BaseEntity` (Id, CreatedAt, UpdatedAt, IsDeleted, DeletedAt).
 | PhoneNumber    | string        | The employee's WhatsApp number                       |
 | Status         | SessionStatus | Active, Completed, or Expired                        |
 | CurrentFlowId  | string?       | ID of the active conversation flow                   |
-| FlowState      | string?       | JSON blob for flow-specific state data               |
+| FlowState      | string?       | Flow-specific state string (text column, not jsonb)  |
 | LastActivityAt | DateTime      | UTC timestamp of last message (defaults to now)      |
 
 **Navigation properties:**
@@ -754,6 +872,9 @@ The `Program.cs` registers all services:
 - `AddInfrastructure()` -- shared infrastructure (EF Core, DbContext, etc.)
 - `AddScoped<IConversationFlow, MainMenuFlow>()` -- main menu flow
 - `AddScoped<IConversationFlow, GoalProgressFlow>()` -- goal progress flow
+- `AddScoped<IConversationFlow, GoalDetailFlow>()` -- goal detail flow
+- `AddScoped<IConversationFlow, SimpleGoalUpdateFlow>()` -- simple goal update flow
+- `AddScoped<IConversationFlow, KrUpdateFlow>()` -- KR update flow
 - `AddScoped<ConversationEngine>()` -- conversation router
 - `AddScoped<WhatsAppApiClient>()` -- outbound message sender
 - `AddScoped<PinAuthService>()` -- PIN authentication
@@ -926,6 +1047,7 @@ The free ngrok tier assigns a new URL on every restart. Update the webhook callb
 - The POST /webhook endpoint always returns 200 OK, even on processing errors
 - This prevents WhatsApp from retrying failed messages, which would cause duplicate processing
 - All exceptions are caught and swallowed in the controller
+- Status notifications (delivery/read receipts) are detected and skipped early before any message processing
 - Future improvement: add structured logging inside the catch block for error diagnosis
 
 ### Production Deployment
