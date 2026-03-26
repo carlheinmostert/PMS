@@ -83,6 +83,7 @@ tests/
 - Auth: SSO/email+password for web; phone number + 4-digit PIN for WhatsApp.
 - All API controllers use global `[Authorize]` filter. Only `AuthController` has `[AllowAnonymous]`. Role-based filtering required on all list endpoints (Employee sees own, Manager sees own+reports, DeptHead sees department, HRAdmin/Executive sees all). .NET 10 JWT fix: `UseSecurityTokenValidators = true`.
 - All code must use `ILogger<T>` for logging. No `Console.WriteLine` or bare catch blocks. Log errors with full exception context. See S1 Logging Standard section.
+- Every design/code change must identify affected acceptance criteria (update contradicted ones, create new ones for new code). No code ships without matching tests. See S6 Principles.
 - Design decisions from brainstorming are final unless the user explicitly revisits them. Don't re-propose settled alternatives.
 - All markdown files must include a table of contents.
 - Only generate HTML viewers for plans and specs (not test/acceptance files — those stay as markdown in VS Code).

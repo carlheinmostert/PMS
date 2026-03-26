@@ -268,3 +268,4 @@ Tier 1 blocks merge. Tier 2 runs nightly and reports failures. Manual items trac
 5. **Tests map to criteria**: every automated test references a T-document criteria ID
 6. **Progressive automation**: manual items are candidates for future automation
 7. **Reports are the single source of truth**: test runs generate reports with automated results; users update manual results in the same report. T-documents are pure specs defining what to test.
+8. **Design-criteria sync**: every design or code change must identify which acceptance criteria are contradicted (update/remove them) and which new criteria are needed (create them + matching tests). No code ships without corresponding criteria and test coverage.
