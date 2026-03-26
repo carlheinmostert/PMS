@@ -16,6 +16,7 @@ public class AuthController : ControllerBase
 {
     private readonly IRepository<Employee> _empRepo;
     private readonly IJwtTokenService _jwtService;
+    private readonly PinAuthService _pinAuth;
     private readonly IConfiguration _config;
     private readonly PmsDbContext _db;
     private readonly ILogger<AuthController> _logger;
@@ -23,12 +24,14 @@ public class AuthController : ControllerBase
     public AuthController(
         IRepository<Employee> empRepo,
         IJwtTokenService jwtService,
+        PinAuthService pinAuth,
         IConfiguration config,
         PmsDbContext db,
         ILogger<AuthController> logger)
     {
         _empRepo = empRepo;
         _jwtService = jwtService;
+        _pinAuth = pinAuth;
         _config = config;
         _db = db;
         _logger = logger;
@@ -88,6 +91,45 @@ public class AuthController : ControllerBase
         return Ok(employees);
     }
 
+    [HttpPost("whatsapp/lookup")]
+    public async Task<IActionResult> WhatsAppLookup([FromBody] WhatsAppLookupRequest request, CancellationToken ct)
+    {
+        var employee = await _pinAuth.FindEmployeeByPhoneAsync(request.PhoneNumber, ct);
+        if (employee is null)
+        {
+            _logger.LogWarning("WhatsApp lookup failed for phone {Phone}", request.PhoneNumber);
+            return NotFound();
+        }
+
+        return Ok(new WhatsAppLookupResponse(employee.Id, employee.Email, employee.FullName, employee.HasPinSetup, employee.IsPinLocked));
+    }
+
+    [HttpPost("whatsapp/pin-setup")]
+    public async Task<IActionResult> WhatsAppPinSetup([FromBody] PinSetupRequest request, CancellationToken ct)
+    {
+        var (success, message) = await _pinAuth.SetupPinAsync(request.EmployeeId, request.Pin, ct);
+        return Ok(new PinSetupResponse(success, message));
+    }
+
+    [HttpPost("whatsapp/pin-verify")]
+    public async Task<IActionResult> WhatsAppPinVerify([FromBody] PinVerifyRequest request, CancellationToken ct)
+    {
+        var (success, message) = await _pinAuth.VerifyPinAsync(request.EmployeeId, request.Pin, ct);
+
+        string? token = null;
+        if (success)
+        {
+            var employee = await _db.Employees.FindAsync([request.EmployeeId], ct);
+            if (employee is not null)
+            {
+                token = _jwtService.GenerateToken(employee);
+                _logger.LogInformation("WhatsApp PIN verified, JWT issued for employee {EmployeeId}", request.EmployeeId);
+            }
+        }
+
+        return Ok(new PinVerifyResponse(success, token, message));
+    }
+
     private static string FormatRole(Role role)
     {
         var names = new List<string>();
@@ -101,3 +143,9 @@ public class AuthController : ControllerBase
 }
 
 public record LoginRequest(string Email);
+public record WhatsAppLookupRequest(string PhoneNumber);
+public record WhatsAppLookupResponse(Guid Id, string Email, string FullName, bool HasPinSetup, bool IsPinLocked);
+public record PinSetupRequest(Guid EmployeeId, string Pin);
+public record PinSetupResponse(bool Success, string Message);
+public record PinVerifyRequest(Guid EmployeeId, string Pin);
+public record PinVerifyResponse(bool Success, string? Token, string Message);

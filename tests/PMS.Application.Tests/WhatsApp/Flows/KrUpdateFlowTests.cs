@@ -1,20 +1,15 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using PMS.Application.Goals.Commands;
-using PMS.Application.Goals.Queries;
-using PMS.Domain.Entities;
 using PMS.Domain.Enums;
-using PMS.Domain.Interfaces;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Conversations.Flows;
+using PMS.WhatsApp.Services;
 
 namespace PMS.Application.Tests.WhatsApp.Flows;
 
 public class KrUpdateFlowTests
 {
-    private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
-    private readonly GetGoalQueryHandler _getGoal;
-    private readonly UpdateGoalProgressCommandHandler _updateProgress;
+    private readonly PmsApiClient _pmsApi = Substitute.For<PmsApiClient>();
     private readonly KrUpdateFlow _flow;
     private readonly Guid _goalId = Guid.NewGuid();
     private readonly Guid _krId = Guid.NewGuid();
@@ -22,13 +17,11 @@ public class KrUpdateFlowTests
 
     public KrUpdateFlowTests()
     {
-        _getGoal = new GetGoalQueryHandler(_goalRepo);
-        _updateProgress = new UpdateGoalProgressCommandHandler(_goalRepo, NullLogger<UpdateGoalProgressCommandHandler>.Instance);
-        _flow = new KrUpdateFlow(_getGoal, _updateProgress, NullLogger<KrUpdateFlow>.Instance);
+        _flow = new KrUpdateFlow(_pmsApi, NullLogger<KrUpdateFlow>.Instance);
     }
 
     private ConversationContext CreateContext(string? flowState = null)
-        => new(_employeeId, "+27123456789", "goal-update-kr", flowState ?? _goalId.ToString());
+        => new(_employeeId, "+27123456789", "goal-update-kr", flowState ?? _goalId.ToString(), "fake-token");
 
     [Fact]
     public async Task Empty_input_shows_kr_list()
@@ -73,7 +66,10 @@ public class KrUpdateFlowTests
     [Fact]
     public async Task Valid_number_updates_kr_and_returns_to_goal_detail()
     {
-        SetupGoalWithKr(_goalId, _krId, "Ship MVP", "Complete Phase 1", KeyResultUnit.Percentage, setupForUpdate: true);
+        SetupGoalWithKr(_goalId, _krId, "Ship MVP", "Complete Phase 1", KeyResultUnit.Percentage);
+
+        _pmsApi.UpdateGoalProgressAsync(Arg.Any<string>(), _goalId, Arg.Any<GoalProgressUpdate>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var flowState = $"{_goalId}|{_krId}";
         var result = await _flow.HandleAsync(CreateContext(flowState), "75", CancellationToken.None);
@@ -93,38 +89,19 @@ public class KrUpdateFlowTests
         Assert.Equal(_goalId.ToString(), result.FlowState);
     }
 
-    private void SetupGoalWithKr(Guid goalId, Guid krId, string goalTitle, string krTitle, KeyResultUnit unit, bool setupForUpdate = false)
+    private void SetupGoalWithKr(Guid goalId, Guid krId, string goalTitle, string krTitle, KeyResultUnit unit)
     {
-        var kr = new KeyResult
+        var keyResults = new List<KeyResultItem>
         {
-            Title = krTitle,
-            Unit = unit,
-            TargetValue = unit == KeyResultUnit.Boolean ? 1 : 100,
-            CurrentValue = 0,
-            GoalId = goalId
+            new(krId, krTitle, unit, KeyResultStatus.OnTrack,
+                unit == KeyResultUnit.Boolean ? 1 : 100, 0, 0)
         };
-        typeof(Domain.Common.BaseEntity).GetProperty("Id")!.SetValue(kr, krId);
 
-        var goal = new Goal
-        {
-            Title = goalTitle,
-            EmployeeId = _employeeId,
-            ManualProgress = 0,
-            Status = GoalStatus.Active,
-            Type = GoalType.Individual,
-            Employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" }
-        };
-        typeof(Domain.Common.BaseEntity).GetProperty("Id")!.SetValue(goal, goalId);
-        goal.KeyResults.Add(kr);
+        var goal = new GoalDetail(
+            goalId, goalTitle, null, GoalStatus.Active, GoalType.Individual,
+            100, 0, null, _employeeId, "Test User", keyResults);
 
-        _goalRepo.GetByIdAsync(goalId, Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
+        _pmsApi.GetGoalAsync(Arg.Any<string>(), goalId, Arg.Any<CancellationToken>())
             .Returns(goal);
-
-        if (setupForUpdate)
-        {
-            _goalRepo.UpdateAsync(Arg.Any<Goal>(), Arg.Any<CancellationToken>())
-                .Returns(Task.CompletedTask);
-        }
     }
 }

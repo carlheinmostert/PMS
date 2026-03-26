@@ -1,31 +1,26 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using PMS.Application.Goals.DTOs;
-using PMS.Application.Goals.Queries;
-using PMS.Domain.Entities;
 using PMS.Domain.Enums;
-using PMS.Domain.Interfaces;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Conversations.Flows;
+using PMS.WhatsApp.Services;
 
 namespace PMS.Application.Tests.WhatsApp.Flows;
 
 public class GoalDetailFlowTests
 {
-    private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
-    private readonly GetGoalQueryHandler _getGoal;
+    private readonly PmsApiClient _pmsApi = Substitute.For<PmsApiClient>();
     private readonly GoalDetailFlow _flow;
     private readonly Guid _goalId = Guid.NewGuid();
     private readonly Guid _employeeId = Guid.NewGuid();
 
     public GoalDetailFlowTests()
     {
-        _getGoal = new GetGoalQueryHandler(_goalRepo);
-        _flow = new GoalDetailFlow(_getGoal, NullLogger<GoalDetailFlow>.Instance);
+        _flow = new GoalDetailFlow(_pmsApi, NullLogger<GoalDetailFlow>.Instance);
     }
 
     private ConversationContext CreateContext(string? flowState = null)
-        => new(_employeeId, "+27123456789", "goal-detail", flowState ?? _goalId.ToString());
+        => new(_employeeId, "+27123456789", "goal-detail", flowState ?? _goalId.ToString(), "fake-token");
 
     [Fact]
     public async Task Shows_goal_details_with_actions_list()
@@ -85,35 +80,19 @@ public class GoalDetailFlowTests
 
     private void SetupGoal(Guid goalId, string title, int progress, bool hasKeyResults)
     {
-        var goal = new Goal
-        {
-            Title = title,
-            Description = "Test description",
-            EmployeeId = _employeeId,
-            ManualProgress = progress,
-            Status = GoalStatus.Active,
-            Type = GoalType.Individual,
-            DueDate = new DateTime(2026, 12, 31),
-            Employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" }
-        };
-        // Set the Id via reflection since it's from BaseEntity
-        typeof(Domain.Common.BaseEntity).GetProperty("Id")!.SetValue(goal, goalId);
-
+        var keyResults = new List<KeyResultItem>();
         if (hasKeyResults)
         {
-            var kr = new KeyResult
-            {
-                Title = "Complete Phase 1",
-                Unit = KeyResultUnit.Percentage,
-                TargetValue = 100,
-                CurrentValue = 50,
-                GoalId = goalId
-            };
-            goal.KeyResults.Add(kr);
+            keyResults.Add(new KeyResultItem(
+                Guid.NewGuid(), "Complete Phase 1", KeyResultUnit.Percentage, KeyResultStatus.OnTrack,
+                100, 50, 50));
         }
 
-        _goalRepo.GetByIdAsync(goalId, Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
+        var goal = new GoalDetail(
+            goalId, title, "Test description", GoalStatus.Active, GoalType.Individual,
+            100, progress, new DateTime(2026, 12, 31), _employeeId, "Test User", keyResults);
+
+        _pmsApi.GetGoalAsync(Arg.Any<string>(), goalId, Arg.Any<CancellationToken>())
             .Returns(goal);
     }
 }

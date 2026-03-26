@@ -1,20 +1,17 @@
 using Microsoft.Extensions.Logging;
-using PMS.Application.Goals.Commands;
-using PMS.Application.Goals.Queries;
 using PMS.Domain.Enums;
+using PMS.WhatsApp.Services;
 
 namespace PMS.WhatsApp.Conversations.Flows;
 
 public class KrUpdateFlow : IConversationFlow
 {
-    private readonly GetGoalQueryHandler _getGoal;
-    private readonly UpdateGoalProgressCommandHandler _updateProgress;
+    private readonly PmsApiClient _pmsApi;
     private readonly ILogger<KrUpdateFlow> _logger;
 
-    public KrUpdateFlow(GetGoalQueryHandler getGoal, UpdateGoalProgressCommandHandler updateProgress, ILogger<KrUpdateFlow> logger)
+    public KrUpdateFlow(PmsApiClient pmsApi, ILogger<KrUpdateFlow> logger)
     {
-        _getGoal = getGoal;
-        _updateProgress = updateProgress;
+        _pmsApi = pmsApi;
         _logger = logger;
     }
 
@@ -37,15 +34,17 @@ public class KrUpdateFlow : IConversationFlow
         if (!Guid.TryParse(goalIdStr, out var goalId))
             return new ConversationResponse("", NextFlowId: "goal-progress");
 
+        var token = context.AuthToken ?? "";
+
         // If we have a KR ID, we're in the value entry step
         if (krIdStr is not null && Guid.TryParse(krIdStr, out var krId))
         {
             _logger.LogInformation("KR selected: {KrId} for goal {GoalId}", krId, goalId);
             // Load KR to check unit type
-            var g = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+            var g = await _pmsApi.GetGoalAsync(token, goalId, ct);
             var selectedKr = g?.KeyResults.FirstOrDefault(k => k.Id == krId);
             if (selectedKr is null)
-                return await ShowKrListAsync(goalId, goalIdStr, ct);
+                return await ShowKrListAsync(token, goalId, goalIdStr, ct);
 
             var isBoolean = selectedKr.Unit == KeyResultUnit.Boolean;
 
@@ -55,13 +54,12 @@ public class KrUpdateFlow : IConversationFlow
                 _logger.LogInformation("Boolean KR {KrId}, response={Response}", krId, normalized);
                 if (normalized is "yes" or "complete" or "yes_complete")
                 {
-                    await _updateProgress.Handle(new UpdateGoalProgressCommand
+                    await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
                     {
-                        GoalId = goalId,
-                        KeyResultUpdates = [new KeyResultProgressUpdate(krId, 1)]
+                        KeyResultUpdates = [new KeyResultProgressUpdateDto(krId, 1)]
                     }, ct);
 
-                    var updated = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+                    var updated = await _pmsApi.GetGoalAsync(token, goalId, ct);
                     return new ConversationResponse(
                         $"Marked *{selectedKr.Title}* as Complete! Goal progress now {updated?.Progress ?? 0}%.",
                         NextFlowId: "goal-detail",
@@ -70,13 +68,12 @@ public class KrUpdateFlow : IConversationFlow
                 }
                 if (normalized is "no" or "incomplete" or "no_incomplete")
                 {
-                    await _updateProgress.Handle(new UpdateGoalProgressCommand
+                    await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
                     {
-                        GoalId = goalId,
-                        KeyResultUpdates = [new KeyResultProgressUpdate(krId, 0)]
+                        KeyResultUpdates = [new KeyResultProgressUpdateDto(krId, 0)]
                     }, ct);
 
-                    var updated = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+                    var updated = await _pmsApi.GetGoalAsync(token, goalId, ct);
                     return new ConversationResponse(
                         $"Marked *{selectedKr.Title}* as Incomplete. Goal progress now {updated?.Progress ?? 0}%.",
                         NextFlowId: "goal-detail",
@@ -113,15 +110,14 @@ public class KrUpdateFlow : IConversationFlow
             // Non-boolean KR -- numeric input
             if (decimal.TryParse(normalized, out var newValue))
             {
-                await _updateProgress.Handle(new UpdateGoalProgressCommand
+                await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
                 {
-                    GoalId = goalId,
-                    KeyResultUpdates = [new KeyResultProgressUpdate(krId, newValue)]
+                    KeyResultUpdates = [new KeyResultProgressUpdateDto(krId, newValue)]
                 }, ct);
 
                 _logger.LogInformation("KR {KrId} updated to {Value} for goal {GoalId}", krId, newValue, goalId);
 
-                var goal = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+                var goal = await _pmsApi.GetGoalAsync(token, goalId, ct);
                 var kr = goal?.KeyResults.FirstOrDefault(k => k.Id == krId);
 
                 return new ConversationResponse(
@@ -149,11 +145,11 @@ public class KrUpdateFlow : IConversationFlow
             );
         }
 
-        // No KR ID — we're selecting a KR
+        // No KR ID -- we're selecting a KR
         // Check if user selected a KR from the list (GUID input)
         if (Guid.TryParse(normalized, out var selectedKrId))
         {
-            // Transition to value entry for this KR — chain immediately
+            // Transition to value entry for this KR -- chain immediately
             return new ConversationResponse(
                 "",
                 NextFlowId: "goal-update-kr",
@@ -161,13 +157,13 @@ public class KrUpdateFlow : IConversationFlow
             );
         }
 
-        // First entry (empty message from chaining) or invalid — show KR list
-        return await ShowKrListAsync(goalId, goalIdStr, ct);
+        // First entry (empty message from chaining) or invalid -- show KR list
+        return await ShowKrListAsync(token, goalId, goalIdStr, ct);
     }
 
-    private async Task<ConversationResponse> ShowKrListAsync(Guid goalId, string goalIdStr, CancellationToken ct)
+    private async Task<ConversationResponse> ShowKrListAsync(string token, Guid goalId, string goalIdStr, CancellationToken ct)
     {
-        var goal = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+        var goal = await _pmsApi.GetGoalAsync(token, goalId, ct);
         if (goal is null)
             return new ConversationResponse("Goal not found.", NextFlowId: "goal-progress");
 

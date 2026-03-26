@@ -16,8 +16,13 @@ builder.Services.AddScoped<IConversationFlow, SimpleGoalUpdateFlow>();
 builder.Services.AddScoped<IConversationFlow, KrUpdateFlow>();
 builder.Services.AddScoped<ConversationEngine>();
 builder.Services.AddScoped<WhatsAppApiClient>();
-builder.Services.AddScoped<PinAuthService>();
 builder.Services.AddHttpClient<WhatsAppApiClient>();
+
+// PMS API client -- all business logic goes through the API
+builder.Services.AddHttpClient<PmsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["PmsApi:BaseUrl"] ?? "http://localhost:5191");
+});
 
 var app = builder.Build();
 

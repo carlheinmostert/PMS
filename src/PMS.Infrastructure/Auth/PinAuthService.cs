@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using PMS.Domain.Entities;
 using PMS.Infrastructure.Persistence;
 
-namespace PMS.WhatsApp.Services;
+namespace PMS.Infrastructure.Auth;
 
 public class PinAuthService
 {

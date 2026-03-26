@@ -16,20 +16,20 @@ public class WebhookController : ControllerBase
 {
     private readonly ConversationEngine _engine;
     private readonly WhatsAppApiClient _apiClient;
-    private readonly PinAuthService _pinAuth;
+    private readonly PmsApiClient _pmsApi;
     private readonly PmsDbContext _db;
     private readonly ILogger<WebhookController> _logger;
 
     public WebhookController(
         ConversationEngine engine,
         WhatsAppApiClient apiClient,
-        PinAuthService pinAuth,
+        PmsApiClient pmsApi,
         PmsDbContext db,
         ILogger<WebhookController> logger)
     {
         _engine = engine;
         _apiClient = apiClient;
-        _pinAuth = pinAuth;
+        _pmsApi = pmsApi;
         _db = db;
         _logger = logger;
     }
@@ -84,16 +84,16 @@ public class WebhookController : ControllerBase
 
             _logger.LogInformation("Message received from {Phone}, type={Type}", phoneNumber, messageType);
 
-            // 1. Look up employee by phone number
-            var employee = await _pinAuth.FindEmployeeByPhoneAsync(phoneNumber, ct);
-            if (employee == null)
+            // 1. Look up employee by phone number via PMS API
+            var lookup = await _pmsApi.LookupByPhoneAsync(phoneNumber, ct);
+            if (lookup == null)
             {
                 await _apiClient.SendTextMessageAsync(phoneNumber,
                     "Sorry, your phone number is not registered in the system. Please contact HR.", ct);
                 return Ok();
             }
 
-            // 2. Upsert ConversationSession
+            // 2. Upsert ConversationSession (WhatsApp's own entity -- direct DB access is fine)
             var session = await _db.ConversationSessions
                 .FirstOrDefaultAsync(s => s.PhoneNumber == phoneNumber && s.Status == SessionStatus.Active, ct);
 
@@ -101,7 +101,7 @@ public class WebhookController : ControllerBase
             {
                 session = new ConversationSession
                 {
-                    EmployeeId = employee.Id,
+                    EmployeeId = lookup.Id,
                     PhoneNumber = phoneNumber,
                     Status = SessionStatus.Active
                 };
@@ -124,19 +124,22 @@ public class WebhookController : ControllerBase
             await _db.SaveChangesAsync(ct);
 
             // 4. PIN setup flow
-            if (!employee.HasPinSetup)
+            if (!lookup.HasPinSetup)
             {
                 if (session.CurrentFlowId == "pin-setup")
                 {
                     // User is replying with their chosen PIN
-                    var (success, pinMsg) = await _pinAuth.SetupPinAsync(employee.Id, messageText.Trim(), ct);
-                    if (success)
+                    var pinResult = await _pmsApi.SetupPinAsync(lookup.Id, messageText.Trim(), ct);
+                    if (pinResult.Success)
                     {
+                        // After PIN setup, get a JWT for the session
+                        var verifyResult = await _pmsApi.VerifyPinAsync(lookup.Id, messageText.Trim(), ct);
+                        session.AuthToken = verifyResult.Token;
                         session.CurrentFlowId = null;
                         session.FlowState = null;
                         await _db.SaveChangesAsync(ct);
                         await _apiClient.SendButtonMessageAsync(phoneNumber,
-                            pinMsg + "\n\nWelcome to PMS! What would you like to do?",
+                            pinResult.Message + "\n\nWelcome to PMS! What would you like to do?",
                             [
                                 new ButtonOption("my_goals", "My Goals"),
                                 new ButtonOption("my_reviews", "My Reviews"),
@@ -145,12 +148,12 @@ public class WebhookController : ControllerBase
                     }
                     else
                     {
-                        await _apiClient.SendTextMessageAsync(phoneNumber, pinMsg, ct);
+                        await _apiClient.SendTextMessageAsync(phoneNumber, pinResult.Message, ct);
                     }
                     return Ok();
                 }
 
-                // First time — prompt for PIN
+                // First time -- prompt for PIN
                 session.CurrentFlowId = "pin-setup";
                 await _db.SaveChangesAsync(ct);
                 await _apiClient.SendTextMessageAsync(phoneNumber,
@@ -161,7 +164,7 @@ public class WebhookController : ControllerBase
             // 5. Route to conversation engine for flow handling
             // Loop: if a flow transitions to another flow (NextFlowId), execute it immediately
             var currentFlowId = session.CurrentFlowId;
-            _logger.LogInformation("Routing to flow {FlowId} for employee {EmployeeId}", currentFlowId, employee.Id);
+            _logger.LogInformation("Routing to flow {FlowId} for employee {EmployeeId}", currentFlowId, lookup.Id);
             var currentFlowState = session.FlowState;
             var currentMessage = messageText;
             ConversationResponse response;
@@ -169,7 +172,7 @@ public class WebhookController : ControllerBase
 
             do
             {
-                var context = new ConversationContext(employee.Id, phoneNumber, currentFlowId, currentFlowState);
+                var context = new ConversationContext(lookup.Id, phoneNumber, currentFlowId, currentFlowState, session.AuthToken);
                 response = await _engine.ProcessAsync(context, currentMessage, ct);
 
                 if (response.NextFlowId is not null)

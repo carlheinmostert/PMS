@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PMS.Application\PMS.Application.csproj" />
     <ProjectReference Include="..\..\src\PMS.Domain\PMS.Domain.csproj" />
+    <ProjectReference Include="..\..\src\PMS.Infrastructure\PMS.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\PMS.WhatsApp\PMS.WhatsApp.csproj" />
   </ItemGroup>
 

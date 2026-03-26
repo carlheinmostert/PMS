@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<PinAuthService>();
         services.AddScoped<ImportEngine>();
         services.AddScoped<ImportPreviewService>();
         services.AddHttpContextAccessor();

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using PMS.WhatsApp.Services;
+using PMS.Infrastructure.Auth;
 
 namespace PMS.Application.Tests.WhatsApp;
 

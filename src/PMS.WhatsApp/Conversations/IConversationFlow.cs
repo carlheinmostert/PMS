@@ -6,7 +6,7 @@ public interface IConversationFlow
     Task<ConversationResponse> HandleAsync(ConversationContext context, string userMessage, CancellationToken ct);
 }
 
-public record ConversationContext(Guid EmployeeId, string PhoneNumber, string? CurrentFlowId, string? FlowState);
+public record ConversationContext(Guid EmployeeId, string PhoneNumber, string? CurrentFlowId, string? FlowState, string? AuthToken = null);
 
 public record ConversationResponse(
     string Message,

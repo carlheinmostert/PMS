@@ -1,33 +1,26 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using PMS.Application.Goals.Commands;
-using PMS.Application.Goals.Queries;
-using PMS.Domain.Entities;
 using PMS.Domain.Enums;
-using PMS.Domain.Interfaces;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Conversations.Flows;
+using PMS.WhatsApp.Services;
 
 namespace PMS.Application.Tests.WhatsApp.Flows;
 
 public class SimpleGoalUpdateFlowTests
 {
-    private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
-    private readonly GetGoalQueryHandler _getGoal;
-    private readonly UpdateGoalProgressCommandHandler _updateProgress;
+    private readonly PmsApiClient _pmsApi = Substitute.For<PmsApiClient>();
     private readonly SimpleGoalUpdateFlow _flow;
     private readonly Guid _goalId = Guid.NewGuid();
     private readonly Guid _employeeId = Guid.NewGuid();
 
     public SimpleGoalUpdateFlowTests()
     {
-        _getGoal = new GetGoalQueryHandler(_goalRepo);
-        _updateProgress = new UpdateGoalProgressCommandHandler(_goalRepo, NullLogger<UpdateGoalProgressCommandHandler>.Instance);
-        _flow = new SimpleGoalUpdateFlow(_getGoal, _updateProgress, NullLogger<SimpleGoalUpdateFlow>.Instance);
+        _flow = new SimpleGoalUpdateFlow(_pmsApi, NullLogger<SimpleGoalUpdateFlow>.Instance);
     }
 
     private ConversationContext CreateContext()
-        => new(_employeeId, "+27123456789", "goal-update-simple", _goalId.ToString());
+        => new(_employeeId, "+27123456789", "goal-update-simple", _goalId.ToString(), "fake-token");
 
     [Fact]
     public async Task Empty_input_shows_prompt_with_cancel_button()
@@ -46,7 +39,8 @@ public class SimpleGoalUpdateFlowTests
     [Fact]
     public async Task Valid_number_updates_progress_and_returns_to_goal_detail()
     {
-        SetupGoalForUpdate(_goalId, "Ship MVP", 50);
+        _pmsApi.UpdateGoalProgressAsync(Arg.Any<string>(), _goalId, Arg.Any<GoalProgressUpdate>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var result = await _flow.HandleAsync(CreateContext(), "75", CancellationToken.None);
 
@@ -78,40 +72,11 @@ public class SimpleGoalUpdateFlowTests
 
     private void SetupGoal(Guid goalId, string title, int progress)
     {
-        var goal = new Goal
-        {
-            Title = title,
-            EmployeeId = _employeeId,
-            ManualProgress = progress,
-            Status = GoalStatus.Active,
-            Type = GoalType.Individual,
-            Employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" }
-        };
-        typeof(Domain.Common.BaseEntity).GetProperty("Id")!.SetValue(goal, goalId);
+        var goal = new GoalDetail(
+            goalId, title, null, GoalStatus.Active, GoalType.Individual,
+            100, progress, null, _employeeId, "Test User", []);
 
-        _goalRepo.GetByIdAsync(goalId, Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
+        _pmsApi.GetGoalAsync(Arg.Any<string>(), goalId, Arg.Any<CancellationToken>())
             .Returns(goal);
-    }
-
-    private void SetupGoalForUpdate(Guid goalId, string title, int progress)
-    {
-        var goal = new Goal
-        {
-            Title = title,
-            EmployeeId = _employeeId,
-            ManualProgress = progress,
-            Status = GoalStatus.Active,
-            Type = GoalType.Individual,
-            Employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" }
-        };
-        typeof(Domain.Common.BaseEntity).GetProperty("Id")!.SetValue(goal, goalId);
-
-        _goalRepo.GetByIdAsync(goalId, Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
-            .Returns(goal);
-
-        _goalRepo.UpdateAsync(Arg.Any<Goal>(), Arg.Any<CancellationToken>())
-            .Returns(Task.CompletedTask);
     }
 }

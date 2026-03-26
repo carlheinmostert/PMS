@@ -1,16 +1,16 @@
 using Microsoft.Extensions.Logging;
-using PMS.Application.Goals.Queries;
+using PMS.WhatsApp.Services;
 
 namespace PMS.WhatsApp.Conversations.Flows;
 
 public class GoalProgressFlow : IConversationFlow
 {
-    private readonly ListGoalsQueryHandler _listGoals;
+    private readonly PmsApiClient _pmsApi;
     private readonly ILogger<GoalProgressFlow> _logger;
 
-    public GoalProgressFlow(ListGoalsQueryHandler listGoals, ILogger<GoalProgressFlow> logger)
+    public GoalProgressFlow(PmsApiClient pmsApi, ILogger<GoalProgressFlow> logger)
     {
-        _listGoals = listGoals;
+        _pmsApi = pmsApi;
         _logger = logger;
     }
 
@@ -30,7 +30,8 @@ public class GoalProgressFlow : IConversationFlow
         if (Guid.TryParse(normalized, out var goalId))
             return new ConversationResponse("", NextFlowId: "goal-detail", FlowState: goalId.ToString());
 
-        var goals = await _listGoals.Handle(new ListGoalsQuery { EmployeeId = context.EmployeeId }, ct);
+        var token = context.AuthToken ?? "";
+        var goals = await _pmsApi.ListGoalsAsync(token, ct);
 
         _logger.LogInformation("Goals loaded: {Count} for employee {EmployeeId}", goals.Count, context.EmployeeId);
 

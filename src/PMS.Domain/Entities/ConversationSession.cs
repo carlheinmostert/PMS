@@ -11,6 +11,7 @@ public class ConversationSession : BaseEntity
     public SessionStatus Status { get; set; } = SessionStatus.Active;
     public string? CurrentFlowId { get; set; }
     public string? FlowState { get; set; } // JSON blob for flow-specific state
+    public string? AuthToken { get; set; } // JWT for authenticated API calls
     public DateTime LastActivityAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<MessageLog> Messages { get; set; } = new List<MessageLog>();

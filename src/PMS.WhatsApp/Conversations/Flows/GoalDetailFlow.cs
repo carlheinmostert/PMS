@@ -1,17 +1,17 @@
 using Microsoft.Extensions.Logging;
-using PMS.Application.Goals.Queries;
 using PMS.Domain.Enums;
+using PMS.WhatsApp.Services;
 
 namespace PMS.WhatsApp.Conversations.Flows;
 
 public class GoalDetailFlow : IConversationFlow
 {
-    private readonly GetGoalQueryHandler _getGoal;
+    private readonly PmsApiClient _pmsApi;
     private readonly ILogger<GoalDetailFlow> _logger;
 
-    public GoalDetailFlow(GetGoalQueryHandler getGoal, ILogger<GoalDetailFlow> logger)
+    public GoalDetailFlow(PmsApiClient pmsApi, ILogger<GoalDetailFlow> logger)
     {
-        _getGoal = getGoal;
+        _pmsApi = pmsApi;
         _logger = logger;
     }
 
@@ -32,12 +32,14 @@ public class GoalDetailFlow : IConversationFlow
         if (!Guid.TryParse(context.FlowState, out var goalId))
             return new ConversationResponse("", NextFlowId: "goal-progress");
 
+        var token = context.AuthToken ?? "";
+
         // Handle actions from list
         if (normalized is "update_progress" or "update progress")
         {
             _logger.LogInformation("Action selected: update_progress for goal {GoalId}", goalId);
             // Route to simple or KR update based on goal type
-            var g = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+            var g = await _pmsApi.GetGoalAsync(token, goalId, ct);
             var flowId = (g?.KeyResults.Count ?? 0) > 0 ? "goal-update-kr" : "goal-update-simple";
             return new ConversationResponse("", NextFlowId: flowId, FlowState: context.FlowState);
         }
@@ -47,7 +49,7 @@ public class GoalDetailFlow : IConversationFlow
             return new ConversationResponse("", NextFlowId: "main-menu");
 
         // Load goal details
-        var goal = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+        var goal = await _pmsApi.GetGoalAsync(token, goalId, ct);
         if (goal is null)
             return new ConversationResponse("Goal not found.", NextFlowId: "goal-progress");
 
@@ -78,7 +80,7 @@ public class GoalDetailFlow : IConversationFlow
             }
         }
 
-        // Return as List Message with actions — preserve FlowState (goal ID)
+        // Return as List Message with actions -- preserve FlowState (goal ID)
         return new ConversationResponse(
             msg,
             ListMessage: new ListMessageData("Actions", [

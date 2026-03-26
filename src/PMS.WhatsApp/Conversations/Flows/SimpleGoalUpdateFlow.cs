@@ -1,19 +1,16 @@
 using Microsoft.Extensions.Logging;
-using PMS.Application.Goals.Commands;
-using PMS.Application.Goals.Queries;
+using PMS.WhatsApp.Services;
 
 namespace PMS.WhatsApp.Conversations.Flows;
 
 public class SimpleGoalUpdateFlow : IConversationFlow
 {
-    private readonly GetGoalQueryHandler _getGoal;
-    private readonly UpdateGoalProgressCommandHandler _updateProgress;
+    private readonly PmsApiClient _pmsApi;
     private readonly ILogger<SimpleGoalUpdateFlow> _logger;
 
-    public SimpleGoalUpdateFlow(GetGoalQueryHandler getGoal, UpdateGoalProgressCommandHandler updateProgress, ILogger<SimpleGoalUpdateFlow> logger)
+    public SimpleGoalUpdateFlow(PmsApiClient pmsApi, ILogger<SimpleGoalUpdateFlow> logger)
     {
-        _getGoal = getGoal;
-        _updateProgress = updateProgress;
+        _pmsApi = pmsApi;
         _logger = logger;
     }
 
@@ -31,12 +28,13 @@ public class SimpleGoalUpdateFlow : IConversationFlow
         if (!Guid.TryParse(context.FlowState, out var goalId))
             return new ConversationResponse("", NextFlowId: "goal-progress");
 
+        var token = context.AuthToken ?? "";
+
         // Parse progress value
         if (int.TryParse(normalized, out var progress) && progress >= 0 && progress <= 100)
         {
-            await _updateProgress.Handle(new UpdateGoalProgressCommand
+            await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
             {
-                GoalId = goalId,
                 ManualProgress = progress
             }, ct);
 
@@ -49,8 +47,8 @@ public class SimpleGoalUpdateFlow : IConversationFlow
             );
         }
 
-        // First entry (empty message from chaining) or invalid input — show prompt
-        var goal = await _getGoal.Handle(new GetGoalQuery(goalId), ct);
+        // First entry (empty message from chaining) or invalid input -- show prompt
+        var goal = await _pmsApi.GetGoalAsync(token, goalId, ct);
         var title = goal?.Title ?? "this goal";
         var current = goal?.Progress ?? 0;
 

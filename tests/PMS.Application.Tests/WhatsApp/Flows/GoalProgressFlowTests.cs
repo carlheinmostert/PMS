@@ -1,37 +1,30 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using PMS.Application.Goals.DTOs;
-using PMS.Application.Goals.Queries;
-using PMS.Domain.Entities;
 using PMS.Domain.Enums;
-using PMS.Domain.Interfaces;
 using PMS.WhatsApp.Conversations;
 using PMS.WhatsApp.Conversations.Flows;
+using PMS.WhatsApp.Services;
 
 namespace PMS.Application.Tests.WhatsApp.Flows;
 
 public class GoalProgressFlowTests
 {
-    private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
-    private readonly ListGoalsQueryHandler _listGoals;
+    private readonly PmsApiClient _pmsApi = Substitute.For<PmsApiClient>();
     private readonly GoalProgressFlow _flow;
 
     public GoalProgressFlowTests()
     {
-        _listGoals = new ListGoalsQueryHandler(_goalRepo);
-        _flow = new GoalProgressFlow(_listGoals, NullLogger<GoalProgressFlow>.Instance);
+        _flow = new GoalProgressFlow(_pmsApi, NullLogger<GoalProgressFlow>.Instance);
     }
 
     private ConversationContext CreateContext(string? flowState = null)
-        => new(Guid.NewGuid(), "+27123456789", "goal-progress", flowState);
+        => new(Guid.NewGuid(), "+27123456789", "goal-progress", flowState, "fake-token");
 
     [Fact]
     public async Task No_goals_returns_empty_message_with_menu_button()
     {
-        _goalRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Goal, bool>>>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
-            .Returns(new List<Goal>());
+        _pmsApi.ListGoalsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new List<GoalListItem>());
 
         var result = await _flow.HandleAsync(CreateContext(), "", CancellationToken.None);
 
@@ -44,18 +37,16 @@ public class GoalProgressFlowTests
     public async Task Goals_returned_as_list_message_with_menu_row()
     {
         var employeeId = Guid.NewGuid();
-        var goals = new List<Goal>
+        var goals = new List<GoalListItem>
         {
-            CreateGoal(employeeId, "Ship MVP", 50),
-            CreateGoal(employeeId, "Improve Testing", 25)
+            new(Guid.NewGuid(), "Ship MVP", GoalStatus.Active, GoalType.Individual, 50, null, employeeId, "Test User", 0),
+            new(Guid.NewGuid(), "Improve Testing", GoalStatus.Active, GoalType.Individual, 25, null, employeeId, "Test User", 0)
         };
 
-        _goalRepo.FindAsync(Arg.Any<System.Linq.Expressions.Expression<Func<Goal, bool>>>(),
-            Arg.Any<CancellationToken>(),
-            Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
+        _pmsApi.ListGoalsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(goals);
 
-        var ctx = new ConversationContext(employeeId, "+27123456789", "goal-progress", null);
+        var ctx = new ConversationContext(employeeId, "+27123456789", "goal-progress", null, "fake-token");
         var result = await _flow.HandleAsync(ctx, "", CancellationToken.None);
 
         Assert.NotNull(result.ListMessage);
@@ -91,19 +82,5 @@ public class GoalProgressFlowTests
         var result = await _flow.HandleAsync(CreateContext(), "main_menu", CancellationToken.None);
 
         Assert.Equal("main-menu", result.NextFlowId);
-    }
-
-    private static Goal CreateGoal(Guid employeeId, string title, int progress)
-    {
-        var goal = new Goal
-        {
-            Title = title,
-            EmployeeId = employeeId,
-            ManualProgress = progress,
-            Status = GoalStatus.Active,
-            Type = GoalType.Individual,
-            Employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" }
-        };
-        return goal;
     }
 }
