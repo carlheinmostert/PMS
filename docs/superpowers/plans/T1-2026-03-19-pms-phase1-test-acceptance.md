@@ -367,6 +367,7 @@ Run all tests: `dotnet test` from the solution root.
 | O28 | Selection shows amber background glow behind card (not overlay on top) | Automated |
 | O29 | Works in Safari -- no foreignObject positioning bugs on click, select, expand | Manual |
 | O30 | Works in Chrome -- all features functional | Manual |
+| O31 | Clicked node positions at top 10% of viewport vertically, not center, leaving space below for detail panel and children | Automated |
 
 > **Manual-only organogram tests:** O17 (error state), O18 (pan/zoom feel), O19 (connection line styling), O20 (compact mode quality), O29 (Safari), O30 (Chrome) -- these are kept as manual tests because they involve subjective visual assessment, error injection, or browser-specific behaviors that are fragile/unreliable in automated testing.
 

@@ -770,6 +770,36 @@ public class OrganogramTests : PmsPageTest
     }
 
     [Fact]
+    public async Task O31_Clicked_node_positions_near_top_of_viewport()
+    {
+        await LoginAsHrAdminAsync();
+        await Page.GotoAsync($"{Fixture.WebBaseUrl}/organogram",
+            new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle, Timeout = 60000 });
+
+        // Wait for chart to render
+        await Page.WaitForFunctionAsync("() => document.querySelectorAll('.node-foreign-object').length > 0", null, new() { Timeout = 15000 });
+
+        // Click a node
+        var node = Page.Locator(".node-foreign-object").First;
+        await node.ClickAsync();
+        await Page.WaitForTimeoutAsync(500); // Wait for animation
+
+        // Get the node's position relative to the viewport
+        var position = await Page.EvaluateAsync<double>(@"() => {
+            var nodes = document.querySelectorAll('.node-foreign-object');
+            if (nodes.length === 0) return -1;
+            var rect = nodes[0].getBoundingClientRect();
+            var viewportHeight = window.innerHeight;
+            // Return the node's vertical position as a percentage of viewport height
+            return rect.top / viewportHeight;
+        }");
+
+        // Node should be in the top ~10-25% of viewport (not centered at 50%)
+        Assert.True(position >= 0 && position < 0.30,
+            $"Expected node near top of viewport (< 30%), but was at {position:P0}");
+    }
+
+    [Fact]
     public async Task OA4_Drag_and_drop_enabled_for_hr_admin()
     {
         await LoginAsHrAdminAsync();

@@ -799,7 +799,7 @@ window.pmsOrganogram = {
                     var currentTransform = d3.zoomTransform(svgNode);
                     var scale = currentTransform.k;
                     var newX = containerWidth / 2 - absX * scale;
-                    var newY = containerHeight / 2 - absY * scale;
+                    var newY = containerHeight * 0.10 - absY * scale;
                     var newTransform = d3.zoomIdentity.translate(newX, newY).scale(scale);
 
                     state.svg.transition().duration(300).call(state.zoomBehavior.transform, newTransform);
