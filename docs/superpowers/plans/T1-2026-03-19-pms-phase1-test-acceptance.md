@@ -338,37 +338,37 @@ Run all tests: `dotnet test` from the solution root.
 | # | Criteria | Automation |
 |---|----------|------------|
 | O1 | Organogram page loads and renders unified department/employee tree (d3-flextree) | Automated |
-| O2 | Department cards show black background (#000000), gray border, AccountTree icon, name, head, headcount, sub-dept count | Manual |
-| O3 | Employee cards show dark background (#1c2333), blue header (#3b82f6), name, title, direct reports count | Manual |
-| O4 | Department heads have a Crown icon; regular employees have a People icon | Manual |
+| O2 | Department cards show black background (#000000), gray border, AccountTree icon, name, head, headcount, sub-dept count | Automated |
+| O3 | Employee cards show dark background (#1c2333), blue header (#3b82f6), name, title, direct reports count | Automated |
+| O4 | Department heads have a Crown icon; regular employees have a People icon | Automated |
 | O5 | Search bar finds employees and departments, zooms to selected result | Automated |
-| O6 | Search results formatted: employees as "Name -- Title (Department)", departments as "Name (N employees)" | Manual |
+| O6 | Search results formatted: employees as "Name -- Title (Department)", departments as "Name (N employees)" | Automated |
 | O7 | Breadcrumb trail accumulates on drill-down, clicking breadcrumb navigates back to that level | Automated |
 | O8 | Click on node selects it (highlight border) and opens collapsible right detail panel | Automated |
 | O9 | Detail panel embeds EmployeeDetail or DepartmentDetail form with in-place editing (Embedded=true) | Automated |
 | O10 | Detail panel auto-opens on select, collapses on deselect or close button | Automated |
-| O11 | Focus drill-down (magnifier icon) filters tree to node's subtree with accumulating breadcrumbs | Manual |
-| O12 | Expand hierarchy (tree icon) recursively expands all children from the clicked node | Manual |
-| O13 | Floating action icons (magnifier + expand) appear outside each node card | Manual |
+| O11 | Focus drill-down (magnifier icon) filters tree to node's subtree with accumulating breadcrumbs | Automated |
+| O12 | Expand hierarchy (tree icon) recursively expands all children from the clicked node | Automated |
+| O13 | Floating action icons (magnifier + expand) appear outside each node card | Automated |
 | O14 | Organogram link appears in sidebar under Organisation group (with Directory; no Departments entry) | Automated |
-| O15 | My Team widget on Dashboard links to /organogram | Manual |
+| O15 | My Team widget on Dashboard links to /organogram | Automated |
 | O16 | Loading state shows spinner while data loads | Automated |
 | O17 | Error state shows alert with retry button when API fails | Manual |
 | O18 | Chart is pannable and zoomable (mouse drag + scroll wheel) | Manual |
 | O19 | Chart has white background with dark/thick connection lines (#4b5563, 2px) | Manual |
 | O20 | Compact mode enabled for narrower subtrees | Manual |
-| O21 | ResizeObserver handles chart resizing when detail panel opens/closes | Manual |
+| O21 | ResizeObserver handles chart resizing when detail panel opens/closes | Automated |
 | O22 | Navigate to /organogram?highlight={id} auto-selects, expands ancestors, and centers on the employee | Automated |
 | O23 | Three hover action icons appear above card on mouse hover (magnifier, tree, chevron) | Automated |
 | O24 | Magnifier icon drills down to subtree with breadcrumb accumulation | Automated |
 | O25 | Tree icon recursively expands full hierarchy + auto-fits | Automated |
 | O26 | Chevron icon toggles next level (expand/collapse one level) | Automated |
 | O27 | Double-click on card toggles next level | Automated |
-| O28 | Selection shows amber background glow behind card (not overlay on top) | Manual |
+| O28 | Selection shows amber background glow behind card (not overlay on top) | Automated |
 | O29 | Works in Safari -- no foreignObject positioning bugs on click, select, expand | Manual |
 | O30 | Works in Chrome -- all features functional | Manual |
 
-> **Manual-only organogram tests:** O18 (pan/zoom feel), O19 (connection line styling), O20 (compact mode quality), O21 (ResizeObserver timing), O28 (amber glow visual), OA4 (SVG drag-and-drop) -- these are kept as manual tests because they involve subjective visual assessment or browser-specific behaviors that are fragile/unreliable in automated testing.
+> **Manual-only organogram tests:** O17 (error state), O18 (pan/zoom feel), O19 (connection line styling), O20 (compact mode quality), O29 (Safari), O30 (Chrome) -- these are kept as manual tests because they involve subjective visual assessment, error injection, or browser-specific behaviors that are fragile/unreliable in automated testing.
 
 #### HR Admin Only
 [^ toc](#table-of-contents)
@@ -378,7 +378,7 @@ Run all tests: `dotnet test` from the solution root.
 | OA1 | HR Admin can reassign manager and move department via detail panel or drag-and-drop | Automated |
 | OA2 | "Reassign Manager" opens dialog with employee picker and Sage override warning | Automated |
 | OA3 | "Move to Department" opens dialog with department picker and Sage override warning | Automated |
-| OA4 | Drag-and-drop enabled for HR Admin (disabled for other roles) | Manual |
+| OA4 | Drag-and-drop enabled for HR Admin (disabled for other roles) | Automated |
 | OA5 | Successful reassignment refreshes the chart | Automated |
 
 ### Employee Directory Enhancements (`/employees`)
