@@ -42,4 +42,30 @@ public class UpdateGoalProgressCommandTests
 
         Assert.Equal(60, kr.CurrentValue);
     }
+
+    [Fact]
+    public async Task Update_progress_clamps_boolean_kr_to_0_or_1()
+    {
+        var goal = new Goal { Title = "Bool Goal", EmployeeId = Guid.NewGuid() };
+        var kr = new KeyResult
+        {
+            Title = "Done",
+            Unit = PMS.Domain.Enums.KeyResultUnit.Boolean,
+            TargetValue = 1,
+            CurrentValue = 0,
+            GoalId = goal.Id
+        };
+        goal.KeyResults.Add(kr);
+        _goalRepo.GetByIdAsync(goal.Id, Arg.Any<CancellationToken>(), Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
+            .Returns(goal);
+
+        var handler = new UpdateGoalProgressCommandHandler(_goalRepo, NullLogger<UpdateGoalProgressCommandHandler>.Instance);
+        await handler.Handle(new UpdateGoalProgressCommand
+        {
+            GoalId = goal.Id,
+            KeyResultUpdates = [new KeyResultProgressUpdate(kr.Id, 5)]
+        }, CancellationToken.None);
+
+        Assert.Equal(1, kr.CurrentValue);
+    }
 }

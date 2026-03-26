@@ -51,4 +51,35 @@ public class CreateGoalCommandTests
                 Title = "Test"
             }, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Create_goal_forces_boolean_kr_target_to_1()
+    {
+        var employeeId = Guid.NewGuid();
+        _empRepo.GetByIdAsync(employeeId).Returns(new Employee { FirstName = "A", LastName = "B", Email = "a@b.com" });
+
+        Goal? savedGoal = null;
+        _goalRepo.AddAsync(Arg.Any<Goal>()).Returns(ci =>
+        {
+            savedGoal = ci.Arg<Goal>();
+            return savedGoal;
+        });
+
+        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo, NullLogger<CreateGoalCommandHandler>.Instance);
+        var command = new CreateGoalCommand
+        {
+            EmployeeId = employeeId,
+            Title = "Boolean Goal",
+            KeyResults = [
+                new CreateKeyResultDto { Title = "Complete task", Unit = KeyResultUnit.Boolean, TargetValue = 10 }
+            ]
+        };
+
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        Assert.NotNull(savedGoal);
+        var kr = savedGoal!.KeyResults.Single();
+        Assert.Equal(1, kr.TargetValue);
+        Assert.Equal(KeyResultUnit.Boolean, kr.Unit);
+    }
 }

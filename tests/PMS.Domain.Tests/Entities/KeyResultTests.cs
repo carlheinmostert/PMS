@@ -24,4 +24,46 @@ public class KeyResultTests
         var kr = new KeyResult { Title = "N/A", TargetValue = 0, CurrentValue = 5, GoalId = Guid.NewGuid() };
         Assert.Equal(0, kr.ProgressPercentage);
     }
+
+    [Fact]
+    public void Boolean_KR_progress_is_100_when_current_ge_1()
+    {
+        var kr = new KeyResult
+        {
+            Title = "Done",
+            Unit = PMS.Domain.Enums.KeyResultUnit.Boolean,
+            TargetValue = 1,
+            CurrentValue = 1,
+            GoalId = Guid.NewGuid()
+        };
+        Assert.Equal(100, kr.ProgressPercentage);
+    }
+
+    [Fact]
+    public void Boolean_KR_progress_is_0_when_current_is_0()
+    {
+        var kr = new KeyResult
+        {
+            Title = "Not Done",
+            Unit = PMS.Domain.Enums.KeyResultUnit.Boolean,
+            TargetValue = 1,
+            CurrentValue = 0,
+            GoalId = Guid.NewGuid()
+        };
+        Assert.Equal(0, kr.ProgressPercentage);
+    }
+
+    [Fact]
+    public void Boolean_KR_progress_ignores_target_value()
+    {
+        var kr = new KeyResult
+        {
+            Title = "Done",
+            Unit = PMS.Domain.Enums.KeyResultUnit.Boolean,
+            TargetValue = 5,
+            CurrentValue = 1,
+            GoalId = Guid.NewGuid()
+        };
+        Assert.Equal(100, kr.ProgressPercentage);
+    }
 }
