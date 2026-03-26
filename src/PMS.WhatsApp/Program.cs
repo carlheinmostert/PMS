@@ -23,3 +23,6 @@ var app = builder.Build();
 
 app.MapControllers();
 app.Run();
+
+// Make Program class accessible for WebApplicationFactory in integration tests
+public partial class Program { }

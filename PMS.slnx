@@ -14,5 +14,6 @@
     <Project Path="tests/PMS.Infrastructure.Tests/PMS.Infrastructure.Tests.csproj" />
     <Project Path="tests/PMS.Web.Tests/PMS.Web.Tests.csproj" />
     <Project Path="tests/PMS.Playwright.Tests/PMS.Playwright.Tests.csproj" />
+    <Project Path="tests/PMS.WhatsApp.Tests/PMS.WhatsApp.Tests.csproj" />
   </Folder>
 </Solution>
