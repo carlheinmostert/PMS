@@ -31,8 +31,11 @@ public class SimpleGoalUpdateFlow : IConversationFlow
         var token = context.AuthToken ?? "";
 
         // Parse progress value
-        if (int.TryParse(normalized, out var progress) && progress >= 0 && progress <= 100)
+        // Accept both dot and comma as decimal separator (locale-independent)
+        var normalizedNumber = normalized.Replace(',', '.');
+        if (decimal.TryParse(normalizedNumber, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var progressDec) && progressDec >= 0 && progressDec <= 100)
         {
+            var progress = (int)Math.Round(progressDec);
             await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
             {
                 ManualProgress = progress

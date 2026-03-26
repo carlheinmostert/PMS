@@ -107,8 +107,9 @@ public class KrUpdateFlow : IConversationFlow
                 );
             }
 
-            // Non-boolean KR -- numeric input
-            if (decimal.TryParse(normalized, out var newValue))
+            // Non-boolean KR -- numeric input (accept both dot and comma as decimal separator)
+            var normalizedNumber = normalized.Replace(',', '.');
+            if (decimal.TryParse(normalizedNumber, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var newValue))
             {
                 await _pmsApi.UpdateGoalProgressAsync(token, goalId, new GoalProgressUpdate
                 {

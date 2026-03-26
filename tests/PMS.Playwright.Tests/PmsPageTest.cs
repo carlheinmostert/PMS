@@ -40,13 +40,17 @@ public abstract class PmsPageTest : IClassFixture<PmsFixture>, IAsyncLifetime
     }
 
     /// <summary>
-    /// Log in as the specified user via the login page.
+    /// Log in as the specified user by injecting a JWT token directly into localStorage.
+    /// This bypasses the login page UI for reliability in E2E tests.
     /// </summary>
     protected async Task LoginAsAsync(string email)
     {
-        var loginPage = new LoginPage(Page, Fixture.WebBaseUrl);
-        await loginPage.NavigateAsync();
-        await loginPage.LoginAsync(email);
+        await Page.GotoAsync("/login");
+        await Page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+        var token = await GetApiTokenAsync(email);
+        await Page.EvaluateAsync($"localStorage.setItem('pms_token', '{token}')");
+        await Page.GotoAsync("/", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle });
+        await Page.Locator(".mud-appbar").WaitForAsync(new() { Timeout = 15000 });
     }
 
     /// <summary>

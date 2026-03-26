@@ -161,7 +161,23 @@ public class WebhookController : ControllerBase
                 return Ok();
             }
 
-            // 5. Route to conversation engine for flow handling
+            // 5. Ensure session has a JWT for API calls
+            if (string.IsNullOrEmpty(session.AuthToken))
+            {
+                var token = await _pmsApi.LoginAsync(lookup.Email, ct);
+                if (token is not null)
+                {
+                    session.AuthToken = token;
+                    await _db.SaveChangesAsync(ct);
+                    _logger.LogInformation("JWT acquired for employee {EmployeeId} via login", lookup.Id);
+                }
+                else
+                {
+                    _logger.LogWarning("Failed to acquire JWT for employee {EmployeeId}", lookup.Id);
+                }
+            }
+
+            // 6. Route to conversation engine for flow handling
             // Loop: if a flow transitions to another flow (NextFlowId), execute it immediately
             var currentFlowId = session.CurrentFlowId;
             _logger.LogInformation("Routing to flow {FlowId} for employee {EmployeeId}", currentFlowId, lookup.Id);

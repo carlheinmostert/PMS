@@ -35,17 +35,22 @@ public class PmsFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        // Verify API is reachable
+        // Verify API is reachable and authenticate as HRAdmin for user discovery
         using var http = new HttpClient { BaseAddress = new Uri(ApiBaseUrl) };
         try
         {
-            var response = await http.GetAsync("/api/v1/employees");
-            response.EnsureSuccessStatusCode();
+            var loginResponse = await http.PostAsJsonAsync("/api/v1/auth/login",
+                new { email = "sarah.mokoena@company.co.za" });
+            loginResponse.EnsureSuccessStatusCode();
+            var loginResult = await loginResponse.Content.ReadFromJsonAsync<LoginResult>();
+            if (loginResult?.Token is not null)
+                http.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", loginResult.Token);
         }
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                $"Cannot reach API at {ApiBaseUrl}. Start the API first: dotnet watch --project src/PMS.Api", ex);
+                $"Cannot reach API at {ApiBaseUrl}. Start the API first: dotnet run --project src/PMS.Api", ex);
         }
 
         // Verify WASM app is reachable
@@ -184,3 +189,5 @@ public class TestUsers
     private record GoalDto(Guid Id, string Title, string Status);
     private record DepartmentDto(Guid Id, string Name);
 }
+
+internal record LoginResult(string? Token);

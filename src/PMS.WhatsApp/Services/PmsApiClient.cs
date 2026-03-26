@@ -62,6 +62,18 @@ public class PmsApiClient
         return await response.Content.ReadFromJsonAsync<PinVerifyResult>(_jsonOptions, ct) ?? new(false, null, "Failed");
     }
 
+    public virtual async Task<string?> LoginAsync(string email, CancellationToken ct)
+    {
+        var response = await _http.PostAsJsonAsync("/api/v1/auth/login", new { email }, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Login failed for email {Email}, status={Status}", email, (int)response.StatusCode);
+            return null;
+        }
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>(_jsonOptions, ct);
+        return result.TryGetProperty("token", out var tokenProp) ? tokenProp.GetString() : null;
+    }
+
     // Goal endpoints (require JWT)
 
     public virtual async Task<List<GoalListItem>> ListGoalsAsync(string token, CancellationToken ct)
