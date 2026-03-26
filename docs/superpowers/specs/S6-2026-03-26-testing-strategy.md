@@ -9,7 +9,7 @@
   - [Tier 2: Full E2E (nightly/on-demand)](#tier-2-full-e2e-nightlyon-demand)
   - [Tier 3: Manual Verification](#tier-3-manual-verification)
 - [Acceptance Criteria Documents (T-series)](#acceptance-criteria-documents-t-series)
-- [Test Reports (auto-generated)](#test-reports-auto-generated)
+- [Test Reports (single source of truth)](#test-reports-single-source-of-truth)
 - [Test Naming Convention](#test-naming-convention)
 - [Test Infrastructure](#test-infrastructure)
   - [Fixtures](#fixtures)
@@ -28,6 +28,7 @@
 | Version | Date       | Summary                                      |
 |---------|------------|----------------------------------------------|
 | 1.0     | 2026-03-26 | Initial testing strategy specification        |
+| 1.1     | 2026-03-26 | Updated to reflect test reports as single source of truth for all results (automated + manual). T-documents simplified to pure specifications. |
 
 ---
 
@@ -88,7 +89,7 @@ Current: 143 tests (133 passing, 10 UI assertion failures to fix)
 - **Excel export visual**: table formatting, dropdowns, frozen headers, conditional formatting
 - **Visual regression**: layout, spacing, responsive design
 - **Cannot be automated** without significant infrastructure investment
-- **Tracked in T-documents** with "Manual" status and last-tested date
+- **Tracked in test reports** via the Manual Verification table (user updates after testing)
 
 ---
 
@@ -102,50 +103,76 @@ Each phase has its own T-document:
 - **T2**: Phase 2 (Performance Reviews) -- future
 - **T3**: Phase 3 (Feedback + 360) -- future
 
-T-documents are **human-maintained specifications** defining what to test and what "done" looks like. They are NOT auto-updated by test runs. They include a Build column for recording which build was manually verified.
+T-documents are **pure specifications** that define WHAT to test and what "done" looks like. They do NOT track results -- results live exclusively in test reports. T-documents contain:
+
+- Criteria ID and description
+- Automation type: Automated, Manual, or Pending
+
+They do NOT contain Status, Build, or Notes columns. The separation is deliberate: T-documents define the acceptance criteria; test reports show what actually happened.
 
 Format:
 
 ```
-| # | Criteria | Status | Build | Notes |
+| # | Criteria | Automation |
+|---|----------|------------|
+| G1 | Goals list shows correct columns | Automated |
+| WA-PIN | PIN setup on real device | Manual |
 ```
 
 ---
 
-## Test Reports (auto-generated)
+## Test Reports (single source of truth)
 
 [^ toc](#table-of-contents)
 
-After each full test run, a test report is generated at `docs/test-reports/test-report-YYYY-MM-DD-COMMIT.md`.
+Test reports are the **single source of truth** for both automated AND manual test results. They are stored in `docs/test-reports/` and committed to git for history.
 
-The report:
+After each test run, a report is auto-generated at `docs/test-reports/test-report-YYYY-MM-DD-COMMIT.md`. The report is a proper markdown file that the user edits directly to add manual test results.
 
-- Maps each test method to its T-document criteria ID (via naming convention or attribute)
-- Shows pass/fail per test with error details for failures
-- Summarizes by tier and category
-- Lists manual verification items that could not be automated
-- Includes commit hash and timestamp
+The report contains:
+
+- **Table of Contents** with back-links from each section
+- **Summary** table with pass/fail counts per tier
+- **Criteria Coverage** mapping test methods to T-document criteria IDs
+- **All Tests** grouped by project with individual results
+- **Failures** with error details
+- **Manual Verification** table with Status column -- the user updates this after real-device testing
+- **Coverage Notes** with mapping statistics
+- **Version History** -- the generator creates v1.0; the user adds rows after manual verification rounds
+
+Workflow:
+
+1. Run tests and generate report (automated results filled in)
+2. User tests manual items on real devices
+3. User updates Manual Verification table (Status, Tested By, Date, Notes)
+4. User adds a Version History row documenting the manual verification round
+5. Commit the updated report
 
 Format:
 
 ```
 # Test Report -- YYYY-MM-DD (commit XXXXXX)
 
+## Table of Contents
 ## Summary
-| Category | Passed | Failed | Manual | Total |
-|----------|--------|--------|--------|-------|
+| Tier | Passed | Failed | Total | Duration |
 
-## Tier 1: Fast Gate
-| Test | Criteria | Result | Duration |
+## Criteria Coverage
+| Criteria | Test | Result | Duration |
 
-## Tier 2: E2E (Playwright)
-| Test | Criteria | Result | Duration |
+## All Tests
+### PMS.Domain.Tests (24/24 all passed)
+| Test | Result | Duration |
 
 ## Failures
-| Test | Criteria | Error |
+| Test | Error |
 
-## Manual Testing Required
-| Criteria | Description | Last Tested |
+## Manual Verification
+| Criteria | Description | Status | Tested By | Date | Notes |
+
+## Coverage Notes
+## Version History
+| Version | Date | Summary |
 ```
 
 ---
@@ -208,8 +235,8 @@ dotnet run --project src/PMS.Web &
 dotnet test tests/PMS.Playwright.Tests
 
 # Generate test report
-dotnet test --logger "trx" --results-directory TestResults
-dotnet run --project tools/TestReportGenerator
+dotnet test PMS.slnx --filter "FullyQualifiedName!~Playwright" --logger "trx;LogFileName=results.trx" --results-directory TestResults/tier1 --no-build
+dotnet run --project scripts/ReportGenerator -- TestResults docs/test-reports/test-report-$(date +%Y-%m-%d)-$(git rev-parse --short HEAD).md $(git rev-parse --short HEAD) $(date +%Y-%m-%d)
 ```
 
 ---
@@ -226,7 +253,7 @@ Push -> Tier 1 tests -> Pass? -> Merge
                         Generate report -> store as artifact
 ```
 
-Tier 1 blocks merge. Tier 2 runs nightly and reports failures. Manual items tracked in T-documents.
+Tier 1 blocks merge. Tier 2 runs nightly and reports failures. Manual items tracked in test reports.
 
 ---
 
@@ -240,4 +267,4 @@ Tier 1 blocks merge. Tier 2 runs nightly and reports failures. Manual items trac
 4. **ILogger everywhere**: test failures should have clear log context
 5. **Tests map to criteria**: every automated test references a T-document criteria ID
 6. **Progressive automation**: manual items are candidates for future automation
-7. **Reports, not documents**: test runs generate reports; T-documents are human-maintained specs
+7. **Reports are the single source of truth**: test runs generate reports with automated results; users update manual results in the same report. T-documents are pure specs defining what to test.

@@ -6,18 +6,21 @@ using System.Xml.Linq;
 // Force invariant culture so decimal separator is always "." in the report
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-if (args.Length < 5)
+if (args.Length < 4)
 {
-    Console.Error.WriteLine("Usage: ReportGenerator <tier1-dir> <tier2-dir> <output-file> <commit> <date> [tier2-ran]");
+    Console.Error.WriteLine("Usage: ReportGenerator <results-base-dir> <output-file> <commit> <date>");
+    Console.Error.WriteLine("  results-base-dir: parent of tier1/ and tier2/ subdirectories");
     return 1;
 }
 
-var tier1Dir = args[0];
-var tier2Dir = args[1];
-var outputFile = args[2];
-var commit = args[3];
-var date = args[4];
-var tier2Ran = args.Length > 5 && args[5].Equals("true", StringComparison.OrdinalIgnoreCase);
+var resultsBaseDir = args[0];
+var outputFile = args[1];
+var commit = args[2];
+var date = args[3];
+
+var tier1Dir = Path.Combine(resultsBaseDir, "tier1");
+var tier2Dir = Path.Combine(resultsBaseDir, "tier2");
+var tier2Ran = Directory.Exists(tier2Dir) && Directory.GetFiles(tier2Dir, "*.trx").Length > 0;
 
 // Parse all TRX files from each tier directory
 var tier1Results = ParseAllTrx(tier1Dir);
@@ -27,6 +30,20 @@ var tier2Results = tier2Ran ? ParseAllTrx(tier2Dir) : [];
 var sb = new StringBuilder();
 
 sb.AppendLine($"# Test Report -- {date} (commit {commit})");
+sb.AppendLine();
+
+// Table of Contents
+sb.AppendLine("## Table of Contents");
+sb.AppendLine();
+sb.AppendLine("- [Summary](#summary)");
+sb.AppendLine("- [Criteria Coverage](#criteria-coverage)");
+sb.AppendLine("- [All Tests](#all-tests)");
+sb.AppendLine("- [Failures](#failures)");
+sb.AppendLine("- [Manual Verification](#manual-verification)");
+sb.AppendLine("- [Coverage Notes](#coverage-notes)");
+sb.AppendLine("- [Version History](#version-history)");
+sb.AppendLine();
+sb.AppendLine("---");
 sb.AppendLine();
 
 // Summary table
@@ -46,6 +63,8 @@ var totalTotal = tier1Total + tier2Total;
 
 sb.AppendLine("## Summary");
 sb.AppendLine();
+sb.AppendLine("[^ toc](#table-of-contents)");
+sb.AppendLine();
 sb.AppendLine("| Tier | Passed | Failed | Total | Duration |");
 sb.AppendLine("|------|--------|--------|-------|----------|");
 sb.AppendLine($"| Tier 1: Unit/Integration | {tier1Passed} | {tier1Failed} | {tier1Total} | {FormatDuration(tier1Duration)} |");
@@ -56,6 +75,8 @@ else
     sb.AppendLine("| Tier 2: E2E (Playwright) | -- | -- | -- | (skipped) |");
 
 sb.AppendLine($"| **Total** | **{totalPassed}** | **{totalFailed}** | **{totalTotal}** | **{FormatDuration(tier1Duration + tier2Duration)}** |");
+sb.AppendLine();
+sb.AppendLine("---");
 sb.AppendLine();
 
 // Criteria Coverage -- split into mapped and unmapped
@@ -79,6 +100,8 @@ if (withCriteria.Count > 0)
 {
     sb.AppendLine("## Criteria Coverage");
     sb.AppendLine();
+    sb.AppendLine("[^ toc](#table-of-contents)");
+    sb.AppendLine();
     sb.AppendLine("| Criteria | Test | Result | Duration |");
     sb.AppendLine("|----------|------|--------|----------|");
 
@@ -89,10 +112,14 @@ if (withCriteria.Count > 0)
         sb.AppendLine($"| {item.CriteriaId} | {shortName} | {icon} | {FormatTestDuration(item.Result.Duration)} |");
     }
     sb.AppendLine();
+    sb.AppendLine("---");
+    sb.AppendLine();
 }
 
 // All tests table (grouped by project)
 sb.AppendLine("## All Tests");
+sb.AppendLine();
+sb.AppendLine("[^ toc](#table-of-contents)");
 sb.AppendLine();
 
 var byProject = allResults
@@ -106,6 +133,8 @@ foreach (var group in byProject)
     var projStatus = projPassed == projTotal ? "all passed" : $"{projTotal - projPassed} failed";
     sb.AppendLine($"### {group.Key} ({projPassed}/{projTotal} {projStatus})");
     sb.AppendLine();
+    sb.AppendLine("[^ toc](#table-of-contents)");
+    sb.AppendLine();
     sb.AppendLine("| Test | Result | Duration |");
     sb.AppendLine("|------|--------|----------|");
 
@@ -118,12 +147,18 @@ foreach (var group in byProject)
     sb.AppendLine();
 }
 
+sb.AppendLine("---");
+sb.AppendLine();
+
 // Failures section
 var failures = allResults.Where(r => r.Outcome == "Failed").ToList();
+sb.AppendLine("## Failures");
+sb.AppendLine();
+sb.AppendLine("[^ toc](#table-of-contents)");
+sb.AppendLine();
+
 if (failures.Count > 0)
 {
-    sb.AppendLine("## Failures");
-    sb.AppendLine();
     sb.AppendLine("| Test | Error |");
     sb.AppendLine("|------|-------|");
     foreach (var f in failures)
@@ -134,23 +169,35 @@ if (failures.Count > 0)
             error = error[..200] + "...";
         sb.AppendLine($"| {shortName} | {error} |");
     }
-    sb.AppendLine();
 }
+else
+{
+    sb.AppendLine("No failures.");
+}
+sb.AppendLine();
+sb.AppendLine("---");
+sb.AppendLine();
 
-// Manual Testing Required
-sb.AppendLine("## Manual Testing Required");
+// Manual Verification
+sb.AppendLine("## Manual Verification");
 sb.AppendLine();
-sb.AppendLine("The following acceptance criteria have no automated coverage and require manual verification:");
+sb.AppendLine("[^ toc](#table-of-contents)");
 sb.AppendLine();
-sb.AppendLine("| Phase | Criteria | Description |");
-sb.AppendLine("|-------|----------|-------------|");
-sb.AppendLine("| T1 | WA-PIN | PIN setup via real WhatsApp device |");
-sb.AppendLine("| T1 | WA-MENU | Menu buttons render on actual phone |");
-sb.AppendLine("| T1 | WA-GOALS | Goal list renders on actual phone |");
-sb.AppendLine("| T1 | WA-DETAIL | Goal detail renders on actual phone |");
-sb.AppendLine("| T1 | WA-UPDATE-SIMPLE | Progress update via actual phone |");
-sb.AppendLine("| T1 | WA-UPDATE-KR | KR update via actual phone |");
-sb.AppendLine("| T1 | EX1-EX16 | Excel export visual verification |");
+sb.AppendLine("The following criteria require manual testing. Update the Status column after verification.");
+sb.AppendLine();
+sb.AppendLine("| Criteria | Description | Status | Tested By | Date | Notes |");
+sb.AppendLine("|----------|-------------|--------|-----------|------|-------|");
+sb.AppendLine("| WA-PIN | PIN setup flow on real WhatsApp device | Pending | | | |");
+sb.AppendLine("| WA-MENU | Main menu reply buttons render correctly on phone | Pending | | | |");
+sb.AppendLine("| WA-GOALS | Goal list message renders on phone | Pending | | | |");
+sb.AppendLine("| WA-DETAIL | Goal detail with KRs renders on phone | Pending | | | |");
+sb.AppendLine("| WA-UPDATE-SIMPLE | Simple progress update flow on phone | Pending | | | |");
+sb.AppendLine("| WA-UPDATE-KR | KR update with boolean Yes/No on phone | Pending | | | |");
+sb.AppendLine("| WA-NAV | Home/back navigation works on phone | Pending | | | |");
+sb.AppendLine("| WA-STATUS | Status notifications don't cause errors | Pending | | | |");
+sb.AppendLine("| EX1-EX16 | Excel export: tables, dropdowns, formatting, headers | Pending | | | |");
+sb.AppendLine();
+sb.AppendLine("---");
 sb.AppendLine();
 
 // Coverage gap analysis
@@ -161,10 +208,25 @@ var mappedCriteria = withCriteria
 
 sb.AppendLine("## Coverage Notes");
 sb.AppendLine();
+sb.AppendLine("[^ toc](#table-of-contents)");
+sb.AppendLine();
 sb.AppendLine($"- **Mapped criteria:** {mappedCriteria.Count} distinct criteria IDs found in test names");
 sb.AppendLine($"- **Unmapped tests:** {unmapped.Count} tests without criteria prefix");
 sb.AppendLine($"- **Test projects:** {byProject.Count()}");
 sb.AppendLine($"- **Report generated:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+sb.AppendLine();
+sb.AppendLine("---");
+sb.AppendLine();
+
+// Version History
+sb.AppendLine("## Version History");
+sb.AppendLine();
+sb.AppendLine("[^ toc](#table-of-contents)");
+sb.AppendLine();
+sb.AppendLine("| Version | Date | Summary |");
+sb.AppendLine("|---------|------|---------|");
+sb.AppendLine($"| 1.0 | {date} | Initial automated test run (commit {commit}) |");
+sb.AppendLine();
 
 File.WriteAllText(outputFile, sb.ToString());
 Console.WriteLine($"Report written: {outputFile}");
