@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Domain.Entities;
 using PMS.Infrastructure.Persistence;
 
@@ -8,10 +9,12 @@ namespace PMS.WhatsApp.Services;
 public class PinAuthService
 {
     private readonly PmsDbContext _db;
+    private readonly ILogger<PinAuthService> _logger;
 
-    public PinAuthService(PmsDbContext db)
+    public PinAuthService(PmsDbContext db, ILogger<PinAuthService> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     public async Task<Employee?> FindEmployeeByPhoneAsync(string phoneNumber, CancellationToken ct)
@@ -43,7 +46,7 @@ public class PinAuthService
         Guid employeeId, string pin, CancellationToken ct)
     {
         if (pin.Length != 4 || !pin.All(char.IsDigit))
-            return (false, "PIN must be exactly 4 digits.");
+            return (false, "That doesn't look right. Please enter exactly 4 digits (e.g., 1234).");
 
         var employee = await _db.Set<Employee>().FindAsync([employeeId], ct);
         if (employee == null) return (false, "Employee not found.");
@@ -51,6 +54,8 @@ public class PinAuthService
         employee.PinHash = HashPin(pin);
         employee.ResetPinAttempts();
         await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("PIN setup completed for employee {EmployeeId}", employeeId);
 
         return (true, "PIN set up successfully. You can now use it for secure actions.");
     }
@@ -78,8 +83,10 @@ public class PinAuthService
         }
 
         employee.PinFailedAttempts++;
+        _logger.LogWarning("PIN verification failed for employee {EmployeeId}, attempt {Attempt}", employeeId, employee.PinFailedAttempts);
         if (employee.PinFailedAttempts >= Employee.MaxPinAttempts)
         {
+            _logger.LogWarning("Employee {EmployeeId} locked out after {MaxAttempts} failed PIN attempts", employeeId, Employee.MaxPinAttempts);
             employee.LockPin();
         }
         await _db.SaveChangesAsync(ct);

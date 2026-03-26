@@ -15,7 +15,7 @@
         <MudTextField @bind-Value="_searchString" Placeholder="Search name, email, title, department, role..."
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Medium" Immediate="true" Clearable="true"
-                      Style="min-width:320px" />
+                      Style="min-width:320px" data-testid="grid-search" />
         @if (_hasActiveFilters)
         {
             <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
@@ -25,7 +25,7 @@
             </MudButton>
         }
         <MudTooltip Text="Export to CSV">
-            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
+            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" data-testid="grid-export" />
         </MudTooltip>
         <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
             <MudToggleIconButton @bind-Toggled="_dense"

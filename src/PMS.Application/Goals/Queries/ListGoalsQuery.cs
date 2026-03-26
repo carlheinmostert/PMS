@@ -7,10 +7,12 @@ namespace PMS.Application.Goals.Queries;
 
 public class ListGoalsQuery
 {
-    public Guid? EmployeeId { get; init; }
+    public Guid? EmployeeId { get; set; }
     public GoalStatus? Status { get; init; }
     public GoalType? Type { get; init; }
     public string? Search { get; init; }
+    public Guid? DepartmentId { get; set; }
+    public List<Guid>? EmployeeIds { get; set; }
 }
 
 public class ListGoalsQueryHandler
@@ -26,6 +28,8 @@ public class ListGoalsQueryHandler
     {
         var goals = await _goalRepo.FindAsync(g =>
             (!query.EmployeeId.HasValue || g.EmployeeId == query.EmployeeId) &&
+            (query.EmployeeIds == null || query.EmployeeIds.Contains(g.EmployeeId)) &&
+            (!query.DepartmentId.HasValue || g.Employee!.DepartmentId == query.DepartmentId) &&
             (!query.Status.HasValue || g.Status == query.Status) &&
             (!query.Type.HasValue || g.Type == query.Type), ct, g => g.Employee!, g => g.KeyResults);
 

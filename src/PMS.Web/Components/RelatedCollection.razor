@@ -2,8 +2,8 @@
 @typeparam TItem
 
 @* ── Collapsed / Expanded header ── *@
-<div class="pms-related-collection">
-    <div class="pms-related-header" @onclick="Toggle" role="button" tabindex="0"
+<div class="pms-related-collection" data-testid="related-collection">
+    <div class="pms-related-header" @onclick="Toggle" role="button" tabindex="0" data-testid="related-header"
          @onkeydown="@(e => { if (e.Key is "Enter" or " ") Toggle(); })">
         <span class="pms-related-label">@Label</span>
         <span class="pms-related-badge">@Count</span>
@@ -13,7 +13,7 @@
 
     @if (_expanded && Count > 0)
     {
-        <div class="pms-related-list">
+        <div class="pms-related-list" data-testid="related-list">
             @foreach (var item in Items)
             {
                 var url = NavigateUrl(item);

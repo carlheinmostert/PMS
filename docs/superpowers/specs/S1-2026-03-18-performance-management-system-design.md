@@ -29,6 +29,9 @@
 | 2.12 | 2026-03-23 | **Compact Role Access Convention:** Replaced verbose `Edit [roles] / Read-only [complement]` pattern with compact `Edit [roles]` convention across all 23 entity attribute tables. Unlisted roles are implicitly read-only. Added `Self` pseudo-role for Employee.PhoneNumber and Employee.PreferredChannel (`Edit [HRAdmin, Self]`). Updated [Field-Level Access Control](#field-level-access-control) convention description. |
 | 2.13 | 2026-03-23 | **Click-to-Edit & Organogram Enhancements:** Added Pattern 5 (Click-to-Edit inline field editor) to CRUD Entity Form Standard spec -- five-state lifecycle, Tab rotation, batch save, Sage tooltip icons. Organogram updates: resizable detail panel with draggable splitter (400-800px, localStorage), pin toggle (pinned/unpinned, localStorage), Employee Organisation sentence flow with inline Click-to-Edit, progressive next-level expansion (chevron expands one level deeper each click), tooltip renames ("Expand Full Hierarchy", "Expand Next Level"). Sage tooltip convention: amber info icon replaces "Synced from Sage" text labels across all entity forms. Updated Employee entity table Organisation fields to use Click-to-Edit (inline) edit pattern. |
 | 2.14 | 2026-03-24 | **Keyboard-First Editing & Navigation Conventions:** Added [Keyboard-First Editing Principle](#keyboard-first-editing-principle) sub-section under Entity Page Pattern -- Tab rotation, auto-focus, keyboard-operable date/select inputs, preserved error states. Added [Navigation Conventions](#navigation-conventions) sub-section -- post-creation highlight navigation, same-component parameter detection, forceLoad guidance. |
+| 2.15 | 2026-03-25 | **WhatsApp Access on Employee Form:** Updated [Employee](#employee) entity table -- PinHash, PinFailedAttempts, PinLockedUntil fields now visible to HR Admins in a WhatsApp Access sub-section (previously hidden). PIN Status shown as MudChip, account locked status as MudChip, failed attempts as field-value. Reset PIN and Unlock action buttons for HR Admins. New API endpoints: `PUT /api/v1/employees/{id}/reset-pin`, `PUT /api/v1/employees/{id}/unlock`. |
+| 2.16 | 2026-03-25 | **Global Authorization & Role-Based Access Control:** Updated [API Authorization](#api-authorization) with global `[Authorize]` filter (only AuthController has `[AllowAnonymous]`), .NET 10 JWT fix (`UseSecurityTokenValidators = true`). Added [Role-Based Data Scoping](#role-based-data-scoping) table defining per-entity visibility rules for all 5 roles (Employee/Manager/DeptHead/HRAdmin/Executive). Added [HRAdmin-Only Operations](#hradmin-only-operations) table listing restricted endpoints (sync, reset-pin, unlock, department updates). |
+| 2.17 | 2026-03-26 | **Logging Standard:** Added [Logging Standard](#logging-standard) subsection under [Architecture](#architecture) -- ILogger<T> requirement, log level definitions, structured logging with named parameters, no bare catch blocks, WhatsApp 200 OK rule. |
 | 2.7 | 2026-03-23 | **ERD Playground Standard Rebuild:** Rebuilt all 9 inline SVG ERDs (master overview + 8 per-section) to match the ERD playground visual standard. Added `<<sage>>` stereotype in amber (#d97706) for Sage-synced fields, `<<deferred>>` stereotype in gray (#6e7681) for parking lot fields, enum values in cyan (#67e8f9) below enum-typed fields, computed fields in purple (#a371f7). Module-coloured grouping boxes around related entities. Orthogonal connectors with UML multiplicity and role names on both ends, arrow markers at target end. Separator lines between header and field rows. Sections updated: [Foundation](#foundation-entities), [Goals & OKRs](#goals--okrs), [Performance Reviews](#performance-reviews), [Continuous Feedback](#continuous-feedback), [Competency Frameworks](#competency-frameworks), [PIPs](#performance-improvement-plans-pips), [WhatsApp](#whatsapp-channel-entities), [Notifications](#notifications). |
 
 ## Table of Contents
@@ -50,6 +53,7 @@
     - [Architecture](#architecture-1)
     - [Dashboard Access](#dashboard-access)
     - [Phased Introduction](#phased-introduction)
+  - [Logging Standard](#logging-standard)
 - [Authentication & Authorization](#authentication--authorization)
   - [Web Channel Authentication](#web-channel-authentication)
   - [WhatsApp Channel Authentication](#whatsapp-channel-authentication)
@@ -58,6 +62,8 @@
   - [Field-Level Access Control](#field-level-access-control)
   - [Sidebar Navigation Visibility](#sidebar-navigation-visibility)
   - [API Authorization](#api-authorization)
+    - [Role-Based Data Scoping](#role-based-data-scoping)
+    - [HRAdmin-Only Operations](#hradmin-only-operations)
 - [Feature Specifications](#feature-specifications)
 - [Data Model](#data-model)
   - [Entity Relationship Diagram](#entity-relationship-diagram)
@@ -401,6 +407,31 @@ Jobs are registered incrementally as their parent modules are delivered:
 
 The Hangfire infrastructure (NuGet packages, PostgreSQL storage, dashboard, server registration) is set up once in Phase 1. Subsequent phases only add new job classes.
 
+### Logging Standard
+[^ toc](#table-of-contents)
+
+All code uses `ILogger<T>` via dependency injection. No `Console.WriteLine`, no `Debug.Write`.
+
+**No bare catch blocks** -- every `catch` must log with `_logger.LogError(ex, "context")`.
+
+**Log levels:**
+
+| Level | Use |
+|-------|-----|
+| LogInformation | Flow events, key operations (user login, goal created, sync started, WhatsApp message received) |
+| LogWarning | Recoverable issues (employee not found, invalid input, PIN lockout, FK resolution failure) |
+| LogError | Unhandled exceptions, API call failures, database errors |
+
+**Structured logging with named parameters:**
+
+    _logger.LogInformation("Processing {FlowId} for {EmployeeId}", flowId, empId);
+
+Do not use string interpolation -- use named placeholders so log aggregators can index them.
+
+**Context:** Always include relevant IDs (employee, goal, session, flow) in log messages.
+
+**WhatsApp webhook:** Must always return 200 OK even on errors, but errors MUST be logged.
+
 ## Authentication & Authorization
 [^ toc](#table-of-contents)
 
@@ -485,9 +516,38 @@ When active role switching is engaged, sidebar items filter to match the selecte
 ### API Authorization
 [^ toc](#table-of-contents)
 
-- JWT bearer authentication is required on all endpoints (except the login endpoint).
-- The API validates the JWT signature, expiration, and issuer on every request.
-- Role-based endpoint restrictions: future enhancement. Currently all authenticated users can call all endpoints, with business logic enforcing data scoping (e.g., employees only see their own goals).
+- **Global `[Authorize]` filter** -- all API controllers require JWT authentication by default. Only `AuthController` (login endpoint) is decorated with `[AllowAnonymous]`.
+- The API validates the JWT signature, expiration, and issuer on every request. Unauthenticated requests receive HTTP 401.
+- **.NET 10 JWT compatibility** -- `UseSecurityTokenValidators = true` is set on `JwtBearerOptions` to use the legacy `ISecurityTokenValidator` path, which is required for correct JWT validation in .NET 10.
+
+#### Role-Based Data Scoping
+[^ toc](#table-of-contents)
+
+All list endpoints apply role-based filtering to restrict the data returned:
+
+| Entity | Employee | Manager | DeptHead | HRAdmin / Executive |
+|--------|----------|---------|----------|---------------------|
+| Goals | Own goals only | Own + direct reports | Department goals | All |
+| Employees | Own profile only | Own + direct reports | Department employees | All |
+| Departments | Can view all (needed for navigation) | Can view all | Can view all | Can view all |
+| Organogram | Can view (scope filtering already applied) | Can view | Can view | Can view |
+| Sync summary | Can view | Can view | Can view | Can view |
+
+#### HRAdmin-Only Operations
+[^ toc](#table-of-contents)
+
+The following operations return HTTP 403 for non-HRAdmin users:
+
+| Endpoint | Operation |
+|----------|-----------|
+| `PUT /api/v1/employees/{id}/reset-pin` | Reset WhatsApp PIN |
+| `PUT /api/v1/employees/{id}/unlock` | Unlock PIN-locked account |
+| `PUT /api/v1/departments/{id}` | Update department head |
+| `GET /api/v1/sync/export` | Export Excel |
+| `POST /api/v1/sync/preview` | Preview import changes |
+| `POST /api/v1/sync/upload` | Apply import |
+| `GET /api/v1/sync/history` | View sync history |
+
 - Field-level filtering: the API respects role for sensitive operations (e.g., only HR Admin can update `Employee.ManagerId`, `Employee.DepartmentId`, `Employee.Role`).
 - All API actions are logged to `AuditLog` with the appropriate channel (Web, WhatsApp, MCP, System).
 - MCP channel uses the same JWT-based auth -- see [MCP Server Authorization](#authorization) for details.
@@ -558,9 +618,9 @@ All entities inherit `CreatedAt`, `UpdatedAt`, `IsDeleted` (bool), and `DeletedA
 | JobTitleId | FK -> [JobTitle](#competency-frameworks) | No | null | Edit [HRAdmin] | Read-only [All] | EntitySelector (link) | EntitySelector (search + preview) | Mapped from Title during sync, links to competency framework |
 | Role | [Employee, Manager, DepartmentHead, HRAdmin, Executive] | Yes | Employee | Edit [HRAdmin] | Read-only [All] | MudChip | Click-to-Edit (inline, MudChipSet multi-select) | Flags enum -- supports multiple roles |
 | PhoneNumber | string | No | -- | Edit [HRAdmin, Self] | Read-only [All] | field-value | Click-to-Edit (inline, MudTextField) | Self = own profile. Used for WhatsApp channel identification |
-| PinHash | string | No | null | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text |
-| PinFailedAttempts | int | Yes | 0 | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Tracks consecutive failed PIN attempts |
-| PinLockedUntil | DateTime | No | null | Edit [HRAdmin] | Read-only [All] | N/A (hidden) | N/A (hidden) | Set to 15 minutes from lockout when max attempts (3) reached |
+| PinHash | string | No | null | Edit [HRAdmin] | Read-only [All] | MudChip (PIN Status: Set/Not Set, HRAdmin only) | Reset PIN action button (HRAdmin only) | Hashed 4-digit PIN for WhatsApp auth. Never stored in plain text. Shown as status chip in WhatsApp Access sub-section |
+| PinFailedAttempts | int | Yes | 0 | Edit [HRAdmin] | Read-only [All] | field-value (HRAdmin only) | Reset via Reset PIN / Unlock actions | Tracks consecutive failed PIN attempts. Shown in WhatsApp Access sub-section |
+| PinLockedUntil | DateTime | No | null | Edit [HRAdmin] | Read-only [All] | MudChip (Locked/Unlocked, HRAdmin only) | Unlock action button (HRAdmin only) | Set to 15 minutes from lockout when max attempts (3) reached. Shown in WhatsApp Access sub-section |
 | PreferredChannel | [Web, WhatsApp] | Yes | Web | Edit [HRAdmin, Self] | Read-only [All] | field-value | Click-to-Edit (inline, MudSelect) | Self = own profile |
 | HireDate | DateTime | No | -- | Read-only [All] | Read-only [All] | field-value + sage-label | Read-only (Sage) | Synced from Sage |
 | Status | [Active, Inactive] | Yes | Active | Read-only [All] | Read-only [All] | MudChip | Read-only (Sage) | Synced from Sage |

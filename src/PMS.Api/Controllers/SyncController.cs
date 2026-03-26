@@ -6,6 +6,7 @@ using PMS.Application.Common;
 using PMS.Application.Sync.DTOs;
 using PMS.Application.Sync.Services;
 using PMS.Domain.Entities;
+using PMS.Domain.Enums;
 using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Sync;
 
@@ -19,17 +20,20 @@ public class SyncController : ControllerBase
     private readonly ImportPreviewService _previewService;
     private readonly PmsDbContext _dbContext;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<SyncController> _logger;
 
     public SyncController(
         ImportEngine importEngine,
         ImportPreviewService previewService,
         PmsDbContext dbContext,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        ILogger<SyncController> logger)
     {
         _importEngine = importEngine;
         _previewService = previewService;
         _dbContext = dbContext;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     [HttpGet("summary")]
@@ -57,8 +61,12 @@ public class SyncController : ControllerBase
     /// </summary>
     [HttpGet("export")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Export(CancellationToken ct)
     {
+        if (!_currentUser.IsInRole(Role.HRAdmin))
+            return Forbid();
+
         var employees = await _dbContext.Employees
             .Include(e => e.Manager)
             .Include(e => e.Department)
@@ -283,6 +291,8 @@ public class SyncController : ControllerBase
         workbook.SaveAs(stream);
         stream.Position = 0;
 
+        _logger.LogInformation("Export generated: {EmployeeCount} employees, {DepartmentCount} departments", employees.Count, departments.Count);
+
         var fileName = $"pms-import-{DateTime.UtcNow:yyyy-MM-dd}.xlsx";
         return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
     }
@@ -299,8 +309,12 @@ public class SyncController : ControllerBase
     [HttpPost("preview")]
     [ProducesResponseType(typeof(SyncPreviewDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Preview(IFormFile file, CancellationToken ct)
     {
+        if (!_currentUser.IsInRole(Role.HRAdmin))
+            return Forbid();
+
         if (file.Length == 0 || !file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             return BadRequest("Please upload a valid .xlsx file");
 
@@ -327,8 +341,12 @@ public class SyncController : ControllerBase
     [HttpPost("upload")]
     [ProducesResponseType(typeof(SyncResultDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Upload(IFormFile file, CancellationToken ct)
     {
+        if (!_currentUser.IsInRole(Role.HRAdmin))
+            return Forbid();
+
         if (file.Length == 0 || !file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             return BadRequest("Please upload a valid .xlsx file");
 
@@ -338,8 +356,13 @@ public class SyncController : ControllerBase
             await using (var stream = new FileStream(tempPath, FileMode.Create))
                 await file.CopyToAsync(stream, ct);
 
+            _logger.LogInformation("Import started from file {FileName}", file.FileName);
+
             var provider = new ExcelImportProvider(tempPath);
             var result = await _importEngine.RunAsync(provider, ct);
+
+            _logger.LogInformation("Import completed: {Created} created, {Updated} updated, {Deactivated} deactivated, {Errors} errors",
+                result.EmployeesCreated, result.EmployeesUpdated, result.EmployeesDeactivated, result.Errors.Count);
 
             // Record sync history
             var syncRecord = new SageSync
@@ -374,8 +397,12 @@ public class SyncController : ControllerBase
 
     [HttpGet("history")]
     [ProducesResponseType(typeof(PagedResult<SyncHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetHistory([FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
     {
+        if (!_currentUser.IsInRole(Role.HRAdmin))
+            return Forbid();
+
         var query = _dbContext.SageSyncs
             .IgnoreQueryFilters()
             .Include(s => s.TriggeredBy)

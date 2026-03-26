@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using PMS.WhatsApp.Services;
 
 namespace PMS.Application.Tests.WhatsApp;
@@ -39,6 +40,6 @@ public class PinAuthServiceTests
     private static PinAuthService CreateService()
     {
         // PinAuthService needs PmsDbContext but HashPin/VerifyPin are pure functions
-        return new PinAuthService(null!);
+        return new PinAuthService(null!, NullLogger<PinAuthService>.Instance);
     }
 }

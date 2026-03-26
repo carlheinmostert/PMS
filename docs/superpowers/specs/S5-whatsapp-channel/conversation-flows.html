@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMS WhatsApp — Conversation Flow Map v4</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #0d1117; color: #c9d1d9; overflow: auto; }
+.canvas { position: relative; width: 1500px; height: 1700px; margin: 24px auto; }
+
+.legend { position: fixed; top: 12px; left: 12px; display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 16px; background: #161b22ee; border: 1px solid #30363d; border-radius: 8px; font-size: 11px; z-index: 100; backdrop-filter: blur(8px); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+.title { position: absolute; top: 15px; right: 30px; text-align: right; }
+.title h1 { font-size: 20px; color: #58a6ff; }
+.title p { font-size: 11px; color: #8b949e; }
+
+.node { position: absolute; border-radius: 10px; border: 2px solid; overflow: visible; z-index: 10; }
+.node-header { padding: 8px 14px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; border-radius: 8px 8px 0 0; }
+.node-body { padding: 10px 14px; font-size: 12px; line-height: 1.6; background: #0d1117; }
+.node-actions { padding: 6px 14px 12px; background: #0d1117; display: flex; flex-direction: column; gap: 3px; border-radius: 0 0 8px 8px; }
+.node-action { font-size: 11px; padding: 5px 12px; border-radius: 6px; text-align: center; }
+
+.node-entry { border-color: #3fb950; }
+.node-entry .node-header { background: #1f3d2b; color: #3fb950; }
+.node-flow { border-color: #58a6ff; }
+.node-flow .node-header { background: #1a3050; color: #58a6ff; }
+.node-detail { border-color: #bc8cff; }
+.node-detail .node-header { background: #2d1f50; color: #bc8cff; }
+.node-input { border-color: #f0883e; }
+.node-input .node-header { background: #3d2a1a; color: #f0883e; }
+.node-error { border-color: #da3633; }
+.node-error .node-header { background: #3d1f1f; color: #da3633; }
+.node-future { border-color: #30363d; opacity: 0.5; }
+.node-future .node-header { background: #161b22; color: #8b949e; }
+
+.act-btn { background: #00a88420; color: #00a884; border: 1px solid #00a88440; }
+.act-list { background: #bc8cff20; color: #bc8cff; border: 1px solid #bc8cff40; }
+.act-text { background: #3fb95020; color: #3fb950; border: 1px solid #3fb95040; }
+.flow-id { font-size: 9px; background: #30363d; color: #8b949e; padding: 1px 6px; border-radius: 8px; }
+.msg-type { font-size: 9px; padding: 1px 6px; border-radius: 8px; margin-left: auto; }
+.mt-btn { background: #00a88430; color: #00a884; }
+.mt-list { background: #bc8cff30; color: #bc8cff; }
+
+svg.arrows { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; }
+svg text { font-family: -apple-system, system-ui, sans-serif; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div> Entry/Success</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#58a6ff"></div> Forward</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f0883e"></div> Back</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#da3633"></div> Error</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#30363d"></div> Future</div>
+  </div>
+
+  <div class="title">
+    <h1>WhatsApp Conversation Flow Map</h1>
+    <p>S5 Companion -- PMS Phase 1</p>
+  </div>
+
+  <!--
+    NODE LAYOUT — all coordinates planned for orthogonal routing
+    Connection rule: arrows always arrive PERPENDICULAR to target edge
+    - Arriving at TOP edge: vertical line going DOWN into node
+    - Arriving at BOTTOM edge: vertical line going UP into node
+    - Arriving at LEFT edge: horizontal line going RIGHT into node
+    - Arriving at RIGHT edge: horizontal line going LEFT into node
+
+    Nodes (id: x, y, w, h):
+    Inbound:        80,  70,  240, 65
+    PhoneLookup:    80,  210, 240, 75
+    NotRegistered:  460, 210, 260, 75
+    PINCheck:       80,  370, 240, 80
+    PINSetup:       460, 350, 260, 120
+    InvalidPIN:     830, 420, 240, 80
+    Locked:         830, 300, 240, 80
+    MainMenu:       80,  560, 280, 180
+    GoalProgress:   460, 830, 280, 200
+    GoalDetail:     460, 1130, 280, 200
+    UpdateProgress: 870, 1130, 270, 190
+    InvalidInput:   1250, 1200, 240, 65
+    Reviews:        870, 830, 260, 80
+    Feedback:       1250, 830, 260, 80
+  -->
+
+  <svg class="arrows" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="af" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#58a6ff"/></marker>
+      <marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#f0883e"/></marker>
+      <marker id="ae" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#da3633"/></marker>
+      <marker id="ag" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#3fb950"/></marker>
+      <marker id="ax" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#30363d"/></marker>
+    </defs>
+
+    <!-- ===== FORWARD (solid) — all orthogonal, perpendicular entry ===== -->
+
+    <!-- 1. Inbound.bottom -> PhoneLookup.top (vertical down) -->
+    <line x1="200" y1="135" x2="200" y2="210" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+
+    <!-- 2. PhoneLookup.right -> NotRegistered.left (horizontal right) -->
+    <line x1="320" y1="248" x2="460" y2="248" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="355" y="242" fill="#da3633">not found</text>
+
+    <!-- 3. PhoneLookup.bottom -> PINCheck.top (vertical down) -->
+    <line x1="200" y1="285" x2="200" y2="370" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="210" y="332" fill="#8b949e">found</text>
+
+    <!-- 4. PINCheck.right -> PINSetup.left (horizontal right) -->
+    <line x1="320" y1="400" x2="460" y2="400" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="360" y="394" fill="#8b949e">no PIN</text>
+
+    <!-- 5. PINCheck.right -> channel right, then up, then right into Locked.left (orthogonal) -->
+    <polyline points="320,420 400,420 400,340 830,340" stroke="#da3633" stroke-width="2" fill="none" marker-end="url(#ae)"/>
+    <text x="550" y="334" fill="#da3633">locked</text>
+
+    <!-- 6. PINCheck.bottom -> MainMenu.top (vertical down) -->
+    <line x1="200" y1="450" x2="200" y2="560" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="210" y="510" fill="#8b949e">has PIN</text>
+
+    <!-- 7. PINSetup.right -> InvalidPIN.left (horizontal right) -->
+    <line x1="720" y1="460" x2="830" y2="460" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="740" y="454" fill="#da3633">invalid</text>
+
+    <!-- 8. PINSetup.bottom -> down, left, down into MainMenu.top (orthogonal) -->
+    <polyline points="560,470 560,520 260,520 260,560" stroke="#3fb950" stroke-width="2" fill="none" marker-end="url(#ag)"/>
+    <text x="350" y="514" fill="#3fb950">PIN saved</text>
+
+    <!-- 9. MainMenu.right -> right, down into GoalProgress.top (orthogonal) -->
+    <polyline points="360,620 600,620 600,830" stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#af)"/>
+    <text x="400" y="614" fill="#00a884">tap: My Goals</text>
+
+    <!-- 10. MainMenu.right -> right to Reviews.top (orthogonal) -->
+    <polyline points="360,660 1000,660 1000,830" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#ax)"/>
+    <text x="580" y="654" fill="#8b949e">tap: My Reviews (Phase 2)</text>
+
+    <!-- 11. MainMenu.right -> right to Feedback.top (orthogonal) -->
+    <polyline points="360,690 1380,690 1380,830" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#ax)"/>
+    <text x="700" y="684" fill="#8b949e">tap: Feedback (Phase 3)</text>
+
+    <!-- 12. GoalProgress.bottom -> GoalDetail.top (vertical down) -->
+    <line x1="600" y1="1030" x2="600" y2="1130" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="610" y="1085" fill="#bc8cff">tap: select goal</text>
+
+    <!-- 13. GoalDetail.right -> UpdateProgress.left (horizontal right) -->
+    <line x1="740" y1="1230" x2="870" y2="1230" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="760" y="1224" fill="#00a884">tap: Update Progress</text>
+
+    <!-- 14. UpdateProgress.right -> InvalidInput.left (horizontal right) -->
+    <line x1="1140" y1="1230" x2="1250" y2="1230" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="1155" y="1224" fill="#da3633">invalid</text>
+
+    <!-- ===== BACK (dashed orange) — all orthogonal, perpendicular entry ===== -->
+
+    <!-- BACK 1: GoalProgress -> MainMenu -->
+    <!-- Route: left from GP, left to channel, up past MainMenu bottom, then vertical DOWN into MainMenu.bottom -->
+    <polyline points="460,930 420,930 420,770 300,770 300,740" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4" marker-end="url(#ab)"/>
+    <text x="425" y="855" fill="#f0883e">tap: Main Menu</text>
+
+    <!-- BACK 2: GoalDetail -> GoalProgress -->
+    <!-- Route: left from GD, left to channel, up past GP bottom, then vertical DOWN into GP.bottom -->
+    <polyline points="460,1200 390,1200 390,1060 550,1060 550,1030" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4" marker-end="url(#ab)"/>
+    <text x="395" y="1140" fill="#f0883e">tap: Back to Goals</text>
+
+    <!-- BACK 3: GoalDetail -> MainMenu -->
+    <!-- Route: left from GD lower, far left to channel, up past MainMenu bottom, then vertical DOWN into MainMenu.bottom -->
+    <polyline points="460,1270 50,1270 50,770 170,770 170,740" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4" marker-end="url(#ab)"/>
+    <text x="55" y="1020" fill="#f0883e">tap: Main Menu</text>
+
+    <!-- BACK 4: UpdateProgress -> GoalProgress -->
+    <!-- Route: down from UP, left to channel, up past GP bottom, then vertical DOWN into GP.bottom -->
+    <polyline points="1005,1320 1005,1380 680,1380 680,1030" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4" marker-end="url(#ab)"/>
+    <text x="810" y="1374" fill="#3fb950">tap: Confirm</text>
+
+  </svg>
+
+  <!-- ===== NODES ===== -->
+
+  <div class="node node-entry" style="left:80px; top:70px; width:240px;">
+    <div class="node-header">📱 Inbound Message</div>
+    <div class="node-body">User sends any WhatsApp message to PMS number</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:210px; width:240px;">
+    <div class="node-header">🔍 Phone Lookup</div>
+    <div class="node-body">Find employee by phone (+E.164)</div>
+  </div>
+
+  <div class="node node-error" style="left:460px; top:210px; width:260px;">
+    <div class="node-header">❌ Not Registered</div>
+    <div class="node-body">"Your phone number is not registered. Contact HR."</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:370px; width:240px;">
+    <div class="node-header">🔐 PIN Check</div>
+    <div class="node-body">HasPinSetup?<br>IsPinLocked?</div>
+  </div>
+
+  <div class="node node-input" style="left:460px; top:350px; width:260px;">
+    <div class="node-header">🔑 PIN Setup <span class="flow-id">pin-setup</span></div>
+    <div class="node-body">"Set up a 4-digit PIN"<br>User types PIN</div>
+    <div class="node-actions"><div class="node-action act-text">text input: 4 digits</div></div>
+  </div>
+
+  <div class="node node-error" style="left:830px; top:420px; width:240px;">
+    <div class="node-header">❌ Invalid PIN</div>
+    <div class="node-body">"Must be exactly 4 digits"<br>Stays in pin-setup</div>
+  </div>
+
+  <div class="node node-error" style="left:830px; top:300px; width:240px;">
+    <div class="node-header">🔒 Account Locked</div>
+    <div class="node-body">"Locked 15 min. Try after HH:MM"</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:560px; width:280px;">
+    <div class="node-header">🏠 Main Menu <span class="flow-id">main-menu</span> <span class="msg-type mt-btn">buttons</span></div>
+    <div class="node-body">"What would you like to do?"</div>
+    <div class="node-actions">
+      <div class="node-action act-btn">📊 My Goals</div>
+      <div class="node-action act-btn">📋 My Reviews</div>
+      <div class="node-action act-btn">💬 Feedback</div>
+    </div>
+  </div>
+
+  <div class="node node-flow" style="left:460px; top:830px; width:280px;">
+    <div class="node-header">📊 Goal Progress <span class="flow-id">goal-progress</span> <span class="msg-type mt-list">list</span></div>
+    <div class="node-body">"Here are your active goals"</div>
+    <div class="node-actions">
+      <div class="node-action act-list">Safety cert -- 75%</div>
+      <div class="node-action act-list">Reduce downtime -- 30%</div>
+      <div class="node-action act-list">Train juniors -- 0%</div>
+      <div class="node-action act-btn" style="margin-top:4px">🏠 Main Menu</div>
+    </div>
+  </div>
+
+  <div class="node node-detail" style="left:460px; top:1130px; width:280px;">
+    <div class="node-header">📋 Goal Detail <span class="flow-id">goal-detail</span> <span class="msg-type mt-btn">buttons</span></div>
+    <div class="node-body">
+      Title, progress %, due date<br>
+      Key results with status icons
+    </div>
+    <div class="node-actions">
+      <div class="node-action act-btn">📝 Update Progress</div>
+      <div class="node-action act-btn">🔙 Back to Goals</div>
+      <div class="node-action act-btn">🏠 Main Menu</div>
+    </div>
+  </div>
+
+  <div class="node node-input" style="left:870px; top:1130px; width:270px;">
+    <div class="node-header">📝 Update Progress <span class="flow-id">goal-update</span></div>
+    <div class="node-body">"New progress for [goal]?"<br>Current: 75%<br>Reply 0-100.</div>
+    <div class="node-actions">
+      <div class="node-action act-text">text input: 0-100</div>
+      <div class="node-action act-btn" style="margin-top:4px">✅ Confirm</div>
+      <div class="node-action act-btn">❌ Cancel</div>
+    </div>
+  </div>
+
+  <div class="node node-error" style="left:1250px; top:1200px; width:240px;">
+    <div class="node-header">❌ Invalid Input</div>
+    <div class="node-body">"Enter a number 0-100"</div>
+  </div>
+
+  <div class="node node-future" style="left:870px; top:830px; width:260px;">
+    <div class="node-header">📋 Reviews <span class="flow-id">Phase 2</span></div>
+    <div class="node-body">Self-review, manager review prompts</div>
+  </div>
+
+  <div class="node node-future" style="left:1250px; top:830px; width:260px;">
+    <div class="node-header">💬 Feedback <span class="flow-id">Phase 3</span></div>
+    <div class="node-body">Give/view feedback, peer recognition</div>
+  </div>
+
+</div>
+</body>
+</html>

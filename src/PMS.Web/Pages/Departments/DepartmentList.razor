@@ -18,7 +18,7 @@ else
     <MudGrid>
         @* ── Left Panel: Department Tree ── *@
         <MudItem xs="12" md="4">
-            <MudPaper Class="pa-3" Style="min-height: 400px; overflow-y: auto; max-height: calc(100vh - 200px);">
+            <MudPaper Class="pa-3" Style="min-height: 400px; overflow-y: auto; max-height: calc(100vh - 200px);" data-testid="department-tree">
 
                 @if (_departments.Count == 0)
                 {
@@ -57,7 +57,7 @@ else
                 else if (_selectedDepartment is not null)
                 {
                     @* Department Header *@
-                    <MudText Typo="Typo.h5">@_selectedDepartment.Name</MudText>
+                    <MudText Typo="Typo.h5" data-testid="department-name">@_selectedDepartment.Name</MudText>
 
                     <MudGrid Class="mt-3 mb-4">
                         <MudItem xs="12" sm="6">
@@ -75,7 +75,7 @@ else
                                 <MudText Typo="Typo.body1" Class="mt-1">—</MudText>
                             }
                         </MudItem>
-                        <MudItem xs="12" sm="6">
+                        <MudItem xs="12" sm="6" data-testid="department-employee-count">
                             <MudText Typo="Typo.caption" Color="Color.Secondary">Employees:</MudText>
                             <MudText Typo="Typo.body1" Class="mt-1">@_selectedDepartment.Employees.Count</MudText>
                         </MudItem>

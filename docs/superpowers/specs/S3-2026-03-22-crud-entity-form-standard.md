@@ -9,6 +9,7 @@
 | 1.1 | 2026-03-22 | Renamed from "Relationship Editing & Form Standards" to "CRUD Entity Form Standard" to reflect broader scope as the central reference for all entity form conventions |
 | 1.2 | 2026-03-23 | Added Pattern 4: LinkableCollection for editable inverse collections (search-to-link, X-to-unlink). Updated Employee, Department, Goal entity tables. |
 | 1.3 | 2026-03-23 | Added Pattern 5: Click-to-Edit (Inline Field Editor) for editing scalar fields in place without switching to a separate edit layout. Five states (view, edit resting, active editing, dirty, saved), Tab rotation, batch save, Sage tooltip convention. Updated overview to five reusable components. |
+| 1.4 | 2026-03-25 | Added WhatsApp Access sub-section to [Employee Form](#employee-form) specification -- PIN Status chip, Failed PIN Attempts, Account Locked status, Reset PIN and Unlock action buttons. HR Admin only. |
 
 ## Table of Contents
 
@@ -328,6 +329,12 @@ Sage-owned fields require special handling because Sage is the system of record.
 | Department | EntitySelector | EntitySelector of Department | Sage-owned. Read-only for non-HR-Admin. HR Admin: selector with override warning |
 | Direct Reports | LinkableCollection | LinkableCollection of Employee | Sage-owned (modifies child ManagerId). HR Admin: search-to-link with override warning. Others: read-only. Shows name + job title |
 | Goals | LinkableCollection | LinkableCollection of Goal | Search-to-link/unlink. Shows title + status badge. Available to all authorized users |
+| | | **WhatsApp Access** (sub-section under System Settings, HR Admin only) | |
+| PIN Status | Read-only chip | MudChip | Displays "Set" (green) or "Not Set" (gray) based on whether PinHash is populated |
+| Failed PIN Attempts | Read-only field | field-value | Current consecutive failed PIN attempt count |
+| Account Locked | Read-only chip | MudChip | Displays "Locked" (red) with remaining time or "Unlocked" (green) based on PinLockedUntil |
+| Reset PIN | Action button | MudButton | Clears PinHash and resets PinFailedAttempts to 0. Calls `PUT /api/v1/employees/{id}/reset-pin` |
+| Unlock | Action button | MudButton | Clears PinLockedUntil and resets PinFailedAttempts to 0. Calls `PUT /api/v1/employees/{id}/unlock`. Disabled when account is not locked |
 
 ### Department Form
 [^ toc](#table-of-contents)

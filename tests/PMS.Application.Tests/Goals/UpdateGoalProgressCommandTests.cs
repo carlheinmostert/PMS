@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using PMS.Application.Goals.Commands;
 using PMS.Domain.Entities;
 using PMS.Domain.Interfaces;
@@ -16,7 +17,7 @@ public class UpdateGoalProgressCommandTests
         _goalRepo.GetByIdAsync(goal.Id, Arg.Any<CancellationToken>(), Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
             .Returns(goal);
 
-        var handler = new UpdateGoalProgressCommandHandler(_goalRepo);
+        var handler = new UpdateGoalProgressCommandHandler(_goalRepo, NullLogger<UpdateGoalProgressCommandHandler>.Instance);
         await handler.Handle(new UpdateGoalProgressCommand { GoalId = goal.Id, ManualProgress = 75 }, CancellationToken.None);
 
         Assert.Equal(75, goal.ManualProgress);
@@ -32,7 +33,7 @@ public class UpdateGoalProgressCommandTests
         _goalRepo.GetByIdAsync(goal.Id, Arg.Any<CancellationToken>(), Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
             .Returns(goal);
 
-        var handler = new UpdateGoalProgressCommandHandler(_goalRepo);
+        var handler = new UpdateGoalProgressCommandHandler(_goalRepo, NullLogger<UpdateGoalProgressCommandHandler>.Instance);
         await handler.Handle(new UpdateGoalProgressCommand
         {
             GoalId = goal.Id,

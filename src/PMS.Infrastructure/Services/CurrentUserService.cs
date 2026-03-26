@@ -18,8 +18,15 @@ public class CurrentUserService : ICurrentUserService
     {
         get
         {
-            var id = _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
-            return id is not null ? Guid.Parse(id) : Guid.Empty;
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user is null) return Guid.Empty;
+
+            // Try standard ClaimTypes.NameIdentifier (long URI), then "sub", then short form
+            var id = user.FindFirstValue(ClaimTypes.NameIdentifier)
+                  ?? user.FindFirstValue("sub")
+                  ?? user.FindFirstValue("nameidentifier");
+
+            return id is not null && Guid.TryParse(id, out var parsed) ? parsed : Guid.Empty;
         }
     }
 
@@ -27,8 +34,13 @@ public class CurrentUserService : ICurrentUserService
     {
         get
         {
-            var flags = _httpContextAccessor.HttpContext?.User.FindFirstValue("role_flags");
-            return flags is not null ? (Role)int.Parse(flags) : Role.Employee;
+            var user = _httpContextAccessor.HttpContext?.User;
+            if (user is null) return Role.Employee;
+
+            var flags = user.FindFirstValue("role_flags")
+                     ?? user.FindFirstValue("role");
+
+            return flags is not null && int.TryParse(flags, out var parsed) ? (Role)parsed : Role.Employee;
         }
     }
 

@@ -16,7 +16,7 @@
         <MudTextField @bind-Value="_searchString" Placeholder="Search title, employee, status, type..."
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       IconSize="Size.Medium" Immediate="true" Clearable="true"
-                      Style="min-width:320px" />
+                      Style="min-width:320px" data-testid="grid-search" />
         @if (_hasActiveFilters)
         {
             <MudButton Variant="Variant.Outlined" Color="Color.Error" Size="Size.Small"
@@ -27,11 +27,12 @@
         }
         <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small"
                    StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="@(() => Nav.NavigateTo("/goals/new"))">
+                   OnClick="@(() => Nav.NavigateTo("/goals/new"))"
+                   data-testid="create-goal-button">
             New Goal
         </MudButton>
         <MudTooltip Text="Export to CSV">
-            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" />
+            <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Medium" OnClick="ExportCsv" data-testid="grid-export" />
         </MudTooltip>
         <MudTooltip Text="@(_dense ? "Switch to comfortable" : "Switch to dense")">
             <MudToggleIconButton @bind-Toggled="_dense"

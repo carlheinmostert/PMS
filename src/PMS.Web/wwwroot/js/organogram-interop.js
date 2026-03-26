@@ -132,7 +132,7 @@ window.pmsOrganogram = {
 
                     if (n.nodeType === 'department') {
                         return '<div data-node-id="' + n.id + '" class="org-node" style="background:#000;border:2px solid #7a7a7a;border-radius:10px;padding:12px 16px;width:100%;height:100%;color:white;font-family:system-ui;overflow:hidden;cursor:pointer">'
-                            + '<div style="font-size:14px;font-weight:700;color:#f0f3f6;display:flex;align-items:center">' + deptIcon + n.name + '</div>'
+                            + '<div data-testid="org-node-name" style="font-size:14px;font-weight:700;color:#f0f3f6;display:flex;align-items:center">' + deptIcon + n.name + '</div>'
                             + '<div style="font-size:12px;color:#fff;margin-top:4px">Head: ' + (n.title || 'Unassigned') + '</div>'
                             + '<div style="display:flex;gap:16px;margin-top:8px">'
                             + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (n.employeeCount || 0) + '</span> people</div>'
@@ -145,7 +145,7 @@ window.pmsOrganogram = {
                     return '<div data-node-id="' + n.id + '" class="org-node" style="background:#1c2333;border:2px solid #3b82f6;border-radius:8px;width:100%;height:100%;font-family:system-ui;overflow:hidden;cursor:pointer">'
                         + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
                         + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
-                        + '<div style="color:#fff;font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
+                        + '<div data-testid="org-node-name" style="color:#fff;font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
                         + n.name + headBadge
                         + '<span style="display:inline-flex;align-items:center">' + headerIcon + '</span>'
                         + '</div>'
@@ -628,7 +628,7 @@ window.pmsOrganogram = {
                 ? 'border:3px solid #f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.3);'
                 : 'border:2px solid #7a7a7a;';
             return '<div style="position:relative;background:#000000;' + borderStyle + 'border-radius:10px;padding:16px 20px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
-                + '<div style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + deptIcon + data.name + '</div>'
+                + '<div data-testid="org-node-name" style="color:#f0f3f6;font-size:14px;font-weight:700;padding-right:20px;display:flex;align-items:center">' + deptIcon + data.name + '</div>'
                 + '<div style="color:#ffffff;font-size:12px;margin-top:4px">Head: ' + (data.title || 'Unassigned') + '</div>'
                 + '<div style="display:flex;gap:16px;margin-top:10px">'
                 + '<div style="color:#3b82f6;font-size:11px"><span style="font-weight:700;font-size:14px">' + (data.employeeCount || 0) + '</span> people</div>'
@@ -650,7 +650,7 @@ window.pmsOrganogram = {
         return '<div style="position:relative;background:#1c2333;' + borderStyle + 'border-radius:8px;width:100%;height:100%;font-family:system-ui,sans-serif;cursor:pointer;overflow:hidden;' + dimStyle + '">'
             + '<div style="background:#3b82f6;padding:6px 12px;display:flex;align-items:center;gap:8px">'
             + '<div style="width:28px;height:28px;border-radius:50%;background:#6b7280;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">' + initials + '</div>'
-            + '<div style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
+            + '<div data-testid="org-node-name" style="color:#fff;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px">'
             + data.name
             + '<span style="display:inline-flex;align-items:center">' + headerIcon + '</span>'
             + '</div>'

@@ -41,6 +41,10 @@ public class EmployeeDetailModel
     public List<EmployeeSummaryModel> DirectReports { get; set; } = [];
     public int GoalCount { get; set; }
     public List<GoalSummaryModel> Goals { get; set; } = [];
+    public bool HasPinSetup { get; set; }
+    public int PinFailedAttempts { get; set; }
+    public bool IsPinLocked { get; set; }
+    public DateTime? PinLockedUntil { get; set; }
 }
 
 public class EmployeeSummaryModel

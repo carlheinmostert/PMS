@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMS WhatsApp — Conversation Flow Map v2</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #0d1117; color: #c9d1d9; overflow: auto; }
+.canvas { position: relative; width: 1500px; height: 2000px; margin: 24px auto; }
+
+.legend { position: fixed; top: 12px; left: 12px; display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 16px; background: #161b22ee; border: 1px solid #30363d; border-radius: 8px; font-size: 11px; z-index: 100; backdrop-filter: blur(8px); }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+.title { position: absolute; top: 15px; right: 30px; text-align: right; }
+.title h1 { font-size: 20px; color: #58a6ff; }
+.title p { font-size: 11px; color: #8b949e; }
+
+.node { position: absolute; border-radius: 10px; border: 2px solid; overflow: visible; z-index: 10; }
+.node-header { padding: 8px 14px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; border-radius: 8px 8px 0 0; }
+.node-body { padding: 10px 14px; font-size: 12px; line-height: 1.6; background: #0d1117; }
+.node-actions { padding: 6px 14px 12px; background: #0d1117; display: flex; flex-direction: column; gap: 3px; border-radius: 0 0 8px 8px; }
+.node-action { font-size: 11px; padding: 5px 12px; border-radius: 6px; text-align: center; }
+.node-nav { font-size: 10px; padding: 4px 10px; border-radius: 4px; text-align: center; margin-top: 4px; background: #21262d; color: #8b949e; border: 1px dashed #30363d; }
+
+.node-entry { border-color: #3fb950; }
+.node-entry .node-header { background: #1f3d2b; color: #3fb950; }
+.node-flow { border-color: #58a6ff; }
+.node-flow .node-header { background: #1a3050; color: #58a6ff; }
+.node-detail { border-color: #bc8cff; }
+.node-detail .node-header { background: #2d1f50; color: #bc8cff; }
+.node-input { border-color: #f0883e; }
+.node-input .node-header { background: #3d2a1a; color: #f0883e; }
+.node-error { border-color: #da3633; }
+.node-error .node-header { background: #3d1f1f; color: #da3633; }
+.node-future { border-color: #30363d; opacity: 0.5; }
+.node-future .node-header { background: #161b22; color: #8b949e; }
+
+.act-btn { background: #00a88420; color: #00a884; border: 1px solid #00a88440; }
+.act-list { background: #bc8cff20; color: #bc8cff; border: 1px solid #bc8cff40; }
+.act-text { background: #3fb95020; color: #3fb950; border: 1px solid #3fb95040; }
+.flow-id { font-size: 9px; background: #30363d; color: #8b949e; padding: 1px 6px; border-radius: 8px; }
+.msg-type { font-size: 9px; padding: 1px 6px; border-radius: 8px; margin-left: auto; }
+.mt-btn { background: #00a88430; color: #00a884; }
+.mt-list { background: #bc8cff30; color: #bc8cff; }
+
+svg.arrows { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; }
+svg text { font-family: -apple-system, system-ui, sans-serif; font-size: 11px; }
+
+/* Principles box */
+.principles { position: absolute; top: 55px; left: 30px; width: 420px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 18px; font-size: 11px; line-height: 1.7; z-index: 10; }
+.principles h3 { font-size: 12px; color: #58a6ff; margin-bottom: 8px; }
+.principles li { color: #8b949e; margin-left: 16px; }
+.principles strong { color: #c9d1d9; }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div> Entry/Success</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#58a6ff"></div> Forward</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f0883e"></div> Back</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#da3633"></div> Error</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#30363d"></div> Future</div>
+    <div class="legend-item" style="margin-left:8px;border-left:1px solid #30363d;padding-left:8px"><span style="background:#00a88430;color:#00a884;padding:1px 6px;border-radius:4px;font-size:9px">buttons</span> Fixed choices (max 3)</div>
+    <div class="legend-item"><span style="background:#bc8cff30;color:#bc8cff;padding:1px 6px;border-radius:4px;font-size:9px">list</span> Variable items</div>
+  </div>
+
+  <div class="title">
+    <h1>WhatsApp Conversation Flow Map v2</h1>
+    <p>S5 Companion -- PMS Phase 1 -- Updated with design principles</p>
+  </div>
+
+  <!-- Design Principles Box -->
+  <div class="principles">
+    <h3>Design Principles</h3>
+    <ul>
+      <li><strong>Reply Buttons</strong> for fixed choices only (main menu, confirmations)</li>
+      <li><strong>List Message</strong> for anything that can generically exceed 3 items -- even if user currently has fewer</li>
+      <li>Every List Message includes <strong>Main Menu</strong> as the last row</li>
+      <li>Text commands accepted everywhere: <strong>"home"</strong> = main menu, <strong>"back"</strong> = previous flow</li>
+      <li>PIN setup uses <strong>welcoming prompt</strong>, not error-style wording</li>
+    </ul>
+  </div>
+
+  <!--
+    NODE LAYOUT:
+    Inbound:        80,  200, 240, 65
+    PhoneLookup:    80,  340, 240, 75
+    NotRegistered:  460, 340, 260, 75
+    PINCheck:       80,  500, 240, 80
+    PINSetup:       460, 480, 290, 140
+    InvalidPIN:     860, 550, 240, 80
+    Locked:         860, 430, 240, 80
+    MainMenu:       80,  700, 280, 200
+    GoalProgress:   460, 1000, 300, 260
+    GoalDetail:     460, 1380, 300, 220
+    UpdateProgress: 870, 1380, 270, 210
+    InvalidInput:   1250, 1450, 240, 65
+    Reviews:        870, 1000, 260, 80
+    Feedback:       1250, 1000, 260, 80
+  -->
+
+  <svg class="arrows" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="af" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#58a6ff"/></marker>
+      <marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#f0883e"/></marker>
+      <marker id="ae" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#da3633"/></marker>
+      <marker id="ag" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#3fb950"/></marker>
+      <marker id="ax" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon points="0 0, 10 4, 0 8" fill="#30363d"/></marker>
+    </defs>
+
+    <!-- ===== FORWARD (solid) ===== -->
+
+    <!-- Inbound.bottom -> PhoneLookup.top -->
+    <line x1="200" y1="265" x2="200" y2="340" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+
+    <!-- PhoneLookup.right -> NotRegistered.left -->
+    <line x1="320" y1="378" x2="460" y2="378" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="355" y="372" fill="#da3633">not found</text>
+
+    <!-- PhoneLookup.bottom -> PINCheck.top -->
+    <line x1="200" y1="415" x2="200" y2="500" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="210" y="462" fill="#8b949e">found</text>
+
+    <!-- PINCheck.right -> PINSetup.left -->
+    <line x1="320" y1="530" x2="460" y2="530" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="360" y="524" fill="#8b949e">no PIN</text>
+
+    <!-- PINCheck.right -> Locked.left -->
+    <polyline points="320,550 400,550 400,470 860,470" stroke="#da3633" stroke-width="2" fill="none" marker-end="url(#ae)"/>
+    <text x="560" y="464" fill="#da3633">locked</text>
+
+    <!-- PINCheck.bottom -> MainMenu.top -->
+    <line x1="200" y1="580" x2="200" y2="700" stroke="#3fb950" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="210" y="645" fill="#8b949e">has PIN</text>
+
+    <!-- PINSetup.right -> InvalidPIN.left -->
+    <line x1="750" y1="590" x2="860" y2="590" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="770" y="584" fill="#da3633">invalid</text>
+
+    <!-- PINSetup.bottom -> MainMenu.top (success) -->
+    <polyline points="580,620 580,670 260,670 260,700" stroke="#3fb950" stroke-width="2" fill="none" marker-end="url(#ag)"/>
+    <text x="370" y="664" fill="#3fb950">PIN created</text>
+
+    <!-- MainMenu.right -> GoalProgress.top -->
+    <polyline points="360,760 610,760 610,1000" stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#af)"/>
+    <text x="410" y="754" fill="#00a884">tap: My Goals</text>
+
+    <!-- MainMenu.right -> Reviews.top -->
+    <polyline points="360,800 1000,800 1000,1000" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#ax)"/>
+    <text x="600" y="794" fill="#8b949e">tap: My Reviews (Phase 2)</text>
+
+    <!-- MainMenu.right -> Feedback.top -->
+    <polyline points="360,830 1380,830 1380,1000" stroke="#30363d" stroke-width="2" fill="none" marker-end="url(#ax)"/>
+    <text x="750" y="824" fill="#8b949e">tap: Feedback (Phase 3)</text>
+
+    <!-- GoalProgress.bottom -> GoalDetail.top -->
+    <line x1="610" y1="1260" x2="610" y2="1380" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="620" y="1325" fill="#bc8cff">tap: select goal</text>
+
+    <!-- GoalDetail.right -> Simple Update (no KRs) -->
+    <line x1="760" y1="1430" x2="870" y2="1430" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="775" y="1424" fill="#00a884">no KRs: Update</text>
+
+    <!-- GoalDetail.right -> Select KR (has KRs) -->
+    <polyline points="760,1520 820,1520 820,1620 870,1620" stroke="#58a6ff" stroke-width="2" fill="none" marker-end="url(#af)"/>
+    <text x="775" y="1514" fill="#bc8cff">has KRs: Update</text>
+
+    <!-- Select KR -> Update KR Value -->
+    <line x1="1160" y1="1640" x2="1250" y2="1640" stroke="#58a6ff" stroke-width="2" marker-end="url(#af)"/>
+    <text x="1170" y="1634" fill="#00a884">tap KR</text>
+
+    <!-- Simple Update -> InvalidInput -->
+    <line x1="1140" y1="1420" x2="1250" y2="1420" stroke="#da3633" stroke-width="2" marker-end="url(#ae)"/>
+    <text x="1155" y="1414" fill="#da3633">invalid</text>
+
+    <!-- ===== BACK (dashed orange) — all perpendicular entry ===== -->
+
+    <!-- GoalProgress -> MainMenu: "home" or list row -->
+    <polyline points="460,1100 400,1100 400,930 300,930 300,900" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="296,900 304,900 300,890" fill="#f0883e"/>
+    <text x="405" y="1020" fill="#f0883e">home / list: Menu</text>
+
+    <!-- GoalDetail -> GoalProgress: "back" or list row -->
+    <polyline points="460,1450 390,1450 390,1240 460,1240" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="460,1236 460,1244 470,1240" fill="#f0883e"/>
+    <text x="395" y="1350" fill="#f0883e">back / list: Goals</text>
+
+    <!-- GoalDetail -> MainMenu: "home" -->
+    <polyline points="460,1560 50,1560 50,930 150,930 150,900" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="146,900 154,900 150,890" fill="#f0883e"/>
+    <text x="55" y="1250" fill="#f0883e">home</text>
+
+    <!-- Simple Update -> GoalDetail: success or back -->
+    <polyline points="870,1460 830,1460 830,1530 760,1530" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="760,1526 760,1534 750,1530" fill="#f0883e"/>
+    <text x="780" y="1510" fill="#3fb950">done / back</text>
+
+    <!-- Select KR -> GoalDetail: back/cancel -->
+    <polyline points="870,1680 830,1680 830,1550 760,1550" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="760,1546 760,1554 750,1550" fill="#f0883e"/>
+    <text x="780" y="1700" fill="#f0883e">back / cancel</text>
+
+    <!-- Update KR -> Select KR: back -->
+    <polyline points="1370,1760 1370,1800 1000,1800 1000,1760" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="996,1760 1004,1760 1000,1750" fill="#f0883e"/>
+    <text x="1120" y="1815" fill="#f0883e">back</text>
+
+    <!-- Update KR -> GoalDetail: success -->
+    <polyline points="1250,1700 1220,1700 1220,1880 700,1880 700,1600" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="7,4"/>
+    <polygon points="696,1600 704,1600 700,1590" fill="#f0883e"/>
+    <text x="900" y="1895" fill="#3fb950">KR updated -> Goal Detail</text>
+
+  </svg>
+
+  <!-- ===== NODES ===== -->
+
+  <div class="node node-entry" style="left:80px; top:200px; width:240px;">
+    <div class="node-header">Inbound Message</div>
+    <div class="node-body">User sends any WhatsApp message to PMS number</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:340px; width:240px;">
+    <div class="node-header">Phone Lookup</div>
+    <div class="node-body">Find employee by phone (+E.164)</div>
+  </div>
+
+  <div class="node node-error" style="left:460px; top:340px; width:260px;">
+    <div class="node-header">Not Registered</div>
+    <div class="node-body">"Your phone number is not registered. Please contact HR."</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:500px; width:240px;">
+    <div class="node-header">PIN Check</div>
+    <div class="node-body">HasPinSetup?<br>IsPinLocked?</div>
+  </div>
+
+  <div class="node node-input" style="left:460px; top:480px; width:290px;">
+    <div class="node-header">PIN Setup <span class="flow-id">pin-setup</span></div>
+    <div class="node-body">
+      "Welcome! For security, please create<br>
+      a 4-digit PIN you'll use each time."
+    </div>
+    <div class="node-actions">
+      <div class="node-action act-text">text input: 4 digits</div>
+    </div>
+  </div>
+
+  <div class="node node-error" style="left:860px; top:550px; width:240px;">
+    <div class="node-header">Invalid PIN</div>
+    <div class="node-body">"That doesn't look right. Please enter exactly 4 digits."</div>
+  </div>
+
+  <div class="node node-error" style="left:860px; top:430px; width:240px;">
+    <div class="node-header">Account Locked</div>
+    <div class="node-body">"Too many attempts. Locked for 15 min."</div>
+  </div>
+
+  <div class="node node-flow" style="left:80px; top:700px; width:280px;">
+    <div class="node-header">Main Menu <span class="flow-id">main-menu</span> <span class="msg-type mt-btn">buttons</span></div>
+    <div class="node-body">"What would you like to do?"</div>
+    <div class="node-actions">
+      <div class="node-action act-btn">My Goals</div>
+      <div class="node-action act-btn">My Reviews</div>
+      <div class="node-action act-btn">Feedback</div>
+    </div>
+    <div class="node-nav">text: "home" always returns here</div>
+  </div>
+
+  <div class="node node-flow" style="left:460px; top:1000px; width:300px;">
+    <div class="node-header">Goal Progress <span class="flow-id">goal-progress</span> <span class="msg-type mt-list">list</span></div>
+    <div class="node-body">
+      "Here are your active goals."<br>
+      <em style="color:#8b949e">Always List Message, even for 1-2 goals</em>
+    </div>
+    <div class="node-actions">
+      <div class="node-action act-list">Safety cert -- 75%</div>
+      <div class="node-action act-list">Reduce downtime -- 30%</div>
+      <div class="node-action act-list">Train juniors -- 0%</div>
+      <div class="node-action act-list" style="margin-top:4px; background:#21262d; color:#8b949e; border-color:#30363d">Main Menu</div>
+    </div>
+    <div class="node-nav">text: "back" = main menu | "home" = main menu</div>
+  </div>
+
+  <div class="node node-detail" style="left:460px; top:1380px; width:300px;">
+    <div class="node-header">Goal Detail <span class="flow-id">goal-detail</span> <span class="msg-type mt-list">list</span></div>
+    <div class="node-body">
+      Title, progress %, due date<br>
+      Key results with status icons
+    </div>
+    <div class="node-actions">
+      <div class="node-action act-list">Update Progress</div>
+      <div class="node-action act-list">Back to Goals</div>
+      <div class="node-action act-list" style="background:#21262d; color:#8b949e; border-color:#30363d">Main Menu</div>
+    </div>
+    <div class="node-nav">text: "back" = goal list | "home" = main menu</div>
+  </div>
+
+  <!-- Simple Goal Update (no KRs) -->
+  <div class="node node-input" style="left:870px; top:1340px; width:270px;">
+    <div class="node-header">Simple Update <span class="flow-id">goal-update-simple</span></div>
+    <div class="node-body">"New progress for [goal]?"<br>Current: 75%<br>Reply 0-100.</div>
+    <div class="node-actions">
+      <div class="node-action act-text">text input: 0-100</div>
+      <div class="node-action act-btn" style="margin-top:4px">Cancel</div>
+    </div>
+    <div class="node-nav">text: "back" = goal detail | "home" = main menu</div>
+  </div>
+
+  <!-- KR Selection (goal with key results) -->
+  <div class="node node-input" style="left:870px; top:1560px; width:290px;">
+    <div class="node-header">Select Key Result <span class="flow-id">goal-update-kr</span></div>
+    <div class="node-body">"Which key result to update?"</div>
+    <div class="node-actions">
+      <div class="node-action act-list">Written exam (50/100)</div>
+      <div class="node-action act-list">Practical (0/1)</div>
+      <div class="node-action act-list" style="background:#21262d; color:#8b949e; border-color:#30363d">Cancel</div>
+    </div>
+    <div class="node-nav">text: "back" = goal detail | "home" = main menu</div>
+  </div>
+
+  <!-- KR Value Input -->
+  <div class="node node-input" style="left:1250px; top:1560px; width:240px;">
+    <div class="node-header">Update KR Value <span class="flow-id">goal-update-kr</span></div>
+    <div class="node-body">"New value for [KR]?"<br>Target: 100<br>Current: 50</div>
+    <div class="node-actions">
+      <div class="node-action act-text">text input: number</div>
+      <div class="node-action act-btn" style="margin-top:4px">Cancel</div>
+    </div>
+    <div class="node-nav">text: "back" = KR list | "home" = main menu</div>
+  </div>
+
+  <div class="node node-error" style="left:1250px; top:1400px; width:240px;">
+    <div class="node-header">Invalid Input</div>
+    <div class="node-body">"Please enter a valid number."</div>
+  </div>
+
+  <div class="node node-future" style="left:870px; top:1000px; width:260px;">
+    <div class="node-header">Reviews <span class="flow-id">Phase 2</span></div>
+    <div class="node-body">Self-review, manager review prompts</div>
+  </div>
+
+  <div class="node node-future" style="left:1250px; top:1000px; width:260px;">
+    <div class="node-header">Feedback <span class="flow-id">Phase 3</span></div>
+    <div class="node-body">Give/view feedback, peer recognition</div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -15,7 +15,7 @@ else if (!_isAuthenticated)
 else
 {
     <MudLayout>
-        <MudAppBar Elevation="1" Color="Color.Surface">
+        <MudAppBar Elevation="1" Color="Color.Surface" data-testid="app-bar">
             <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit"
                            Edge="Edge.Start" OnClick="@ToggleDrawer" />
             <MudText Typo="Typo.h6" Class="ml-3">PMS <MudText Typo="Typo.caption" Inline="true" Color="Color.Secondary">(Build @BuildInfo.Stamp)</MudText></MudText>
@@ -31,7 +31,7 @@ else
                 <MudChip T="string" Size="Size.Small" Color="@GetRoleColor(role.Key)"
                          Variant="@(isActive ? Variant.Filled : Variant.Outlined)"
                          Style="@(isActive ? "font-size:10px;height:20px;margin:0 2px;color:white;font-weight:700;cursor:pointer" : "font-size:10px;height:20px;margin:0 2px;opacity:0.5;cursor:pointer")"
-                         OnClick="@(() => ToggleActiveRole(role.Key))">@role.Display</MudChip>
+                         OnClick="@(() => ToggleActiveRole(role.Key))" data-testid="@($"role-chip-{role.Key.ToLowerInvariant()}")">@role.Display</MudChip>
             }
             <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit"
                            OnClick="Logout" aria-label="Sign out" />

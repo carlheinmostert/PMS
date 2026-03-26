@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Domain.Entities;
 
@@ -15,10 +16,12 @@ public interface IJwtTokenService
 public class JwtTokenService : IJwtTokenService
 {
     private readonly IConfiguration _config;
+    private readonly ILogger<JwtTokenService> _logger;
 
-    public JwtTokenService(IConfiguration config)
+    public JwtTokenService(IConfiguration config, ILogger<JwtTokenService> logger)
     {
         _config = config;
+        _logger = logger;
     }
 
     public string GenerateToken(Employee employee)
@@ -42,6 +45,10 @@ public class JwtTokenService : IJwtTokenService
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
         );
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+
+        _logger.LogInformation("JWT token generated for employee {EmployeeId}", employee.Id);
+
+        return tokenString;
     }
 }

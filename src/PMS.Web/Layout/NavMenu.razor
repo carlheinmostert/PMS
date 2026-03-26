@@ -1,25 +1,25 @@
 @using MudBlazor
 @using PMS.Web.Models
 
-<MudNavMenu>
-    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+<MudNavMenu data-testid="nav-menu">
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard" data-testid="nav-dashboard">Dashboard</MudNavLink>
 
     @if (HasAnyRole(UserRole.Manager | UserRole.DepartmentHead | UserRole.HRAdmin | UserRole.Executive))
     {
-        <MudNavGroup Title="Organisation" Expanded="true" Icon="@Icons.Material.Filled.Business">
-            <MudNavLink Href="/organogram" Icon="@Icons.Material.Filled.AccountTree">Organogram</MudNavLink>
-            <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People">Directory</MudNavLink>
+        <MudNavGroup Title="Organisation" Expanded="true" Icon="@Icons.Material.Filled.Business" data-testid="nav-group-organisation">
+            <MudNavLink Href="/organogram" Icon="@Icons.Material.Filled.AccountTree" data-testid="nav-organogram">Organogram</MudNavLink>
+            <MudNavLink Href="/employees" Icon="@Icons.Material.Filled.People" data-testid="nav-directory">Directory</MudNavLink>
         </MudNavGroup>
     }
 
-    <MudNavGroup Title="Goals" Expanded="true" Icon="@Icons.Material.Filled.Flag">
-        <MudNavLink Href="/goals" Icon="@Icons.Material.Filled.TrackChanges">Goals</MudNavLink>
+    <MudNavGroup Title="Goals" Expanded="true" Icon="@Icons.Material.Filled.Flag" data-testid="nav-group-goals">
+        <MudNavLink Href="/goals" Icon="@Icons.Material.Filled.TrackChanges" data-testid="nav-goals">Goals</MudNavLink>
     </MudNavGroup>
 
     @if (HasAnyRole(UserRole.HRAdmin))
     {
-        <MudNavGroup Title="Administration" Icon="@Icons.Material.Filled.Settings">
-            <MudNavLink Href="/admin/sync" Icon="@Icons.Material.Filled.Sync">Data Sync</MudNavLink>
+        <MudNavGroup Title="Administration" Icon="@Icons.Material.Filled.Settings" data-testid="nav-group-admin">
+            <MudNavLink Href="/admin/sync" Icon="@Icons.Material.Filled.Sync" data-testid="nav-sync">Data Sync</MudNavLink>
         </MudNavGroup>
     }
 </MudNavMenu>

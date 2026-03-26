@@ -13,4 +13,7 @@ public class ColumnDefinition<TItem>
     public string? Format { get; set; } // For Number/Decimal
     public Func<TItem, bool>? IsReadOnly { get; set; } // Per-item, per-column read-only
     public string? Placeholder { get; set; } // Instructive text for empty cells
+    public Func<TItem, ColumnType>? GetColumnType { get; set; } // Per-item type override
+
+    public ColumnType GetEffectiveType(TItem item) => GetColumnType?.Invoke(item) ?? Type;
 }

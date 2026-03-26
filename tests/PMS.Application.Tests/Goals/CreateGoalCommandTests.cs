@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using PMS.Application.Goals.Commands;
 using PMS.Application.Goals.DTOs;
 using PMS.Domain.Entities;
@@ -19,7 +20,7 @@ public class CreateGoalCommandTests
         _empRepo.GetByIdAsync(employeeId).Returns(new Employee { FirstName = "A", LastName = "B", Email = "a@b.com" });
         _goalRepo.AddAsync(Arg.Any<Goal>()).Returns(ci => ci.Arg<Goal>());
 
-        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo);
+        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo, NullLogger<CreateGoalCommandHandler>.Instance);
         var command = new CreateGoalCommand
         {
             EmployeeId = employeeId,
@@ -41,7 +42,7 @@ public class CreateGoalCommandTests
     public async Task Throws_when_employee_not_found()
     {
         _empRepo.GetByIdAsync(Arg.Any<Guid>()).Returns((Employee?)null);
-        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo);
+        var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo, NullLogger<CreateGoalCommandHandler>.Instance);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.Handle(new CreateGoalCommand

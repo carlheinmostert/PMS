@@ -53,7 +53,7 @@
                 </MudText>
 
                 <MudFileUpload T="IBrowserFile" Accept=".xlsx" MaximumFileCount="1"
-                               OnFilesChanged="OnFileSelected">
+                               OnFilesChanged="OnFileSelected" data-testid="sync-file-input">
                     <CustomContent>
                         <MudPaper Outlined="true" Class="pa-4 d-flex flex-column align-center justify-center"
                                   Style="border-style: dashed; cursor: pointer; min-height: 80px;"
@@ -76,7 +76,8 @@
                     <div class="d-flex gap-2 mt-2">
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                                    StartIcon="@Icons.Material.Filled.Preview"
-                                   OnClick="PreviewImport" Disabled="_previewing">
+                                   OnClick="PreviewImport" Disabled="_previewing"
+                                   data-testid="sync-upload-button">
                             @(_previewing ? "Analyzing..." : "Preview Changes")
                         </MudButton>
                     </div>
@@ -89,7 +90,7 @@
 @* Preview Panel *@
 @if (_preview is not null)
 {
-    <MudPaper Class="pa-4 mb-4">
+    <MudPaper Class="pa-4 mb-4" data-testid="sync-preview">
         <MudText Typo="Typo.h6" Class="mb-3">
             <MudIcon Icon="@Icons.Material.Filled.CompareArrows" Class="mr-1" /> Change Preview
         </MudText>

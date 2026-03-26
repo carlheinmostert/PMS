@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using PMS.Application.Sync.DTOs;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -9,15 +10,18 @@ public class ImportPreviewService
 {
     private readonly IRepository<Employee> _empRepo;
     private readonly IRepository<Department> _deptRepo;
+    private readonly ILogger<ImportPreviewService> _logger;
 
-    public ImportPreviewService(IRepository<Employee> empRepo, IRepository<Department> deptRepo)
+    public ImportPreviewService(IRepository<Employee> empRepo, IRepository<Department> deptRepo, ILogger<ImportPreviewService> logger)
     {
         _empRepo = empRepo;
         _deptRepo = deptRepo;
+        _logger = logger;
     }
 
     public async Task<SyncPreviewDto> GeneratePreviewAsync(IImportDataProvider provider, CancellationToken ct = default)
     {
+        _logger.LogInformation("Import preview started");
         var preview = new SyncPreviewDto();
 
         try
@@ -341,8 +345,12 @@ public class ImportPreviewService
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "Import preview failed");
             preview.Errors.Add(ex.Message);
         }
+
+        _logger.LogInformation("Import preview completed: {DeptCount} departments, {EmpCount} employees, {ErrorCount} errors",
+            preview.Departments.Count, preview.Employees.Count, preview.Errors.Count);
 
         return preview;
     }

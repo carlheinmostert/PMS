@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using PMS.Domain.Entities;
 using PMS.Domain.Interfaces;
 
@@ -15,10 +16,12 @@ public record KeyResultProgressUpdate(Guid KeyResultId, decimal CurrentValue);
 public class UpdateGoalProgressCommandHandler
 {
     private readonly IRepository<Goal> _goalRepo;
+    private readonly ILogger<UpdateGoalProgressCommandHandler> _logger;
 
-    public UpdateGoalProgressCommandHandler(IRepository<Goal> goalRepo)
+    public UpdateGoalProgressCommandHandler(IRepository<Goal> goalRepo, ILogger<UpdateGoalProgressCommandHandler> logger)
     {
         _goalRepo = goalRepo;
+        _logger = logger;
     }
 
     public async Task Handle(UpdateGoalProgressCommand command, CancellationToken ct = default)
@@ -35,10 +38,16 @@ public class UpdateGoalProgressCommandHandler
             {
                 var kr = goal.KeyResults.FirstOrDefault(k => k.Id == update.KeyResultId)
                     ?? throw new InvalidOperationException($"KeyResult {update.KeyResultId} not found");
-                kr.CurrentValue = update.CurrentValue;
+
+                // Boolean KRs only accept 0 or 1
+                kr.CurrentValue = kr.Unit == Domain.Enums.KeyResultUnit.Boolean
+                    ? (update.CurrentValue >= 1 ? 1 : 0)
+                    : update.CurrentValue;
             }
         }
 
         await _goalRepo.UpdateAsync(goal, ct);
+
+        _logger.LogInformation("Goal progress updated: {GoalId}, progress={Progress}", command.GoalId, goal.CalculatedProgress);
     }
 }

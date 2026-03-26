@@ -3,7 +3,7 @@
 
 @if (IsEditing)
 {
-    <span class="cte-editing">
+    <span class="cte-editing" data-testid="@(Label != null ? $"edit-{Label}" : null)">
         @EditTemplate
         @if (!HideCancel)
         {
@@ -13,7 +13,7 @@
 }
 else if (!ReadOnly)
 {
-    <span class="cte-editable" @onclick="StartEditing">
+    <span class="cte-editable @(IsDirty ? "dirty" : "")" @onclick="StartEditing" data-testid="@(Label != null ? $"field-{Label}" : null)">
         @if (PlaceholderText != null && DisplayText == PlaceholderText)
         {
             <span class="cte-placeholder">@DisplayText</span>
@@ -53,5 +53,5 @@ else
 }
 @if (IsDirty)
 {
-    <span class="cte-dirty" title="Modified — unsaved">&#x25CF;</span>
+    <span class="cte-dirty" data-testid="@(Label != null ? $"dirty-{Label}" : "dirty-indicator")" title="Modified — unsaved">&#x25CF;</span>
 }

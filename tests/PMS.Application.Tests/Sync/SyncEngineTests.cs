@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using PMS.Application.Sync;
 using PMS.Application.Sync.DTOs;
 using PMS.Application.Sync.Services;
@@ -23,7 +24,7 @@ public class ImportEngineTests
         ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new ImportEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo, NullLogger<ImportEngine>.Instance);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesCreated);
@@ -45,7 +46,7 @@ public class ImportEngineTests
         ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new ImportEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo, NullLogger<ImportEngine>.Instance);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesUpdated);
@@ -67,7 +68,7 @@ public class ImportEngineTests
         ]);
         _provider.GetDepartmentsAsync().Returns([]);
 
-        var engine = new ImportEngine(_empRepo, _deptRepo);
+        var engine = new ImportEngine(_empRepo, _deptRepo, NullLogger<ImportEngine>.Instance);
         var result = await engine.RunAsync(_provider);
 
         Assert.Equal(1, result.EmployeesDeactivated);

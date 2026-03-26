@@ -11,6 +11,7 @@ public partial class InlineChildEditor<TItem>
     [Parameter] public EventCallback<TItem> OnDelete { get; set; }
     [Parameter] public bool ReadOnly { get; set; } = false;
     [Parameter] public string AddLabel { get; set; } = "Add Item";
+    [Parameter] public EventCallback OnValueChanged { get; set; }
 
     // Tracks which cell is currently being edited: (rowIndex, colIndex)
     private (int Row, int Col)? _editingCell;
@@ -51,8 +52,13 @@ public partial class InlineChildEditor<TItem>
     private object? GetCellValue(ColumnDefinition<TItem> col, TItem item)
         => col.GetValue(item);
 
-    private void SetCellValue(ColumnDefinition<TItem> col, TItem item, object? value)
-        => col.SetValue(item, value);
+    private async Task SetCellValue(ColumnDefinition<TItem> col, TItem item, object? value)
+    {
+        col.SetValue(item, value);
+        if (OnValueChanged.HasDelegate)
+            await OnValueChanged.InvokeAsync();
+        StateHasChanged();
+    }
 
     private bool IsCellReadOnly(ColumnDefinition<TItem> col, TItem item)
         => col.IsReadOnly?.Invoke(item) ?? false;
@@ -113,7 +119,7 @@ public partial class InlineChildEditor<TItem>
     {
         var value = GetCellValue(col, item);
 
-        if (col.Type == ColumnType.Boolean)
+        if (col.GetEffectiveType(item) == ColumnType.Boolean)
         {
             var isTrue = value is true || (value is decimal d && d >= 1m) || (value is int i && i >= 1);
             return isTrue ? "Yes" : "No";

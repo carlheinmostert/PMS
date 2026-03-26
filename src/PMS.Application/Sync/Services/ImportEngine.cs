@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using PMS.Application.Sync.DTOs;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -9,15 +10,18 @@ public class ImportEngine
 {
     private readonly IRepository<Employee> _empRepo;
     private readonly IRepository<Department> _deptRepo;
+    private readonly ILogger<ImportEngine> _logger;
 
-    public ImportEngine(IRepository<Employee> empRepo, IRepository<Department> deptRepo)
+    public ImportEngine(IRepository<Employee> empRepo, IRepository<Department> deptRepo, ILogger<ImportEngine> logger)
     {
         _empRepo = empRepo;
         _deptRepo = deptRepo;
+        _logger = logger;
     }
 
     public async Task<SyncResultDto> RunAsync(IImportDataProvider provider, CancellationToken ct = default)
     {
+        _logger.LogInformation("Import started");
         var result = new SyncResultDto();
 
         // Phase 1: Departments
@@ -140,9 +144,12 @@ public class ImportEngine
             }
             catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Import error at {RowLabel}", rowLabel);
                 result.Errors.Add($"{rowLabel}: {ex.Message}");
             }
         }
+
+        _logger.LogInformation("Departments processed: {Created} created, {Updated} updated", result.DepartmentsCreated, result.DepartmentsUpdated);
 
         // Phase 2: Employees
         var sourceEmps = await provider.GetEmployeesAsync(ct);
@@ -320,9 +327,13 @@ public class ImportEngine
             }
             catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Import error at {RowLabel}", rowLabel);
                 result.Errors.Add($"{rowLabel}: {ex.Message}");
             }
         }
+
+        _logger.LogInformation("Import completed: {EmpCreated} employees created, {EmpUpdated} updated, {DeptCreated} departments created, {DeptUpdated} updated, {ErrorCount} errors",
+            result.EmployeesCreated, result.EmployeesUpdated, result.DepartmentsCreated, result.DepartmentsUpdated, result.Errors.Count);
 
         return result;
     }

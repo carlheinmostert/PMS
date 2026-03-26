@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.Infrastructure.Persistence;
@@ -17,17 +18,20 @@ public class WebhookController : ControllerBase
     private readonly WhatsAppApiClient _apiClient;
     private readonly PinAuthService _pinAuth;
     private readonly PmsDbContext _db;
+    private readonly ILogger<WebhookController> _logger;
 
     public WebhookController(
         ConversationEngine engine,
         WhatsAppApiClient apiClient,
         PinAuthService pinAuth,
-        PmsDbContext db)
+        PmsDbContext db,
+        ILogger<WebhookController> logger)
     {
         _engine = engine;
         _apiClient = apiClient;
         _pinAuth = pinAuth;
         _db = db;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -41,13 +45,44 @@ public class WebhookController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Receive([FromBody] JsonElement payload, CancellationToken ct)
     {
+        string? phoneNumber = null;
         try
         {
             var entry = payload.GetProperty("entry")[0];
             var change = entry.GetProperty("changes")[0].GetProperty("value");
-            var message = change.GetProperty("messages")[0];
-            var phoneNumber = message.GetProperty("from").GetString()!;
-            var messageText = message.GetProperty("text").GetProperty("body").GetString()!;
+
+            // Skip status updates (delivery receipts) — only process messages
+            if (!change.TryGetProperty("messages", out var messages) || messages.GetArrayLength() == 0)
+                return Ok();
+
+            var message = messages[0];
+            var rawPhone = message.GetProperty("from").GetString()!;
+
+            // Extract message text from different message types
+            var messageType = message.GetProperty("type").GetString();
+            string messageText;
+
+            if (messageType == "interactive")
+            {
+                var interactive = message.GetProperty("interactive");
+                var interactiveType = interactive.GetProperty("type").GetString();
+                messageText = interactiveType switch
+                {
+                    "button_reply" => interactive.GetProperty("button_reply").GetProperty("id").GetString()!,
+                    "list_reply" => interactive.GetProperty("list_reply").GetProperty("id").GetString()!,
+                    _ => ""
+                };
+            }
+            else
+            {
+                // Standard text message
+                messageText = message.GetProperty("text").GetProperty("body").GetString()!;
+            }
+
+            // WhatsApp sends numbers without +, DB may store with +. Normalize to +E.164.
+            phoneNumber = rawPhone.StartsWith("+") ? rawPhone : $"+{rawPhone}";
+
+            _logger.LogInformation("Message received from {Phone}, type={Type}", phoneNumber, messageType);
 
             // 1. Look up employee by phone number
             var employee = await _pinAuth.FindEmployeeByPhoneAsync(phoneNumber, ct);
@@ -88,24 +123,90 @@ public class WebhookController : ControllerBase
 
             await _db.SaveChangesAsync(ct);
 
-            // 4. PIN setup check for first-time users
+            // 4. PIN setup flow
             if (!employee.HasPinSetup)
             {
+                if (session.CurrentFlowId == "pin-setup")
+                {
+                    // User is replying with their chosen PIN
+                    var (success, pinMsg) = await _pinAuth.SetupPinAsync(employee.Id, messageText.Trim(), ct);
+                    if (success)
+                    {
+                        session.CurrentFlowId = null;
+                        session.FlowState = null;
+                        await _db.SaveChangesAsync(ct);
+                        await _apiClient.SendButtonMessageAsync(phoneNumber,
+                            pinMsg + "\n\nWelcome to PMS! What would you like to do?",
+                            [
+                                new ButtonOption("my_goals", "My Goals"),
+                                new ButtonOption("my_reviews", "My Reviews"),
+                                new ButtonOption("my_feedback", "Feedback")
+                            ], ct);
+                    }
+                    else
+                    {
+                        await _apiClient.SendTextMessageAsync(phoneNumber, pinMsg, ct);
+                    }
+                    return Ok();
+                }
+
+                // First time — prompt for PIN
                 session.CurrentFlowId = "pin-setup";
                 await _db.SaveChangesAsync(ct);
                 await _apiClient.SendTextMessageAsync(phoneNumber,
-                    "Welcome! For security, please set up a 4-digit PIN. Reply with your chosen PIN:", ct);
+                    "Welcome to PMS! For security, please create a 4-digit PIN that you'll use each time you log in. Reply with your 4-digit PIN:", ct);
                 return Ok();
             }
 
             // 5. Route to conversation engine for flow handling
-            var context = new ConversationContext(employee.Id, phoneNumber, session.CurrentFlowId, session.FlowState);
-            var response = await _engine.ProcessAsync(context, messageText, ct);
-            await _apiClient.SendTextMessageAsync(phoneNumber, response.Message, ct);
+            // Loop: if a flow transitions to another flow (NextFlowId), execute it immediately
+            var currentFlowId = session.CurrentFlowId;
+            _logger.LogInformation("Routing to flow {FlowId} for employee {EmployeeId}", currentFlowId, employee.Id);
+            var currentFlowState = session.FlowState;
+            var currentMessage = messageText;
+            ConversationResponse response;
+            var chainCount = 0;
+
+            do
+            {
+                var context = new ConversationContext(employee.Id, phoneNumber, currentFlowId, currentFlowState);
+                response = await _engine.ProcessAsync(context, currentMessage, ct);
+
+                if (response.NextFlowId is not null)
+                {
+                    session.CurrentFlowId = response.NextFlowId;
+                    session.FlowState = response.FlowState;
+                    currentFlowId = response.NextFlowId;
+                    currentFlowState = response.FlowState;
+                    currentMessage = "";
+                }
+                chainCount++;
+                if (chainCount > 10) break;
+            } while (response.NextFlowId is not null);
+
+            // Persist final session state
+            session.CurrentFlowId = currentFlowId;
+            session.FlowState = response.FlowState;
+            await _db.SaveChangesAsync(ct);
+
+            // Send the final response using appropriate message type
+            if (response.ListMessage is not null)
+            {
+                await _apiClient.SendListMessageAsync(phoneNumber, response.Message,
+                    response.ListMessage.ButtonLabel, response.ListMessage.Sections, ct);
+            }
+            else if (response.Buttons is not null && response.Buttons.Count > 0)
+            {
+                await _apiClient.SendButtonMessageAsync(phoneNumber, response.Message, response.Buttons, ct);
+            }
+            else if (!string.IsNullOrEmpty(response.Message))
+            {
+                await _apiClient.SendTextMessageAsync(phoneNumber, response.Message, ct);
+            }
         }
-        catch
+        catch (Exception ex)
         {
-            // Log and continue — WhatsApp expects 200 even on processing errors
+            _logger.LogError(ex, "Webhook error processing message from {Phone}", phoneNumber ?? "unknown");
         }
 
         return Ok();

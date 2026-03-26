@@ -4,7 +4,7 @@
 @* ── View mode (ReadOnly=true, ShowOverrideWarning=false) ───────────────────── *@
 @if (ReadOnly)
 {
-    <div>
+    <div data-testid="entity-selector">
         <div class="field-label">@Label</div>
 
         @if (HasValue && !string.IsNullOrEmpty(DisplayText))
@@ -36,7 +36,7 @@ else
 {
     @* ── Edit mode (ReadOnly=false) ─────────────────────────────────────────── *@
 
-    <div class="d-flex align-center gap-1">
+    <div class="d-flex align-center gap-1" data-testid="entity-selector">
     <MudAutocomplete T="TItem"
                      Label="@Label"
                      Value="_selectedItem"

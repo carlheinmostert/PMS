@@ -14,6 +14,7 @@ public class KeyResult : BaseEntity
     public Guid GoalId { get; set; }
     public Goal? Goal { get; set; }
 
-    public int ProgressPercentage =>
-        TargetValue == 0 ? 0 : (int)Math.Min(100, CurrentValue / TargetValue * 100);
+    public int ProgressPercentage => Unit == KeyResultUnit.Boolean
+        ? (CurrentValue >= 1 ? 100 : 0)
+        : (TargetValue == 0 ? 0 : (int)Math.Min(100, CurrentValue / TargetValue * 100));
 }

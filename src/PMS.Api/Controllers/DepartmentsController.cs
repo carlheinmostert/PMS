@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using PMS.Application.Common;
 using PMS.Application.Departments.Commands;
 using PMS.Application.Departments.DTOs;
 using PMS.Application.Employees.DTOs;
 using PMS.Domain.Entities;
+using PMS.Domain.Enums;
 using PMS.Domain.Interfaces;
 
 namespace PMS.Api.Controllers;
@@ -13,11 +15,19 @@ public class DepartmentsController : ControllerBase
 {
     private readonly IRepository<Department> _deptRepo;
     private readonly UpdateDepartmentCommandHandler _updateHandler;
+    private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<DepartmentsController> _logger;
 
-    public DepartmentsController(IRepository<Department> deptRepo, UpdateDepartmentCommandHandler updateHandler)
+    public DepartmentsController(
+        IRepository<Department> deptRepo,
+        UpdateDepartmentCommandHandler updateHandler,
+        ICurrentUserService currentUser,
+        ILogger<DepartmentsController> logger)
     {
         _deptRepo = deptRepo;
         _updateHandler = updateHandler;
+        _currentUser = currentUser;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -67,9 +77,14 @@ public class DepartmentsController : ControllerBase
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateDepartmentCommand command, CancellationToken ct)
     {
+        if (!_currentUser.IsInRole(Role.HRAdmin))
+            return Forbid();
+
         await _updateHandler.Handle(command with { DepartmentId = id }, ct);
+        _logger.LogInformation("Department updated: {DepartmentId}", id);
         return NoContent();
     }
 }

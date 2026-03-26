@@ -21,21 +21,21 @@
         {
             <MudGrid Class="mt-1">
                 <MudItem xs="12" md="8" Class="d-flex align-center">
-                    <MudText Typo="Typo.h4">@PageTitle</MudText>
+                    <MudText Typo="Typo.h4" data-testid="department-name">@PageTitle</MudText>
                 </MudItem>
                 <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
                     @if (IsViewMode)
                     {
                         <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
-                                   OnClick="EnterEditMode">Edit</MudButton>
+                                   OnClick="EnterEditMode" data-testid="edit-button">Edit</MudButton>
                     }
                     @if (IsEditMode)
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
-                                   Disabled="@(_saving || !HasDirtyFields)">
+                                   Disabled="@(_saving || !HasDirtyFields)" data-testid="save-button">
                             @(_saving ? "Saving..." : "Save Changes")
                         </MudButton>
-                        <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="CancelEdit" data-testid="cancel-button">Cancel</MudButton>
                     }
                 </MudItem>
             </MudGrid>
@@ -60,14 +60,14 @@ else
         <div class="section-header">Department Information</div>
 
         <div class="field-grid mb-4">
-            <div>
+            <div data-testid="department-name-field">
                 <div class="field-label">Name</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string" Value="@_department.Name" DisplayText="@_department.Name"
                                       ReadOnly="true" ShowSageTooltip="true" />
                 </div>
             </div>
-            <div>
+            <div data-testid="department-parent">
                 <div class="field-label">Parent Department</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string"
@@ -85,7 +85,7 @@ else
         <div class="section-header">Organisation</div>
 
         <div class="field-grid mb-4">
-            <div>
+            <div data-testid="department-head">
                 <div class="field-label">Department Head</div>
                 <div class="field-value">
                     <ClickToEditField TItem="Guid?" @ref="_headField"

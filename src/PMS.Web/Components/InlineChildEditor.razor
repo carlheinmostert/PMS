@@ -1,8 +1,8 @@
 @namespace PMS.Web.Components
 @typeparam TItem
 
-<div class="pms-inline-child-editor" @onkeydown="OnTableKeyDown">
-    <table class="pms-child-table">
+<div class="pms-inline-child-editor" @onkeydown="OnTableKeyDown" data-testid="inline-child-editor">
+    <table class="pms-child-table" data-testid="inline-child-table">
         <thead>
             <tr>
                 @foreach (var col in Columns)
@@ -77,7 +77,7 @@
 
     @if (!ReadOnly)
     {
-        <button type="button" class="pms-child-add-btn" @onclick="AddItem">
+        <button type="button" class="pms-child-add-btn" @onclick="AddItem" data-testid="inline-child-add">
             <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Small" Class="mr-1" />
             @AddLabel
         </button>
@@ -88,8 +88,9 @@
     private RenderFragment RenderReadOnlyCell(ColumnDefinition<TItem> col, TItem item) => __builder =>
     {
         var value = GetCellValue(col, item);
+        var effectiveType = col.GetEffectiveType(item);
 
-        if (col.Type == ColumnType.Boolean)
+        if (effectiveType == ColumnType.Boolean)
         {
             var isTrue = value is true || (value is decimal d && d >= 1m) || (value is int i && i >= 1);
             __builder.OpenElement(0, "span");
@@ -127,7 +128,9 @@
     {
         var value = GetCellValue(col, item);
 
-        switch (col.Type)
+        var effectiveType = col.GetEffectiveType(item);
+
+        switch (effectiveType)
         {
             case ColumnType.Boolean:
             {

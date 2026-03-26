@@ -98,7 +98,7 @@ namespace PMS.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("FlowState")
-                        .HasColumnType("jsonb");
+                        .HasColumnType("text");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");

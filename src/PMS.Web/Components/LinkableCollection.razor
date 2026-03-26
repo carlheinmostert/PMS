@@ -2,7 +2,7 @@
 @typeparam TItem
 
 @* ── Collapsed / Expanded header ── *@
-<div class="pms-linkable-collection">
+<div class="pms-linkable-collection" data-testid="linkable-collection">
     <div class="pms-related-header" @onclick="Toggle" role="button" tabindex="0"
          @onkeydown="@(e => { if (e.Key is "Enter" or " ") Toggle(); })">
         <span class="pms-related-label">@Label</span>
@@ -24,7 +24,7 @@
                 </div>
             }
 
-            <div class="pms-linkable-search">
+            <div class="pms-linkable-search" data-testid="linkable-search">
                 <MudTextField T="string" Value="_searchText" ValueChanged="OnSearchTextChanged"
                               Placeholder="@($"Search to add {Label.ToLower()}...")"
                               Variant="Variant.Outlined" Margin="Margin.Dense"

@@ -21,21 +21,21 @@
         {
             <MudGrid Class="mt-1">
                 <MudItem xs="12" md="8" Class="d-flex align-center">
-                    <MudText Typo="Typo.h4">@PageTitle</MudText>
+                    <MudText Typo="Typo.h4" data-testid="employee-name">@PageTitle</MudText>
                 </MudItem>
                 <MudItem xs="12" md="4" Class="d-flex justify-end align-center gap-2">
                     @if (IsViewMode)
                     {
                         <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Edit"
-                                   OnClick="EnterEditMode">Edit</MudButton>
+                                   OnClick="EnterEditMode" data-testid="edit-button">Edit</MudButton>
                     }
                     @if (IsEditMode)
                     {
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save"
-                                   Disabled="@(_saving || !HasDirtyFields)">
+                                   Disabled="@(_saving || !HasDirtyFields)" data-testid="save-button">
                             @(_saving ? "Saving..." : "Save Changes")
                         </MudButton>
-                        <MudButton Variant="Variant.Text" OnClick="CancelEdit">Cancel</MudButton>
+                        <MudButton Variant="Variant.Text" OnClick="CancelEdit" data-testid="cancel-button">Cancel</MudButton>
                     }
                 </MudItem>
             </MudGrid>
@@ -74,14 +74,14 @@ else
                                       ReadOnly="true" ShowSageTooltip="true" />
                 </div>
             </div>
-            <div>
+            <div data-testid="employee-email">
                 <div class="field-label">Email</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string" Value="@_employee.Email" DisplayText="@_employee.Email"
                                       ReadOnly="true" ShowSageTooltip="true" />
                 </div>
             </div>
-            <div>
+            <div data-testid="employee-title">
                 <div class="field-label">Job Title</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string" Value="@(_employee.Title ?? "—")" DisplayText="@(_employee.Title ?? "—")"
@@ -103,7 +103,7 @@ else
                                       ReadOnly="true" ShowSageTooltip="true" />
                 </div>
             </div>
-            <div>
+            <div data-testid="employee-status">
                 <div class="field-label">Status</div>
                 <div class="field-value">
                     <MudChip T="string" Size="Size.Small" Color="@GetStatusColor(_employee.Status)">@_employee.Status</MudChip>
@@ -118,7 +118,7 @@ else
         @* ── Organisation (inline click-to-edit for Department/Manager) ── *@
         <div class="section-header">Organisation</div>
 
-        <div style="font-size:15px;color:#374151;line-height:2.2">
+        <div style="font-size:15px;color:#374151;line-height:2.2" data-testid="employee-organisation">
             @* Job Title — always read-only *@
             <ClickToEditField TItem="string" Value="@(_employee.Title ?? "No title")"
                               DisplayText="@(_employee.Title ?? "No title")"
@@ -127,7 +127,7 @@ else
             <text> in </text>
 
             @* Department — inline editable for HR Admin *@
-            <ClickToEditField TItem="Guid?" Value="@_employee.DepartmentId"
+            <ClickToEditField TItem="Guid?" data-testid="employee-department" Value="@_employee.DepartmentId"
                               DisplayText="@(_employee.DepartmentName ?? (!_isHrAdmin || IsViewMode ? "\u2014" : "Set department"))"
                               PlaceholderText="Set department"
                               ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="department"
@@ -163,7 +163,7 @@ else
             <text>reports to </text>
 
             @* Manager — inline editable for HR Admin *@
-            <ClickToEditField TItem="Guid?" Value="@_employee.ManagerId"
+            <ClickToEditField TItem="Guid?" data-testid="employee-manager" Value="@_employee.ManagerId"
                               DisplayText="@(_employee.ManagerName ?? (!_isHrAdmin || IsViewMode ? "\u2014" : "Set manager"))"
                               PlaceholderText="Set manager"
                               ReadOnly="@(!_isHrAdmin || IsViewMode)" Label="manager"
@@ -211,7 +211,7 @@ else
         <div class="section-header">System Settings</div>
 
         <div class="field-grid mb-4">
-            <div>
+            <div data-testid="employee-role">
                 <div class="field-label">Role</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string" @ref="_roleField"
@@ -245,7 +245,7 @@ else
                     }
                 </div>
             </div>
-            <div>
+            <div data-testid="employee-phone">
                 <div class="field-label">Phone Number</div>
                 <div class="field-value">
                     <ClickToEditField TItem="string" @ref="_phoneField"
@@ -288,6 +288,65 @@ else
                 </div>
             </div>
         </div>
+
+        @* ── WhatsApp Access (sub-section within System Settings, HR Admin only) ── *@
+        @if (_isHrAdmin)
+        {
+            <div style="border-top: 1px dashed #d1d5db; margin-top: 16px; padding-top: 16px;">
+                <div style="font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 12px;">WhatsApp Access</div>
+                <div class="field-grid">
+                    <div>
+                        <div class="field-label">PIN Status</div>
+                        <div class="field-value">
+                            @if (_employee.HasPinSetup)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">Set up</MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">Not set</MudChip>
+                            }
+                        </div>
+                    </div>
+                    <div>
+                        <div class="field-label">Failed PIN Attempts</div>
+                        <div class="field-value">@_employee.PinFailedAttempts / 3</div>
+                    </div>
+                    <div>
+                        <div class="field-label">Account Locked</div>
+                        <div class="field-value">
+                            @if (_employee.IsPinLocked)
+                            {
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Filled">Locked</MudChip>
+                                @if (_employee.PinLockedUntil.HasValue)
+                                {
+                                    <MudText Typo="Typo.caption" Class="ml-2">until @_employee.PinLockedUntil.Value.ToLocalTime().ToString("HH:mm")</MudText>
+                                }
+                            }
+                            else
+                            {
+                                <span>No</span>
+                            }
+                        </div>
+                    </div>
+                    <div>
+                        <div class="field-label">Actions</div>
+                        <div class="field-value d-flex gap-2">
+                            @if (_employee.HasPinSetup)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Small"
+                                           OnClick="ResetPin">Reset PIN</MudButton>
+                            }
+                            @if (_employee.IsPinLocked)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Warning" Size="Size.Small"
+                                           OnClick="UnlockAccount">Unlock</MudButton>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
 
         <div class="section-divider"></div>
 
@@ -719,6 +778,49 @@ else
     }
 
     private string GetManagerName(EmployeeSummaryModel emp) => emp.ManagerName ?? "nobody";
+
+    // ── WhatsApp Access Actions ──
+
+    private async Task ResetPin()
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "Reset PIN",
+            "This will clear the employee's WhatsApp PIN. They will need to set up a new one on next login.",
+            yesText: "Reset PIN",
+            cancelText: "Cancel");
+        if (confirmed != true) return;
+
+        try
+        {
+            var response = await Http.PutAsync($"api/v1/employees/{EmployeeId}/reset-pin", null);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("PIN has been reset", Severity.Success);
+                await LoadEmployee();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to reset PIN", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
+
+    private async Task UnlockAccount()
+    {
+        try
+        {
+            var response = await Http.PutAsync($"api/v1/employees/{EmployeeId}/unlock", null);
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Account unlocked", Severity.Success);
+                await LoadEmployee();
+                StateHasChanged();
+            }
+            else
+                Snackbar.Add("Failed to unlock account", Severity.Error);
+        }
+        catch (Exception ex) { Snackbar.Add($"Error: {ex.Message}", Severity.Error); }
+    }
 
     // ── Inline click-to-edit: Organisation search/selection ──
 

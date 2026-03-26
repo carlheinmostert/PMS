@@ -11,6 +11,9 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // WhatsApp services
 builder.Services.AddScoped<IConversationFlow, MainMenuFlow>();
 builder.Services.AddScoped<IConversationFlow, GoalProgressFlow>();
+builder.Services.AddScoped<IConversationFlow, GoalDetailFlow>();
+builder.Services.AddScoped<IConversationFlow, SimpleGoalUpdateFlow>();
+builder.Services.AddScoped<IConversationFlow, KrUpdateFlow>();
 builder.Services.AddScoped<ConversationEngine>();
 builder.Services.AddScoped<WhatsAppApiClient>();
 builder.Services.AddScoped<PinAuthService>();

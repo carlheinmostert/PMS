@@ -4,14 +4,46 @@
 @inject NavigationManager Nav
 @inject AuthService AuthService
 @inject ISnackbar Snackbar
+@inject IConfiguration Configuration
 
 <PageTitle>Login — PMS</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
     <MudPaper Class="pa-6" Elevation="3">
-        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-6">PMS Login</MudText>
-        <MudTextField @bind-Value="_email" Label="Email" InputType="InputType.Email" Required="true" Class="mb-4" />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="HandleLogin" Disabled="_loading">
+        <div class="d-flex justify-center align-center gap-2 mb-6">
+            <MudText Typo="Typo.h4">PMS Login</MudText>
+            @if (_quickLoginEnabled)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Dev</MudChip>
+            }
+        </div>
+
+        @if (_quickLoginEnabled)
+        {
+            <MudAutocomplete T="DevUser"
+                             SearchFunc="SearchDevUsers"
+                             ToStringFunc="@(u => u is null ? "" : u.Email)"
+                             ValueChanged="OnQuickLoginSelected"
+                             Label="Email"
+                             Placeholder="Type name or email to search..."
+                             Variant="Variant.Outlined"
+                             Class="mb-4"
+                             MinCharacters="2"
+                             DebounceInterval="300"
+                             data-testid="login-email">
+                <ItemTemplate Context="user">
+                    <div>
+                        <MudText Typo="Typo.body2"><strong>@user.FullName</strong> <span style="color:#6b7280">(@user.Role)</span></MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@user.Email</MudText>
+                    </div>
+                </ItemTemplate>
+            </MudAutocomplete>
+        }
+        else
+        {
+            <MudTextField @bind-Value="_email" Label="Email" InputType="InputType.Email" Required="true" Class="mb-4" data-testid="login-email" />
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" OnClick="HandleLogin" Disabled="_loading" data-testid="login-button">
             @(_loading ? "Signing in..." : "Sign In")
         </MudButton>
     </MudPaper>
@@ -21,9 +53,20 @@
     private string _email = "";
     private bool _loading;
     private string _returnUrl = "/";
+    private bool _quickLoginEnabled;
+
+    private class DevUser
+    {
+        public Guid Id { get; set; }
+        public string FullName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Role { get; set; } = "";
+    }
 
     protected override void OnInitialized()
     {
+        _quickLoginEnabled = string.Equals(Configuration["DevFeatures:QuickLogin"], "true", StringComparison.OrdinalIgnoreCase);
+
         var uri = Nav.ToAbsoluteUri(Nav.Uri);
         var query = uri.Query;
         if (!string.IsNullOrEmpty(query))
@@ -41,6 +84,30 @@
                     _returnUrl = decoded;
             }
         }
+    }
+
+    private async Task<IEnumerable<DevUser>> SearchDevUsers(string search, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(search) || search.Length < 2)
+            return [];
+
+        try
+        {
+            var users = await Http.GetFromJsonAsync<List<DevUser>>(
+                $"api/v1/auth/users?search={Uri.EscapeDataString(search)}", ct);
+            return users ?? [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private async Task OnQuickLoginSelected(DevUser? user)
+    {
+        if (user is null) return;
+        _email = user.Email;
+        await HandleLogin();
     }
 
     private async Task HandleLogin()

@@ -11,7 +11,11 @@ public record EmployeeDetailDto(
     string? DepartmentName, string? ManagerName,
     List<EmployeeSummaryDto> DirectReports,
     int GoalCount,
-    List<GoalSummaryDto> Goals
+    List<GoalSummaryDto> Goals,
+    bool HasPinSetup = false,
+    int PinFailedAttempts = 0,
+    bool IsPinLocked = false,
+    DateTime? PinLockedUntil = null
 );
 
 public record EmployeeSummaryDto(Guid Id, string FullName, string? Title = null);
