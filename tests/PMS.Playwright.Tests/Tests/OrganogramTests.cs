@@ -794,21 +794,27 @@ public class OrganogramTests : PmsPageTest
         // Wait for chart to render
         await Page.WaitForFunctionAsync("() => document.querySelectorAll('.node-foreign-object').length > 0", null, new() { Timeout = 15000 });
 
-        // Check that native d3-org-chart expand buttons are not visible
-        // The native button is typically in .node-button-foreign-object or .node-button-g
-        var nativeButtons = Page.Locator(".node-button-foreign-object");
-        var count = await nativeButtons.CountAsync();
-
-        if (count > 0)
-        {
-            // Buttons exist in DOM but should be hidden (display:none or visibility:hidden)
-            for (var i = 0; i < Math.Min(count, 5); i++)
-            {
-                var isVisible = await nativeButtons.Nth(i).IsVisibleAsync();
-                Assert.False(isVisible, $"Native expand button {i} should be hidden but is visible");
+        // Check native button containers are hidden
+        var hiddenCorrectly = await Page.EvaluateAsync<bool>(@"() => {
+            const buttons = document.querySelectorAll('.node-button-foreign-object, .node-button-g');
+            for (const btn of buttons) {
+                const style = getComputedStyle(btn);
+                // Must be display:none or visibility:hidden or have zero dimensions
+                if (style.display !== 'none' && style.visibility !== 'hidden') {
+                    const rect = btn.getBoundingClientRect();
+                    if (rect.width > 0 || rect.height > 0) return false;
+                }
+                // Also check for overflow content leaking
+                const children = btn.querySelectorAll('*');
+                for (const child of children) {
+                    const childRect = child.getBoundingClientRect();
+                    if (childRect.width > 1 || childRect.height > 1) return false;
+                }
             }
-        }
-        // If count is 0, buttons don't exist in DOM at all -- that's fine too
+            return true;
+        }");
+
+        Assert.True(hiddenCorrectly, "Native d3-org-chart expand/collapse buttons or their content are still visible");
     }
 
     [Fact]
