@@ -155,31 +155,16 @@ public class OrganogramTests : PmsPageTest
 
         // Navigate to dashboard to ensure sidebar renders
         await Page.GotoAsync($"{Fixture.WebBaseUrl}/", new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle, Timeout = 60000 });
-        await Page.WaitForTimeoutAsync(1000);
 
-        // Wait for nav menu to render
-        var navMenu = Page.GetByTestId("nav-menu");
-        if (await navMenu.IsVisibleAsync())
-        {
-            // The Organisation nav group may need to be expanded
-            var orgGroup = Page.GetByTestId("nav-group-organisation");
-            if (await orgGroup.IsVisibleAsync())
-            {
-                // Expand the group by clicking its header
-                var groupHeader = orgGroup.Locator(".mud-nav-link").First;
-                if (await groupHeader.IsVisibleAsync())
-                {
-                    await groupHeader.ClickAsync();
-                    await Page.WaitForTimeoutAsync(500);
-                }
-            }
-        }
-
-        // Check for organogram link — either visible directly or after expanding
+        // Wait for nav menu to fully render with role-based links
+        // The Organisation group has Expanded="true" so the link should be visible
         var orgLink = Page.GetByTestId("nav-organogram")
             .Or(Page.Locator("a[href*='organogram']"))
             .Or(Page.GetByText("Organogram"));
 
+        // Use WaitForAsync with timeout instead of immediate visibility check
+        // to account for async role loading in MainLayout.OnAfterRenderAsync
+        await orgLink.First.WaitForAsync(new() { Timeout = 10000 });
         Assert.True(await orgLink.First.IsVisibleAsync(),
             "Sidebar should contain an Organogram navigation link");
     }
@@ -797,6 +782,33 @@ public class OrganogramTests : PmsPageTest
         // Node should be in the top ~10-25% of viewport (not centered at 50%)
         Assert.True(position >= 0 && position < 0.30,
             $"Expected node near top of viewport (< 30%), but was at {position:P0}");
+    }
+
+    [Fact]
+    public async Task O33_Native_expand_button_hidden_on_cards()
+    {
+        await LoginAsHrAdminAsync();
+        await Page.GotoAsync($"{Fixture.WebBaseUrl}/organogram",
+            new PageGotoOptions { WaitUntil = WaitUntilState.NetworkIdle, Timeout = 60000 });
+
+        // Wait for chart to render
+        await Page.WaitForFunctionAsync("() => document.querySelectorAll('.node-foreign-object').length > 0", null, new() { Timeout = 15000 });
+
+        // Check that native d3-org-chart expand buttons are not visible
+        // The native button is typically in .node-button-foreign-object or .node-button-g
+        var nativeButtons = Page.Locator(".node-button-foreign-object");
+        var count = await nativeButtons.CountAsync();
+
+        if (count > 0)
+        {
+            // Buttons exist in DOM but should be hidden (display:none or visibility:hidden)
+            for (var i = 0; i < Math.Min(count, 5); i++)
+            {
+                var isVisible = await nativeButtons.Nth(i).IsVisibleAsync();
+                Assert.False(isVisible, $"Native expand button {i} should be hidden but is visible");
+            }
+        }
+        // If count is 0, buttons don't exist in DOM at all -- that's fine too
     }
 
     [Fact]
