@@ -9,7 +9,7 @@ public class GoalTests
     /// [G6] New goals default to Draft status
     /// </summary>
     [Fact]
-    public void New_goal_defaults_to_Draft_status()
+    public void G6_New_goal_defaults_to_Draft_status()
     {
         var goal = new Goal { Title = "Ship feature", EmployeeId = Guid.NewGuid() };
         Assert.Equal(GoalStatus.Draft, goal.Status);
@@ -19,7 +19,7 @@ public class GoalTests
     /// [G4] Goal progress calculated from key results
     /// </summary>
     [Fact]
-    public void Goal_progress_calculated_from_key_results()
+    public void G4_Goal_progress_calculated_from_key_results()
     {
         var goal = new Goal { Title = "Q1 Targets", EmployeeId = Guid.NewGuid() };
         goal.KeyResults.Add(new KeyResult { Title = "KR1", TargetValue = 100, CurrentValue = 50, GoalId = goal.Id });
@@ -32,7 +32,7 @@ public class GoalTests
     /// [G4] Manual progress used when no key results
     /// </summary>
     [Fact]
-    public void Goal_with_no_key_results_uses_manual_progress()
+    public void G4_Goal_with_no_key_results_uses_manual_progress()
     {
         var goal = new Goal { Title = "Learn C#", EmployeeId = Guid.NewGuid(), ManualProgress = 40 };
         Assert.Equal(40, goal.CalculatedProgress);

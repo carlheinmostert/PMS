@@ -9,7 +9,7 @@ public class ConversationSessionTests
     /// [WS1] New WhatsApp session defaults to Active status
     /// </summary>
     [Fact]
-    public void New_session_defaults_to_Active()
+    public void WS1_New_session_defaults_to_Active()
     {
         var session = new ConversationSession();
         Assert.Equal(SessionStatus.Active, session.Status);
@@ -19,7 +19,7 @@ public class ConversationSessionTests
     /// [WS2] Session expires after inactivity timeout
     /// </summary>
     [Fact]
-    public void IsExpired_returns_true_after_timeout()
+    public void WS2_IsExpired_returns_true_after_timeout()
     {
         var session = new ConversationSession
         {
@@ -32,7 +32,7 @@ public class ConversationSessionTests
     /// [WS2] Active session not falsely expired within timeout
     /// </summary>
     [Fact]
-    public void IsExpired_returns_false_within_timeout()
+    public void WS2_IsExpired_returns_false_within_timeout()
     {
         var session = new ConversationSession
         {
@@ -45,7 +45,7 @@ public class ConversationSessionTests
     /// [WS2] Expire sets status to Expired and clears flow
     /// </summary>
     [Fact]
-    public void Expire_sets_status_and_clears_flow()
+    public void WS2_Expire_sets_status_and_clears_flow()
     {
         var session = new ConversationSession
         {

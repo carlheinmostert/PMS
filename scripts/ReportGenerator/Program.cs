@@ -381,6 +381,7 @@ sb.AppendLine("## Table of Contents");
 sb.AppendLine();
 sb.AppendLine("- [Summary](#summary)");
 sb.AppendLine("- [Criteria Coverage](#criteria-coverage)");
+sb.AppendLine("- [Internal Tests](#internal-tests)");
 sb.AppendLine("- [All Tests](#all-tests)");
 sb.AppendLine("- [Failures](#failures)");
 sb.AppendLine("- [Manual Verification](#manual-verification)");
@@ -418,12 +419,7 @@ if (tier2Ran)
 else
     sb.AppendLine("| Tier 2: E2E (Playwright) | -- | -- | -- | (skipped) |");
 
-sb.AppendLine($"| **Total** | **{totalPassed}** | **{totalFailed}** | **{totalTotal}** | **{FormatDuration(tier1Duration + tier2Duration)}** |");
-sb.AppendLine();
-sb.AppendLine("---");
-sb.AppendLine();
-
-// Criteria Coverage -- split into mapped and unmapped
+// Criteria Coverage -- split into mapped and internal (pre-compute for summary)
 var allResults = tier1Results.Concat(tier2Results).ToList();
 var mapped = allResults
     .Select(r => new { Result = r, CriteriaId = ExtractCriteriaId(r.TestName) })
@@ -435,10 +431,18 @@ var withCriteria = mapped
     .ThenBy(x => x.Result.TestName)
     .ToList();
 
-var unmapped = mapped
+var internalTests = mapped
     .Where(x => x.CriteriaId == null)
     .OrderBy(x => x.Result.TestName)
     .ToList();
+
+sb.AppendLine($"| **Total** | **{totalPassed}** | **{totalFailed}** | **{totalTotal}** | **{FormatDuration(tier1Duration + tier2Duration)}** |");
+sb.AppendLine();
+sb.AppendLine($"| | Mapped to criteria | Internal | |");
+sb.AppendLine($"| | {withCriteria.Count} | {internalTests.Count} | |");
+sb.AppendLine();
+sb.AppendLine("---");
+sb.AppendLine();
 
 if (withCriteria.Count > 0)
 {
@@ -455,6 +459,29 @@ if (withCriteria.Count > 0)
         var icon = item.Result.Outcome == "Passed" ? "PASS" : "FAIL";
         var desc = criteriaDescriptions.TryGetValue(item.CriteriaId!, out var d) ? d : "";
         sb.AppendLine($"| {item.CriteriaId} | {desc} | {shortName} | {icon} | {FormatTestDuration(item.Result.Duration)} |");
+    }
+    sb.AppendLine();
+    sb.AppendLine("---");
+    sb.AppendLine();
+}
+
+// Internal Tests section
+if (internalTests.Count > 0)
+{
+    sb.AppendLine("## Internal Tests");
+    sb.AppendLine();
+    sb.AppendLine("[^ toc](#table-of-contents)");
+    sb.AppendLine();
+    sb.AppendLine($"Infrastructure and quality tests that verify internal behavior but don't map to acceptance criteria ({internalTests.Count} tests).");
+    sb.AppendLine();
+    sb.AppendLine("| Test | Result | Duration |");
+    sb.AppendLine("|------|--------|----------|");
+
+    foreach (var item in internalTests)
+    {
+        var shortName = ShortenTestName(item.Result.TestName);
+        var icon = item.Result.Outcome == "Passed" ? "PASS" : "FAIL";
+        sb.AppendLine($"| {shortName} | {icon} | {FormatTestDuration(item.Result.Duration)} |");
     }
     sb.AppendLine();
     sb.AppendLine("---");
@@ -496,7 +523,7 @@ foreach (var group in byProject)
         }
         else
         {
-            criteriaCell = "*(unmapped)*";
+            criteriaCell = "*[INTERNAL] Infrastructure/quality test*";
         }
         sb.AppendLine($"| {shortName} | {criteriaCell} | {icon} | {FormatTestDuration(r.Duration)} |");
     }
@@ -567,7 +594,8 @@ sb.AppendLine();
 sb.AppendLine("[^ toc](#table-of-contents)");
 sb.AppendLine();
 sb.AppendLine($"- **Mapped criteria:** {mappedCriteria.Count} distinct criteria IDs found in test names");
-sb.AppendLine($"- **Unmapped tests:** {unmapped.Count} tests without criteria prefix");
+sb.AppendLine($"- **Internal tests:** {internalTests.Count} infrastructure/quality tests (no criteria prefix)");
+sb.AppendLine($"- **Criteria tests:** {withCriteria.Count} tests mapped to acceptance criteria");
 sb.AppendLine($"- **Test projects:** {byProject.Count()}");
 sb.AppendLine($"- **Report generated:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
 sb.AppendLine();
@@ -590,6 +618,7 @@ Console.WriteLine($"  Tier 1: {tier1Passed}/{tier1Total} passed");
 if (tier2Ran)
     Console.WriteLine($"  Tier 2: {tier2Passed}/{tier2Total} passed");
 Console.WriteLine($"  Criteria mapped: {mappedCriteria.Count}");
+Console.WriteLine($"  Internal tests: {internalTests.Count}");
 
 return 0;
 
