@@ -22,6 +22,12 @@ public partial class ClickToEditField<TItem>
     [Parameter] public bool HideCancel { get; set; }
     [Parameter] public string? PlaceholderText { get; set; }
 
+    /// <summary>
+    /// Captures unmatched HTML attributes (e.g., data-testid) so they don't cause rendering exceptions.
+    /// </summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
     public bool IsDirty => !EqualityComparer<TItem>.Default.Equals(Value, _originalValue);
 
     protected override void OnParametersSet()

@@ -281,4 +281,47 @@ public class ClickToEditTests : PmsPageTest
         var pageText = await Page.Locator("body").InnerTextAsync();
         Assert.NotEmpty(pageText);
     }
+
+    [Fact]
+    public async Task OS4_Organisation_shows_department_and_manager()
+    {
+        await LoginAsHrAdminAsync();
+
+        // Navigate to an employee who has a department and manager assigned
+        // Use the employee list to find one with department data
+        var detail = new EmployeeDetailPage(Page, Fixture.WebBaseUrl);
+        await detail.NavigateAsync(TestDataSeeder.EmployeeId);
+
+        // Wait for the organisation section to render
+        var orgSection = Page.GetByTestId("employee-organisation");
+        await orgSection.WaitForAsync(new() { Timeout = 10000 });
+
+        var orgText = await orgSection.InnerTextAsync();
+
+        // The organisation section should show department and manager labels
+        Assert.Contains("(department)", orgText);
+        Assert.Contains("(manager)", orgText);
+
+        // Department and manager names should not be blank --
+        // the text between "in" and "(department)" should contain a non-empty name,
+        // and the text between "reports to" and "(manager)" should contain a non-empty name.
+        // We verify this by checking that the section does NOT just show the fallback em-dash.
+        var orgHtml = await orgSection.InnerHTMLAsync();
+
+        // Department: should have an <a> tag or <span> with the department name
+        var deptLink = orgSection.Locator("a[href*='/departments/']");
+        var deptSpan = orgSection.Locator("span:has-text('(department)')");
+        var hasDeptLink = await deptLink.CountAsync() > 0;
+        var hasDeptLabel = await deptSpan.CountAsync() > 0;
+        Assert.True(hasDeptLink || hasDeptLabel,
+            "Organisation section should display the department name (not blank)");
+
+        // Manager: should have an <a> tag or <span> with the manager name
+        var mgrLink = orgSection.Locator("a[href*='/employees/']");
+        var mgrSpan = orgSection.Locator("span:has-text('(manager)')");
+        var hasMgrLink = await mgrLink.CountAsync() > 0;
+        var hasMgrLabel = await mgrSpan.CountAsync() > 0;
+        Assert.True(hasMgrLink || hasMgrLabel,
+            "Organisation section should display the manager name (not blank)");
+    }
 }

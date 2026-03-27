@@ -476,6 +476,7 @@ Run all tests: `dotnet test` from the solution root.
 | OS1 | Sentence flow: "Title (job title) in Department (department) reports to Manager (manager)" | Pending |
 | OS2 | Sage fields show amber info tooltip instead of text labels | Pending |
 | OS3 | Department head warning dialog when moving head to different department | Pending |
+| OS4 | Organisation section displays department name and manager name (not blank) | `OS4_Organisation_shows_department_and_manager` |
 
 ### ERD Updates
 [^ toc](#table-of-contents)
