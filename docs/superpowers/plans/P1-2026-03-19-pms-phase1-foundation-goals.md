@@ -5354,7 +5354,7 @@ git commit -m "feat: complete WhatsApp PIN auth flow with session management and
 ## Test Matrix & Acceptance Criteria
 [^ toc](#table-of-contents)
 
-See **[Phase 1 Test & Acceptance Criteria](2026-03-19-pms-phase1-test-acceptance.md)** — a separate document tracking:
+See **[Test & Acceptance Criteria](T1-2026-03-19-test-acceptance.md)** — a separate document tracking:
 - All 30 automated tests with pass/fail status
 - Test gaps and priorities
 - Manual acceptance criteria for Web App, API, and WhatsApp (with numbered IDs for easy reference)

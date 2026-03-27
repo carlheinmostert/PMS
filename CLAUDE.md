@@ -97,7 +97,7 @@ When the user reports test feedback (e.g., "G2 works", "S1 is broken"), just ack
 
 The user will batch feedback across multiple messages, then say "update the acceptance criteria" when ready. Only investigate bugs when explicitly asked.
 
-Test & acceptance criteria (product-wide, grows across all phases): `docs/superpowers/plans/T1-2026-03-19-pms-phase1-test-acceptance.md`
+Test & acceptance criteria (product-wide, grows across all phases): `docs/superpowers/plans/T1-2026-03-19-test-acceptance.md`
 
 ## Active work
 
