@@ -101,16 +101,16 @@ Test & acceptance criteria (product-wide, grows across all phases): `docs/superp
 
 ## Active work
 
-- All work on `main` branch. No worktrees.
-- Phase 1 complete: 19 tasks, 68+ tests passing.
-- WhatsApp channel live with interactive messages (reply buttons, list messages).
-- Global `[Authorize]` + role-based access deployed to all controllers.
-- BUG-3 fixed (goal filtering by role), BUG-4 was already fixed.
+- **Phase 1 CLOSED** (2026-03-27). All code on `main` branch, pushed to GitHub.
+- 314+ tests passing (162 Tier 1 + 152 Tier 2 Playwright). 33 manual criteria verified.
+- Code reviewed: all findings fixed except C1 (login auth deferred to Phase 2).
 - Specs: S1-S6, Plans: P1-P3, Test: T1 (single growing document, all phases). All with number prefixes in filenames.
+- WhatsApp channel: 5 flows, interactive messages, calls API via HTTP (PmsApiClient).
 - WhatsApp testing requires Meta Cloud API test account + ngrok tunnel.
 - WhatsApp access token expires every 24 hours — regenerate in Meta dashboard.
 - 5 phases total. Only Phase 1 has a plan so far.
-- Pending: dev quick login feature toggle, automated test coverage expansion, Phase 2 planning.
+- Deferred to Phase 2: C1 real auth, DA1-DA6 deactivation, IP1-IP10 import preview UI, S2/S3/S6 abstraction cleanup.
+- **Next: Phase 2 planning (Performance Reviews).** Remind user to review reference architectures (Frappe HR, Horilla).
 
 ## Design context
 
