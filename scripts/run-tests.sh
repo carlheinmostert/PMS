@@ -8,8 +8,9 @@ cd "$SOLUTION_DIR"
 
 COMMIT=$(git rev-parse --short HEAD)
 DATE=$(date +%Y-%m-%d)
+TIME=$(date +%H%M%S)
 REPORT_DIR="docs/test-reports"
-REPORT_FILE="$REPORT_DIR/test-report-$DATE-$COMMIT.md"
+REPORT_FILE="$REPORT_DIR/test-report-$DATE-$TIME.md"
 RESULTS_DIR="TestResults"
 TIER1_DIR="$RESULTS_DIR/tier1"
 TIER2_DIR="$RESULTS_DIR/tier2"
