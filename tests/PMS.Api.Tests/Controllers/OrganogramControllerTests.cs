@@ -26,10 +26,10 @@ public class OrganogramControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// O32: DeptHead organogram scoped to own department subtree.
+    /// [O32] DeptHead organogram scoped to own department subtree
     /// </summary>
     [Fact]
-    public async Task DeptHead_organogram_scoped_to_department_subtree()
+    public async Task O32_DeptHead_organogram_scoped_to_department_subtree()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();

@@ -32,8 +32,11 @@ public class PinFlowTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
+    /// <summary>
+    /// [WS4] First message prompts for PIN setup
+    /// </summary>
     [Fact]
-    public async Task First_message_prompts_for_pin()
+    public async Task WS4_First_message_prompts_for_pin()
     {
         _fixture.ClearCapturedMessages();
 
@@ -57,8 +60,11 @@ public class PinFlowTests : IAsyncLifetime
         Assert.Equal("pin-setup", session.CurrentFlowId);
     }
 
+    /// <summary>
+    /// [W3] Valid PIN creates PIN and shows menu
+    /// </summary>
     [Fact]
-    public async Task Valid_pin_creates_pin_and_shows_menu()
+    public async Task W3_Valid_pin_creates_pin_and_shows_menu()
     {
         _fixture.ClearCapturedMessages();
 
@@ -95,8 +101,11 @@ public class PinFlowTests : IAsyncLifetime
         Assert.True(employee.HasPinSetup);
     }
 
+    /// <summary>
+    /// [W3] Invalid PIN shows error
+    /// </summary>
     [Fact]
-    public async Task Invalid_pin_shows_error()
+    public async Task W3_Invalid_pin_shows_error()
     {
         _fixture.ClearCapturedMessages();
 

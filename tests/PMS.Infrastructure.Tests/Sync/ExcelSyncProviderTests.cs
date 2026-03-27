@@ -6,8 +6,11 @@ namespace PMS.Infrastructure.Tests.Sync;
 
 public class ExcelImportProviderTests
 {
+    /// <summary>
+    /// [S2] Reads employees from Excel
+    /// </summary>
     [Fact]
-    public async Task Reads_employees_from_Excel()
+    public async Task S2_Reads_employees_from_Excel()
     {
         var path = CreateTestExcel();
         var provider = new ExcelImportProvider(path);
@@ -18,8 +21,11 @@ public class ExcelImportProviderTests
         Assert.Equal("SAGE001", employees[0].SageEmployeeId);
     }
 
+    /// <summary>
+    /// [S2] Reads departments from Excel
+    /// </summary>
     [Fact]
-    public async Task Reads_departments_from_Excel()
+    public async Task S2_Reads_departments_from_Excel()
     {
         var path = CreateTestExcel();
         var provider = new ExcelImportProvider(path);
@@ -29,6 +35,9 @@ public class ExcelImportProviderTests
         Assert.Equal("Engineering", departments[0].Name);
     }
 
+    /// <summary>
+    /// [INTERNAL] Missing departments sheet returns empty list
+    /// </summary>
     [Fact]
     public async Task Returns_empty_when_no_departments_sheet()
     {

@@ -32,8 +32,11 @@ public class NavigationTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
+    /// <summary>
+    /// [WA-NAV] Home from goal flow returns to menu
+    /// </summary>
     [Fact]
-    public async Task Home_from_goal_flow_returns_to_menu()
+    public async Task WA_NAV_Home_from_goal_flow_returns_to_menu()
     {
         _fixture.ClearCapturedMessages();
 
@@ -66,8 +69,11 @@ public class NavigationTests : IAsyncLifetime
         Assert.Equal("main-menu", session.CurrentFlowId);
     }
 
+    /// <summary>
+    /// [WA-NAV] Back from goal detail returns to progress
+    /// </summary>
     [Fact]
-    public async Task Back_from_goal_detail_returns_to_progress()
+    public async Task WA_NAV_Back_from_goal_detail_returns_to_progress()
     {
         _fixture.ClearCapturedMessages();
 
@@ -99,8 +105,11 @@ public class NavigationTests : IAsyncLifetime
         Assert.Equal("goal-progress", session.CurrentFlowId);
     }
 
+    /// <summary>
+    /// [WS3] Message log created for inbound
+    /// </summary>
     [Fact]
-    public async Task Message_log_created_for_inbound()
+    public async Task WS3_Message_log_created_for_inbound()
     {
         _fixture.ClearCapturedMessages();
 

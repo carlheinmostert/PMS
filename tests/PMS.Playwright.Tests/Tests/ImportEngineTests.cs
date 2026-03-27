@@ -23,6 +23,9 @@ public class ImportEngineTests : PmsPageTest
 
     // --- IE: Import Engine Core ---
 
+    /// <summary>
+    /// [IE1] Upload valid Excel shows preview grid
+    /// </summary>
     [Fact]
     public async Task IE1_Upload_valid_excel_shows_preview_grid()
     {
@@ -38,6 +41,9 @@ public class ImportEngineTests : PmsPageTest
             "File input should accept Excel files");
     }
 
+    /// <summary>
+    /// [IE2] Preview shows column mapping indicators
+    /// </summary>
     [Fact]
     public async Task IE2_Preview_shows_column_mapping_indicators()
     {
@@ -59,6 +65,9 @@ public class ImportEngineTests : PmsPageTest
             "Import page should show column mapping or field mapping indicators");
     }
 
+    /// <summary>
+    /// [IE3] Preview shows row action indicators: create, update, skip
+    /// </summary>
     [Fact]
     public async Task IE3_Preview_shows_row_action_indicators_create_update_skip()
     {
@@ -75,6 +84,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [IE4] Preview highlights validation errors in red
+    /// </summary>
     [Fact]
     public async Task IE4_Preview_highlights_validation_errors_in_red()
     {
@@ -97,6 +109,9 @@ public class ImportEngineTests : PmsPageTest
             "Import engine page should be accessible");
     }
 
+    /// <summary>
+    /// [IE5] Apply button disabled when validation errors exist
+    /// </summary>
     [Fact]
     public async Task IE5_Apply_button_disabled_when_validation_errors_exist()
     {
@@ -116,6 +131,9 @@ public class ImportEngineTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [IE6] Apply shows result summary with counts
+    /// </summary>
     [Fact]
     public async Task IE6_Apply_shows_result_summary_with_counts()
     {
@@ -132,6 +150,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [IE7] Export downloads XLSX with all entity data
+    /// </summary>
     [Fact]
     public async Task IE7_Export_downloads_xlsx_with_all_entity_data()
     {
@@ -153,6 +174,9 @@ public class ImportEngineTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [IE8] Import supports multiple sheets
+    /// </summary>
     [Fact]
     public async Task IE8_Import_supports_multiple_sheets()
     {
@@ -169,6 +193,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [IE9] Import detects Excel table boundaries
+    /// </summary>
     [Fact]
     public async Task IE9_Import_detects_excel_table_boundaries()
     {
@@ -185,6 +212,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [IE10] Preview shows diff for update rows
+    /// </summary>
     [Fact]
     public async Task IE10_Preview_shows_diff_for_update_rows()
     {
@@ -201,6 +231,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [IE11] Cancel import returns to clean state
+    /// </summary>
     [Fact]
     public async Task IE11_Cancel_import_returns_to_clean_state()
     {
@@ -222,6 +255,9 @@ public class ImportEngineTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [IE12] Import page shows supported formats
+    /// </summary>
     [Fact]
     public async Task IE12_Import_page_shows_supported_formats()
     {
@@ -240,6 +276,9 @@ public class ImportEngineTests : PmsPageTest
 
     // --- FK: Foreign Key Resolution ---
 
+    /// <summary>
+    /// [FK1] FK columns resolved by name
+    /// </summary>
     [Fact]
     public async Task FK1_FK_columns_resolved_by_name()
     {
@@ -251,6 +290,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK2] FK resolution shows match indicators
+    /// </summary>
     [Fact]
     public async Task FK2_FK_resolution_shows_match_indicators()
     {
@@ -265,6 +307,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK3] Unresolved FK shows warning
+    /// </summary>
     [Fact]
     public async Task FK3_Unresolved_FK_shows_warning()
     {
@@ -279,6 +324,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK4] FK resolution supports Sage ID matching
+    /// </summary>
     [Fact]
     public async Task FK4_FK_resolution_supports_sage_id_matching()
     {
@@ -292,6 +340,9 @@ public class ImportEngineTests : PmsPageTest
             "Import page should support Sage ID-based FK resolution");
     }
 
+    /// <summary>
+    /// [FK5] FK dropdown allows manual resolution
+    /// </summary>
     [Fact]
     public async Task FK5_FK_dropdown_allows_manual_resolution()
     {
@@ -306,6 +357,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK6] FK resolution cascade across sheets
+    /// </summary>
     [Fact]
     public async Task FK6_FK_resolution_cascade_across_sheets()
     {
@@ -314,6 +368,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK7] FK ambiguous match prompts user
+    /// </summary>
     [Fact]
     public async Task FK7_FK_ambiguous_match_prompts_user()
     {
@@ -328,6 +385,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [FK8] FK new reference creation option
+    /// </summary>
     [Fact]
     public async Task FK8_FK_new_reference_creation_option()
     {
@@ -344,6 +404,9 @@ public class ImportEngineTests : PmsPageTest
 
     // --- RM: Row Matching ---
 
+    /// <summary>
+    /// [RM1] Rows matched by Sage Employee ID
+    /// </summary>
     [Fact]
     public async Task RM1_Rows_matched_by_sage_employee_id()
     {
@@ -357,6 +420,9 @@ public class ImportEngineTests : PmsPageTest
             "Import engine should support row matching by Sage Employee ID");
     }
 
+    /// <summary>
+    /// [RM2] Rows matched by email
+    /// </summary>
     [Fact]
     public async Task RM2_Rows_matched_by_email()
     {
@@ -365,6 +431,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM3] Unmatched rows marked as create
+    /// </summary>
     [Fact]
     public async Task RM3_Unmatched_rows_marked_as_create()
     {
@@ -380,6 +449,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM4] Matched rows show update diff
+    /// </summary>
     [Fact]
     public async Task RM4_Matched_rows_show_update_diff()
     {
@@ -394,6 +466,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM5] Identical rows marked as skip
+    /// </summary>
     [Fact]
     public async Task RM5_Identical_rows_marked_as_skip()
     {
@@ -409,6 +484,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM6] Match confidence indicator
+    /// </summary>
     [Fact]
     public async Task RM6_Match_confidence_indicator()
     {
@@ -423,6 +501,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM7] Manual match override
+    /// </summary>
     [Fact]
     public async Task RM7_Manual_match_override()
     {
@@ -437,6 +518,9 @@ public class ImportEngineTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [RM8] Duplicate detection in import
+    /// </summary>
     [Fact]
     public async Task RM8_Duplicate_detection_in_import()
     {

@@ -8,8 +8,11 @@ public class RelatedCollectionTests : MudBlazorTestContext
 {
     private record TestItem(string Name, string Detail);
 
+    /// <summary>
+    /// [FC4] Collapsed by default, no list visible
+    /// </summary>
     [Fact]
-    public void CollapsedByDefault_NoListVisible()
+    public void FC4_CollapsedByDefault_NoListVisible()
     {
         var items = new[] { new TestItem("Alice", "Dept A") };
 
@@ -23,8 +26,11 @@ public class RelatedCollectionTests : MudBlazorTestContext
         Assert.DoesNotContain("pms-related-empty", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC4] Shows count badge
+    /// </summary>
     [Fact]
-    public void ShowsCountBadge()
+    public void FC4_ShowsCountBadge()
     {
         var items = new[] { new TestItem("Alice", "A"), new TestItem("Bob", "B") };
 
@@ -38,8 +44,11 @@ public class RelatedCollectionTests : MudBlazorTestContext
         Assert.Equal("2", badge.TextContent);
     }
 
+    /// <summary>
+    /// [FC4] Click header toggles expanded
+    /// </summary>
     [Fact]
-    public void ClickHeader_TogglesExpanded()
+    public void FC4_ClickHeader_TogglesExpanded()
     {
         var items = new[] { new TestItem("Alice", "A") };
 
@@ -63,8 +72,11 @@ public class RelatedCollectionTests : MudBlazorTestContext
         Assert.DoesNotContain("pms-related-list", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC4] Expanded shows items with display text
+    /// </summary>
     [Fact]
-    public void Expanded_ShowsItemsWithDisplayText()
+    public void FC4_Expanded_ShowsItemsWithDisplayText()
     {
         var items = new[] { new TestItem("Alice", "Dept A"), new TestItem("Bob", "Dept B") };
 
@@ -83,8 +95,11 @@ public class RelatedCollectionTests : MudBlazorTestContext
         Assert.Contains("Dept A", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC4] Expanded empty items shows no items message
+    /// </summary>
     [Fact]
-    public void Expanded_EmptyItems_ShowsNoItemsMessage()
+    public void FC4_Expanded_EmptyItems_ShowsNoItemsMessage()
     {
         var items = Array.Empty<TestItem>();
 

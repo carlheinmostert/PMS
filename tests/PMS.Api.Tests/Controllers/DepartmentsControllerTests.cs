@@ -26,10 +26,10 @@ public class DepartmentsControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// DEP4: Employee role sees only own department in list.
+    /// [DEP4] Employee role sees only own department in list
     /// </summary>
     [Fact]
-    public async Task Employee_sees_only_own_department()
+    public async Task DEP4_Employee_sees_only_own_department()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -60,10 +60,10 @@ public class DepartmentsControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// DEP5: Manager sees own + reports' departments.
+    /// [DEP5] Manager sees own + reports' departments
     /// </summary>
     [Fact]
-    public async Task Manager_sees_own_and_reports_departments()
+    public async Task DEP5_Manager_sees_own_and_reports_departments()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -107,10 +107,10 @@ public class DepartmentsControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// DEP6: DeptHead sees own department subtree.
+    /// [DEP6] DeptHead sees own department subtree
     /// </summary>
     [Fact]
-    public async Task DeptHead_sees_own_department_subtree()
+    public async Task DEP6_DeptHead_sees_own_department_subtree()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -148,10 +148,10 @@ public class DepartmentsControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// DEP7: HRAdmin/Executive sees all departments.
+    /// [DEP7] HRAdmin/Executive sees all departments
     /// </summary>
     [Fact]
-    public async Task HRAdmin_sees_all_departments()
+    public async Task DEP7_HRAdmin_sees_all_departments()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -184,11 +184,10 @@ public class DepartmentsControllerTests : IClassFixture<ApiTestFixture>
     }
 
     /// <summary>
-    /// PERF1: Employee search queries database directly (functional verification).
-    /// Verifies that search filtering works correctly through the API.
+    /// [PERF1] Employee search queries database directly (functional verification)
     /// </summary>
     [Fact]
-    public async Task Employee_search_returns_filtered_results()
+    public async Task PERF1_Employee_search_returns_filtered_results()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();

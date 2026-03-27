@@ -9,6 +9,9 @@ public class DataSyncTests : PmsPageTest
 {
     public DataSyncTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [S1] PMS bulk edit: export, re-upload, preview, apply
+    /// </summary>
     [Fact]
     public async Task S1_PMS_bulk_edit_export_reupload_preview_apply()
     {
@@ -63,6 +66,9 @@ public class DataSyncTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [S2] Sage import: upload, preview, apply
+    /// </summary>
     [Fact]
     public async Task S2_Sage_import_upload_preview_apply()
     {
@@ -87,6 +93,9 @@ public class DataSyncTests : PmsPageTest
             "Sync page should have a visible upload area");
     }
 
+    /// <summary>
+    /// [S3] View sync history
+    /// </summary>
     [Fact]
     public async Task S3_View_sync_history()
     {
@@ -106,6 +115,9 @@ public class DataSyncTests : PmsPageTest
             "Sync history should display a table");
     }
 
+    /// <summary>
+    /// [S4] Auto-detect file type
+    /// </summary>
     [Fact]
     public async Task S4_Auto_detect_file_type()
     {

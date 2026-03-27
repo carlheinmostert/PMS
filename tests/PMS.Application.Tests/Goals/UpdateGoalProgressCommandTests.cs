@@ -10,8 +10,11 @@ public class UpdateGoalProgressCommandTests
 {
     private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
 
+    /// <summary>
+    /// [G4] Manual progress slider persists
+    /// </summary>
     [Fact]
-    public async Task Updates_manual_progress()
+    public async Task G4_Updates_manual_progress()
     {
         var goal = new Goal { Title = "Test", EmployeeId = Guid.NewGuid() };
         _goalRepo.GetByIdAsync(goal.Id, Arg.Any<CancellationToken>(), Arg.Any<System.Linq.Expressions.Expression<Func<Goal, object>>[]>())
@@ -24,8 +27,11 @@ public class UpdateGoalProgressCommandTests
         await _goalRepo.Received(1).UpdateAsync(goal, Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// [G4] KR progress update flows through
+    /// </summary>
     [Fact]
-    public async Task Updates_key_result_current_value()
+    public async Task G4_Updates_key_result_current_value()
     {
         var goal = new Goal { Title = "Test", EmployeeId = Guid.NewGuid() };
         var kr = new KeyResult { Title = "KR1", TargetValue = 100, CurrentValue = 0, GoalId = goal.Id };
@@ -43,6 +49,9 @@ public class UpdateGoalProgressCommandTests
         Assert.Equal(60, kr.CurrentValue);
     }
 
+    /// <summary>
+    /// [INTERNAL] Boolean KR value clamped to 0 or 1 on update
+    /// </summary>
     [Fact]
     public async Task Update_progress_clamps_boolean_kr_to_0_or_1()
     {

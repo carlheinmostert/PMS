@@ -11,8 +11,11 @@ public class MainMenuFlowTests
     private ConversationContext CreateContext(string? flowState = null)
         => new(Guid.NewGuid(), "+27123456789", "main-menu", flowState);
 
+    /// <summary>
+    /// [WA-MENU] Default input shows buttons with three options
+    /// </summary>
     [Fact]
-    public async Task Default_input_shows_buttons_with_three_options()
+    public async Task WA_MENU_Default_input_shows_buttons_with_three_options()
     {
         var result = await _flow.HandleAsync(CreateContext(), "", CancellationToken.None);
 
@@ -24,16 +27,22 @@ public class MainMenuFlowTests
         Assert.Equal("my_feedback", result.Buttons[2].Id);
     }
 
+    /// <summary>
+    /// [WA-GOALS] My goals input routes to goal progress
+    /// </summary>
     [Fact]
-    public async Task My_goals_input_routes_to_goal_progress()
+    public async Task WA_GOALS_My_goals_input_routes_to_goal_progress()
     {
         var result = await _flow.HandleAsync(CreateContext(), "my_goals", CancellationToken.None);
 
         Assert.Equal("goal-progress", result.NextFlowId);
     }
 
+    /// <summary>
+    /// [WA-NAV] Home input routes to main menu
+    /// </summary>
     [Fact]
-    public async Task Home_input_routes_to_main_menu()
+    public async Task WA_NAV_Home_input_routes_to_main_menu()
     {
         // "home" normalizes to "" which shows the menu again
         var result = await _flow.HandleAsync(CreateContext(), "home", CancellationToken.None);
@@ -43,8 +52,11 @@ public class MainMenuFlowTests
         Assert.Equal(3, result.Buttons.Count);
     }
 
+    /// <summary>
+    /// [WA-MENU] Text fallback 1 routes to goal progress
+    /// </summary>
     [Fact]
-    public async Task Text_fallback_1_routes_to_goal_progress()
+    public async Task WA_MENU_Text_fallback_1_routes_to_goal_progress()
     {
         var result = await _flow.HandleAsync(CreateContext(), "1", CancellationToken.None);
 

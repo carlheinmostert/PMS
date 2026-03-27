@@ -18,8 +18,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         new() { Header = "Qty", Type = ColumnType.Number, Width = "80px", GetValue = r => r.Quantity, SetValue = (r, v) => r.Quantity = v is int i ? i : 0 }
     ];
 
+    /// <summary>
+    /// [FC5] Renders table with correct column headers
+    /// </summary>
     [Fact]
-    public void RendersTableWithCorrectColumnHeaders()
+    public void FC5_RendersTableWithCorrectColumnHeaders()
     {
         var items = new List<TestRow> { new() { Name = "Item1", Quantity = 5 } };
 
@@ -32,8 +35,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.Contains(headers, h => h.TextContent.Contains("Qty"));
     }
 
+    /// <summary>
+    /// [FC5] ReadOnly hides add and delete buttons
+    /// </summary>
     [Fact]
-    public void ReadOnly_HidesAddAndDeleteButtons()
+    public void FC5_ReadOnly_HidesAddAndDeleteButtons()
     {
         var items = new List<TestRow> { new() { Name = "Item1", Quantity = 5 } };
 
@@ -46,8 +52,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.DoesNotContain("pms-child-delete-cell", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC5] Not read-only shows add button with custom label
+    /// </summary>
     [Fact]
-    public void NotReadOnly_ShowsAddButtonWithCustomLabel()
+    public void FC5_NotReadOnly_ShowsAddButtonWithCustomLabel()
     {
         var items = new List<TestRow>();
 
@@ -61,8 +70,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.Contains("Add Row", addBtn.TextContent);
     }
 
+    /// <summary>
+    /// [FC5] AddItem increases row count
+    /// </summary>
     [Fact]
-    public void AddItem_IncreasesRowCount()
+    public void FC5_AddItem_IncreasesRowCount()
     {
         var items = new List<TestRow>();
 
@@ -83,8 +95,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.DoesNotContain("No items", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC5] DeleteItem removes row
+    /// </summary>
     [Fact]
-    public void DeleteItem_RemovesRow()
+    public void FC5_DeleteItem_RemovesRow()
     {
         var items = new List<TestRow>
         {
@@ -109,8 +124,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.NotNull(deletedItem);
     }
 
+    /// <summary>
+    /// [FC5] Empty items shows no items message
+    /// </summary>
     [Fact]
-    public void EmptyItems_ShowsNoItemsMessage()
+    public void FC5_EmptyItems_ShowsNoItemsMessage()
     {
         var items = new List<TestRow>();
 
@@ -123,8 +141,11 @@ public class InlineChildEditorTests : MudBlazorTestContext
         Assert.NotNull(emptyCell);
     }
 
+    /// <summary>
+    /// [FC5] ReadOnly cells don't show pencil
+    /// </summary>
     [Fact]
-    public void ReadOnly_CellsDontShowPencil()
+    public void FC5_ReadOnly_CellsDontShowPencil()
     {
         var items = new List<TestRow> { new() { Name = "Item1", Quantity = 5 } };
 

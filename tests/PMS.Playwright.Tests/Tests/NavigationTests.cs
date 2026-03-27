@@ -8,6 +8,9 @@ public class NavigationTests : PmsPageTest
 {
     public NavigationTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [N1] Sidebar shows grouped navigation links
+    /// </summary>
     [Fact]
     public async Task N1_Sidebar_shows_grouped_navigation_links()
     {
@@ -52,6 +55,9 @@ public class NavigationTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [N2] Non-admin users do not see admin section
+    /// </summary>
     [Fact]
     public async Task N2_Non_admin_users_do_not_see_admin_section()
     {

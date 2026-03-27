@@ -21,8 +21,11 @@ public class GoalDeadlineReminderJobTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    /// <summary>
+    /// [NT1] Creates reminder for goals due in 7 days
+    /// </summary>
     [Fact]
-    public async Task Creates_reminder_for_goals_due_in_7_days()
+    public async Task NT1_Creates_reminder_for_goals_due_in_7_days()
     {
         var employee = new Employee { FirstName = "Test", LastName = "User", Email = "test@test.com" };
         _db.Set<Employee>().Add(employee);
@@ -44,8 +47,11 @@ public class GoalDeadlineReminderJobTests : IDisposable
         Assert.Contains("Q1 Target", notifications[0].Subject);
     }
 
+    /// <summary>
+    /// [NT1] Does not create duplicate reminders
+    /// </summary>
     [Fact]
-    public async Task Does_not_create_duplicate_reminders()
+    public async Task NT1_Does_not_create_duplicate_reminders()
     {
         var employee = new Employee { FirstName = "Test", LastName = "User2", Email = "test2@test.com" };
         _db.Set<Employee>().Add(employee);
@@ -67,8 +73,11 @@ public class GoalDeadlineReminderJobTests : IDisposable
         Assert.Single(notifications); // Only one reminder, not two
     }
 
+    /// <summary>
+    /// [NT1] Does not create reminder for goals due beyond 7 days
+    /// </summary>
     [Fact]
-    public async Task Does_not_create_reminder_for_goals_due_beyond_7_days()
+    public async Task NT1_Does_not_create_reminder_for_goals_due_beyond_7_days()
     {
         var employee = new Employee { FirstName = "Test", LastName = "User3", Email = "test3@test.com" };
         _db.Set<Employee>().Add(employee);

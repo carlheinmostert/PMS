@@ -26,8 +26,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         _fixture = fixture;
     }
 
+    /// <summary>
+    /// [A3] Create goal returns 201
+    /// </summary>
     [Fact]
-    public async Task Create_goal_returns_201()
+    public async Task A3_Create_goal_returns_201()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -53,24 +56,33 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         Assert.Equal("Complete Phase 1", goal.Title);
     }
 
+    /// <summary>
+    /// [A4] Get nonexistent goal returns 404
+    /// </summary>
     [Fact]
-    public async Task Get_nonexistent_goal_returns_404()
+    public async Task A4_Get_nonexistent_goal_returns_404()
     {
         var client = _fixture.CreateAuthenticatedClient(Guid.NewGuid(), Role.HRAdmin);
         var response = await client.GetAsync($"/api/v1/goals/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    /// <summary>
+    /// [A20] Unauthenticated request returns 401
+    /// </summary>
     [Fact]
-    public async Task Unauthenticated_request_returns_401()
+    public async Task A20_Unauthenticated_request_returns_401()
     {
         var client = _fixture.CreateClient();
         var response = await client.GetAsync("/api/v1/goals");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /// <summary>
+    /// [A22] Employee sees only own goals
+    /// </summary>
     [Fact]
-    public async Task Employee_sees_only_own_goals()
+    public async Task A22_Employee_sees_only_own_goals()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -94,8 +106,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         Assert.All(goals, g => Assert.Equal(emp1.Id, g.EmployeeId));
     }
 
+    /// <summary>
+    /// [A24] HRAdmin sees all goals
+    /// </summary>
     [Fact]
-    public async Task HRAdmin_sees_all_goals()
+    public async Task A24_HRAdmin_sees_all_goals()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -122,8 +137,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         Assert.Contains(goals, g => g.EmployeeId == emp.Id);
     }
 
+    /// <summary>
+    /// [A25] Employee list filtered by role
+    /// </summary>
     [Fact]
-    public async Task Employee_list_filtered_by_role()
+    public async Task A25_Employee_list_filtered_by_role()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -148,8 +166,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         });
     }
 
+    /// <summary>
+    /// [A3] Create goal with boolean KR via API
+    /// </summary>
     [Fact]
-    public async Task Create_goal_with_boolean_kr_via_api()
+    public async Task A3_Create_goal_with_boolean_kr_via_api()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();
@@ -178,8 +199,11 @@ public class GoalsControllerTests : IClassFixture<ApiTestFixture>
         Assert.Equal(1, kr.TargetValue);
     }
 
+    /// <summary>
+    /// [A6] Update boolean KR clamps value
+    /// </summary>
     [Fact]
-    public async Task Update_boolean_kr_clamps_value()
+    public async Task A6_Update_boolean_kr_clamps_value()
     {
         using var scope = _fixture.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PmsDbContext>();

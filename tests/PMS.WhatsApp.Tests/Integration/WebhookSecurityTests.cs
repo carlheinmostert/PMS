@@ -40,6 +40,9 @@ public class WebhookSecurityTests : IAsyncLifetime
 
     // --- SEC1: Webhook GET validates verify_token ---
 
+    /// <summary>
+    /// [SEC1] Webhook rejects mismatched verify token
+    /// </summary>
     [Fact]
     public async Task SEC1_Webhook_rejects_wrong_verify_token()
     {
@@ -50,6 +53,9 @@ public class WebhookSecurityTests : IAsyncLifetime
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    /// [SEC1] Webhook accepts correct verify token
+    /// </summary>
     [Fact]
     public async Task SEC1_Webhook_accepts_correct_verify_token()
     {
@@ -61,6 +67,9 @@ public class WebhookSecurityTests : IAsyncLifetime
         Assert.Equal("CHALLENGE_123", body);
     }
 
+    /// <summary>
+    /// [SEC1] Webhook rejects non-subscribe mode
+    /// </summary>
     [Fact]
     public async Task SEC1_Webhook_rejects_non_subscribe_mode()
     {
@@ -72,6 +81,9 @@ public class WebhookSecurityTests : IAsyncLifetime
 
     // --- SEC2: Webhook POST rejects unsigned payloads when AppSecret is configured ---
 
+    /// <summary>
+    /// [SEC2] Webhook rejects unsigned POST payload
+    /// </summary>
     [Fact]
     public async Task SEC2_Webhook_rejects_unsigned_payload()
     {
@@ -88,6 +100,9 @@ public class WebhookSecurityTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    /// [SEC2] Webhook rejects invalid HMAC signature
+    /// </summary>
     [Fact]
     public async Task SEC2_Webhook_rejects_invalid_signature()
     {
@@ -112,6 +127,9 @@ public class WebhookSecurityTests : IAsyncLifetime
 
     // --- SEC3: Webhook POST accepts correctly signed payloads ---
 
+    /// <summary>
+    /// [SEC3] Webhook accepts correctly signed payload
+    /// </summary>
     [Fact]
     public async Task SEC3_Webhook_accepts_signed_payload()
     {
@@ -144,6 +162,9 @@ public class WebhookSecurityTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    /// [SEC3] Webhook skips HMAC when AppSecret empty
+    /// </summary>
     [Fact]
     public async Task SEC3_Webhook_skips_hmac_when_AppSecret_not_configured()
     {
@@ -157,6 +178,9 @@ public class WebhookSecurityTests : IAsyncLifetime
 
     // --- SEC4: ConversationSession.AuthToken is encrypted at rest ---
 
+    /// <summary>
+    /// [SEC4] AuthToken encrypted at rest in session
+    /// </summary>
     [Fact]
     public async Task SEC4_AuthToken_encrypted_in_session()
     {

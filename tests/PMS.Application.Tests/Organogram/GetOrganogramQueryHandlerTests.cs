@@ -17,6 +17,9 @@ public class GetOrganogramQueryHandlerTests
         _handler = new GetOrganogramQueryHandler(_employeeRepo, _departmentRepo);
     }
 
+    /// <summary>
+    /// [INTERNAL] Organogram returns employee and department nodes
+    /// </summary>
     [Fact]
     public async Task Handle_ReturnsEmployeeAndDepartmentNodes()
     {
@@ -61,6 +64,9 @@ public class GetOrganogramQueryHandlerTests
         Assert.Contains(result, n => n.NodeType == "employee" && n.Name == "James Nkosi" && n.ParentId == managerId);
     }
 
+    /// <summary>
+    /// [INTERNAL] Department head flag set correctly from HeadId
+    /// </summary>
     [Fact]
     public async Task Handle_SetsIsDepartmentHead_WhenEmployeeIsHead()
     {

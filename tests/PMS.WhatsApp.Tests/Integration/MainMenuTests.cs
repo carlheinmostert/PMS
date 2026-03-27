@@ -32,8 +32,11 @@ public class MainMenuTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
+    /// <summary>
+    /// [WA-MENU] After PIN setup shows main menu buttons
+    /// </summary>
     [Fact]
-    public async Task After_pin_setup_shows_main_menu_buttons()
+    public async Task WA_MENU_After_pin_setup_shows_buttons()
     {
         _fixture.ClearCapturedMessages();
 
@@ -64,8 +67,11 @@ public class MainMenuTests : IAsyncLifetime
         Assert.Contains("my_feedback", buttonIds);
     }
 
+    /// <summary>
+    /// [WA-GOALS] My Goals button transitions to goal progress
+    /// </summary>
     [Fact]
-    public async Task My_goals_button_transitions_to_goal_progress()
+    public async Task WA_GOALS_Button_transitions_to_goal_progress()
     {
         _fixture.ClearCapturedMessages();
 

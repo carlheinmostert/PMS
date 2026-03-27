@@ -8,8 +8,11 @@ public class LinkableCollectionTests : MudBlazorTestContext
 {
     private record TestItem(Guid Id, string Name, string Detail);
 
+    /// <summary>
+    /// [FC7] Collapsed by default
+    /// </summary>
     [Fact]
-    public void CollapsedByDefault()
+    public void FC7_CollapsedByDefault()
     {
         var items = new[] { new TestItem(Guid.NewGuid(), "Alice", "Dept A") };
 
@@ -25,8 +28,11 @@ public class LinkableCollectionTests : MudBlazorTestContext
         Assert.DoesNotContain("pms-linkable-search", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC7] Expanded read-only: no search, no unlink
+    /// </summary>
     [Fact]
-    public void Expanded_ReadOnly_NoSearchNoUnlink()
+    public void FC7_Expanded_ReadOnly_NoSearchNoUnlink()
     {
         var items = new[] { new TestItem(Guid.NewGuid(), "Alice", "Dept A") };
 
@@ -45,8 +51,11 @@ public class LinkableCollectionTests : MudBlazorTestContext
         Assert.DoesNotContain("pms-linkable-remove-btn", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC7] Expanded not read-only shows search bar
+    /// </summary>
     [Fact]
-    public void Expanded_NotReadOnly_ShowsSearchBar()
+    public void FC7_Expanded_NotReadOnly_ShowsSearchBar()
     {
         var items = new[] { new TestItem(Guid.NewGuid(), "Alice", "Dept A") };
 
@@ -65,8 +74,11 @@ public class LinkableCollectionTests : MudBlazorTestContext
         Assert.Contains("pms-linkable-remove-btn", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC7] ReadOnly empty expanded shows no items message
+    /// </summary>
     [Fact]
-    public void ReadOnly_EmptyExpanded_ShowsNoItemsMessage()
+    public void FC7_ReadOnly_EmptyExpanded_ShowsNoItemsMessage()
     {
         var items = Array.Empty<TestItem>();
 
@@ -82,8 +94,11 @@ public class LinkableCollectionTests : MudBlazorTestContext
         Assert.Contains("No items.", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC9] ShowOverrideWarning renders warning div
+    /// </summary>
     [Fact]
-    public void ShowOverrideWarning_RendersWarningDiv()
+    public void FC9_ShowOverrideWarning_RendersWarningDiv()
     {
         var items = new[] { new TestItem(Guid.NewGuid(), "Alice", "Dept A") };
 

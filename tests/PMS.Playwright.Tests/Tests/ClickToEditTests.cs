@@ -25,6 +25,9 @@ public class ClickToEditTests : PmsPageTest
         await detail.ClickEditAsync();
     }
 
+    /// <summary>
+    /// [CE1] View mode: no dashed underlines or edit affordances
+    /// </summary>
     [Fact]
     public async Task CE1_View_mode_no_dashed_underlines_or_edit_affordances()
     {
@@ -38,6 +41,9 @@ public class ClickToEditTests : PmsPageTest
             "View mode should not show click-to-edit editable fields");
     }
 
+    /// <summary>
+    /// [CE2] Edit mode: editable fields show dashed underline
+    /// </summary>
     [Fact]
     public async Task CE2_Edit_mode_editable_fields_show_dashed_underline()
     {
@@ -51,6 +57,9 @@ public class ClickToEditTests : PmsPageTest
             "Edit mode should show click-to-edit editable fields with dashed underlines");
     }
 
+    /// <summary>
+    /// [CE3] Hovering editable field shows pencil and blue background
+    /// </summary>
     [Fact]
     public async Task CE3_Hovering_editable_field_shows_pencil_and_blue_background()
     {
@@ -73,6 +82,9 @@ public class ClickToEditTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [CE4] Clicking editable field transforms to inline input
+    /// </summary>
     [Fact]
     public async Task CE4_Clicking_editable_field_transforms_to_inline_input()
     {
@@ -106,6 +118,9 @@ public class ClickToEditTests : PmsPageTest
             "Clicking a CTE field should transform it to an inline input");
     }
 
+    /// <summary>
+    /// [CE5] X button or Escape cancels inline edit
+    /// </summary>
     [Fact]
     public async Task CE5_X_button_or_escape_cancels_inline_edit()
     {
@@ -128,6 +143,9 @@ public class ClickToEditTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [CE6] Tab key moves to next editable field
+    /// </summary>
     [Fact]
     public async Task CE6_Tab_key_moves_to_next_editable_field()
     {
@@ -143,6 +161,9 @@ public class ClickToEditTests : PmsPageTest
             "Tab should move focus to an interactive element");
     }
 
+    /// <summary>
+    /// [CE7] Modified fields show dirty indicator
+    /// </summary>
     [Fact]
     public async Task CE7_Modified_fields_show_dirty_indicator()
     {
@@ -189,6 +210,9 @@ public class ClickToEditTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [CE8] Save button persists all dirty fields in one API call
+    /// </summary>
     [Fact]
     public async Task CE8_Save_button_persists_all_dirty_fields_in_one_api_call()
     {
@@ -211,6 +235,9 @@ public class ClickToEditTests : PmsPageTest
             "Save button should be visible in edit mode");
     }
 
+    /// <summary>
+    /// [CE9] Sage-owned fields show amber info tooltip
+    /// </summary>
     [Fact]
     public async Task CE9_Sage_owned_fields_show_amber_info_tooltip()
     {
@@ -227,6 +254,9 @@ public class ClickToEditTests : PmsPageTest
             "Sage-owned fields should show amber info tooltip indicators");
     }
 
+    /// <summary>
+    /// [CE10] ReadOnly fields display plain text
+    /// </summary>
     [Fact]
     public async Task CE10_ReadOnly_fields_display_plain_text()
     {
@@ -245,6 +275,9 @@ public class ClickToEditTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [CE11] NavigateUrl fields show as clickable blue link
+    /// </summary>
     [Fact]
     public async Task CE11_NavigateUrl_fields_show_as_clickable_blue_link()
     {
@@ -265,6 +298,9 @@ public class ClickToEditTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [CE12] Placeholder text shown in muted style when value empty
+    /// </summary>
     [Fact]
     public async Task CE12_Placeholder_text_shown_in_muted_style_when_value_empty()
     {
@@ -282,6 +318,9 @@ public class ClickToEditTests : PmsPageTest
         Assert.NotEmpty(pageText);
     }
 
+    /// <summary>
+    /// [OS4] Organisation section shows department and manager
+    /// </summary>
     [Fact]
     public async Task OS4_Organisation_shows_department_and_manager()
     {

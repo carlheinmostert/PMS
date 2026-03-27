@@ -21,8 +21,11 @@ public class SessionExpiryJobTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    /// <summary>
+    /// [WS2] Expires sessions inactive for 30 minutes
+    /// </summary>
     [Fact]
-    public async Task Expires_sessions_inactive_for_30_minutes()
+    public async Task WS2_Expires_sessions_inactive_for_30_minutes()
     {
         var session = new ConversationSession
         {
@@ -43,8 +46,11 @@ public class SessionExpiryJobTests : IDisposable
         Assert.Null(updated.CurrentFlowId);
     }
 
+    /// <summary>
+    /// [WS2] Does not expire recently active sessions
+    /// </summary>
     [Fact]
-    public async Task Does_not_expire_recently_active_sessions()
+    public async Task WS2_Does_not_expire_recently_active_sessions()
     {
         var session = new ConversationSession
         {
@@ -63,8 +69,11 @@ public class SessionExpiryJobTests : IDisposable
         Assert.Equal(SessionStatus.Active, updated!.Status);
     }
 
+    /// <summary>
+    /// [WS2] Does not expire already completed sessions
+    /// </summary>
     [Fact]
-    public async Task Does_not_expire_already_completed_sessions()
+    public async Task WS2_Does_not_expire_already_completed_sessions()
     {
         var session = new ConversationSession
         {

@@ -7,8 +7,11 @@ namespace PMS.Web.Tests.Layout;
 
 public class NavMenuTests : MudBlazorTestContext
 {
+    /// <summary>
+    /// [N2] Employee role sees Dashboard and Goals, no Organisation or Admin
+    /// </summary>
     [Fact]
-    public void EmployeeRole_SeesDashboardAndGoals_NoOrganisationNoAdmin()
+    public void N2_EmployeeRole_SeesDashboardAndGoals_NoAdmin()
     {
         var cut = Render<NavMenu>(p => p
             .Add(x => x.UserRole, UserRole.Employee));
@@ -25,8 +28,11 @@ public class NavMenuTests : MudBlazorTestContext
         Assert.DoesNotContain("Data Sync", markup);
     }
 
+    /// <summary>
+    /// [N2] Manager role sees Dashboard, Organisation, and Goals
+    /// </summary>
     [Fact]
-    public void ManagerRole_SeesDashboardOrganisationAndGoals()
+    public void N2_ManagerRole_SeesDashboardOrganisationAndGoals()
     {
         var cut = Render<NavMenu>(p => p
             .Add(x => x.UserRole, UserRole.Manager));
@@ -43,8 +49,11 @@ public class NavMenuTests : MudBlazorTestContext
         Assert.DoesNotContain("Data Sync", markup);
     }
 
+    /// <summary>
+    /// [N2] HRAdmin role sees all sections including Administration
+    /// </summary>
     [Fact]
-    public void HRAdminRole_SeesAllSectionsIncludingAdministration()
+    public void N2_HRAdminRole_SeesAllSections()
     {
         var cut = Render<NavMenu>(p => p
             .Add(x => x.UserRole, UserRole.HRAdmin));
@@ -60,8 +69,11 @@ public class NavMenuTests : MudBlazorTestContext
         Assert.Contains("Data Sync", markup);
     }
 
+    /// <summary>
+    /// [N2] Executive role sees Dashboard, Organisation, Goals, no Administration
+    /// </summary>
     [Fact]
-    public void ExecutiveRole_SeesDashboardOrganisationGoals_NoAdministration()
+    public void N2_ExecutiveRole_SeesDashboardOrganisationGoals()
     {
         var cut = Render<NavMenu>(p => p
             .Add(x => x.UserRole, UserRole.Executive));

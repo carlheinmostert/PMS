@@ -23,8 +23,11 @@ public class KrUpdateFlowTests
     private ConversationContext CreateContext(string? flowState = null)
         => new(_employeeId, "+27123456789", "goal-update-kr", flowState ?? _goalId.ToString(), "fake-token");
 
+    /// <summary>
+    /// [WA-UPDATE-KR] Empty input shows KR list
+    /// </summary>
     [Fact]
-    public async Task Empty_input_shows_kr_list()
+    public async Task WA_UPDATE_KR_Empty_input_shows_kr_list()
     {
         SetupGoalWithKr(_goalId, _krId, "Ship MVP", "Complete Phase 1", KeyResultUnit.Percentage);
 
@@ -38,8 +41,11 @@ public class KrUpdateFlowTests
         Assert.Equal(_goalId.ToString(), result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-KR] KR guid transitions to value entry
+    /// </summary>
     [Fact]
-    public async Task Kr_guid_input_transitions_to_value_entry()
+    public async Task WA_UPDATE_KR_Guid_transitions_to_value_entry()
     {
         var result = await _flow.HandleAsync(CreateContext(), _krId.ToString(), CancellationToken.None);
 
@@ -47,8 +53,11 @@ public class KrUpdateFlowTests
         Assert.Equal($"{_goalId}|{_krId}", result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-KR] Boolean KR shows yes/no buttons
+    /// </summary>
     [Fact]
-    public async Task Boolean_kr_shows_yes_no_buttons()
+    public async Task WA_UPDATE_KR_Boolean_kr_shows_yes_no_buttons()
     {
         SetupGoalWithKr(_goalId, _krId, "Ship MVP", "Launch complete", KeyResultUnit.Boolean);
 
@@ -63,8 +72,11 @@ public class KrUpdateFlowTests
         Assert.Equal(flowState, result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-KR] Valid number updates KR and returns to goal detail
+    /// </summary>
     [Fact]
-    public async Task Valid_number_updates_kr_and_returns_to_goal_detail()
+    public async Task WA_UPDATE_KR_Valid_number_updates_and_returns()
     {
         SetupGoalWithKr(_goalId, _krId, "Ship MVP", "Complete Phase 1", KeyResultUnit.Percentage);
 
@@ -79,8 +91,11 @@ public class KrUpdateFlowTests
         Assert.Equal(_goalId.ToString(), result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-NAV] Cancel returns to goal detail
+    /// </summary>
     [Fact]
-    public async Task Cancel_returns_to_goal_detail()
+    public async Task WA_NAV_Cancel_returns_to_goal_detail()
     {
         var flowState = $"{_goalId}|{_krId}";
         var result = await _flow.HandleAsync(CreateContext(flowState), "cancel", CancellationToken.None);

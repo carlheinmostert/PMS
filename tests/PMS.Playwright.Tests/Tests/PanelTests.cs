@@ -42,6 +42,9 @@ public class PanelTests : PmsPageTest
         return orgPage;
     }
 
+    /// <summary>
+    /// [PF1] Draggable splitter resizes panel
+    /// </summary>
     [Fact]
     public async Task PF1_Draggable_splitter_resizes_panel()
     {
@@ -79,6 +82,9 @@ public class PanelTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [PF2] Pin toggle keeps panel open
+    /// </summary>
     [Fact]
     public async Task PF2_Pin_toggle_keeps_panel_open()
     {
@@ -112,6 +118,9 @@ public class PanelTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [PF3] Unpinned panel auto-retracts on background click
+    /// </summary>
     [Fact]
     public async Task PF3_Unpinned_panel_auto_retracts_on_background_click()
     {
@@ -138,6 +147,9 @@ public class PanelTests : PmsPageTest
         Assert.Contains("Organogram", pageText);
     }
 
+    /// <summary>
+    /// [PF4] Panel width persisted in localStorage
+    /// </summary>
     [Fact]
     public async Task PF4_Panel_width_persisted_in_localStorage()
     {
@@ -162,6 +174,9 @@ public class PanelTests : PmsPageTest
             "Panel should be visible for width persistence test");
     }
 
+    /// <summary>
+    /// [PF5] Panel header shows Edit/Save/Cancel buttons
+    /// </summary>
     [Fact]
     public async Task PF5_Panel_header_shows_edit_save_cancel_buttons()
     {
@@ -189,6 +204,9 @@ public class PanelTests : PmsPageTest
             "Panel should show Cancel button in edit mode");
     }
 
+    /// <summary>
+    /// [PF6] Closing panel silently refreshes chart
+    /// </summary>
     [Fact]
     public async Task PF6_Closing_panel_silently_refreshes_chart()
     {

@@ -20,6 +20,9 @@ public class RepositoryTests : IDisposable
 
     public void Dispose() => _dbContext.Dispose();
 
+    /// <summary>
+    /// [INTERNAL] Repository AddAsync persists and retrieves entity
+    /// </summary>
     [Fact]
     public async Task AddAsync_persists_entity()
     {
@@ -33,6 +36,9 @@ public class RepositoryTests : IDisposable
         Assert.Equal("Sipho", found.FirstName);
     }
 
+    /// <summary>
+    /// [INTERNAL] Repository FindAsync predicate filtering works
+    /// </summary>
     [Fact]
     public async Task FindAsync_filters_correctly()
     {
@@ -46,6 +52,9 @@ public class RepositoryTests : IDisposable
         Assert.Equal("A", managers[0].FirstName);
     }
 
+    /// <summary>
+    /// [INTERNAL] Global query filter excludes soft-deleted entities
+    /// </summary>
     [Fact]
     public async Task Soft_deleted_entities_are_filtered_by_default()
     {

@@ -32,8 +32,11 @@ public class GoalFlowTests : IAsyncLifetime
         await _fixture.DisposeAsync();
     }
 
+    /// <summary>
+    /// [WA-GOALS] Goal progress shows list message
+    /// </summary>
     [Fact]
-    public async Task Goal_progress_shows_list_message()
+    public async Task WA_GOALS_Progress_shows_list_message()
     {
         _fixture.ClearCapturedMessages();
 
@@ -65,8 +68,11 @@ public class GoalFlowTests : IAsyncLifetime
         Assert.Contains("Safety", firstRowTitle, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [WA-DETAIL] Select goal shows detail
+    /// </summary>
     [Fact]
-    public async Task Select_goal_shows_detail()
+    public async Task WA_DETAIL_Select_goal_shows_detail()
     {
         _fixture.ClearCapturedMessages();
 
@@ -105,8 +111,11 @@ public class GoalFlowTests : IAsyncLifetime
         Assert.Equal(_seed.GoalId.ToString(), session.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-KR] Update progress prompt for KR goal
+    /// </summary>
     [Fact]
-    public async Task Update_progress_prompt_for_kr_goal()
+    public async Task WA_UPDATE_KR_Prompt_for_kr_goal()
     {
         _fixture.ClearCapturedMessages();
 
@@ -133,8 +142,11 @@ public class GoalFlowTests : IAsyncLifetime
         Assert.Contains("key result", bodyText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-KR] Submit KR progress updates goal
+    /// </summary>
     [Fact]
-    public async Task Submit_kr_progress_updates_goal()
+    public async Task WA_UPDATE_KR_Submit_progress_updates_goal()
     {
         _fixture.ClearCapturedMessages();
 

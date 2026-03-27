@@ -4,6 +4,9 @@ namespace PMS.Domain.Tests.Entities;
 
 public class KeyResultTests
 {
+    /// <summary>
+    /// [INTERNAL] KR progress percentage calculated correctly
+    /// </summary>
     [Fact]
     public void Progress_percentage_calculated_correctly()
     {
@@ -11,6 +14,9 @@ public class KeyResultTests
         Assert.Equal(25, kr.ProgressPercentage);
     }
 
+    /// <summary>
+    /// [INTERNAL] KR progress capped at 100%
+    /// </summary>
     [Fact]
     public void Progress_capped_at_100_percent()
     {
@@ -18,6 +24,9 @@ public class KeyResultTests
         Assert.Equal(100, kr.ProgressPercentage);
     }
 
+    /// <summary>
+    /// [INTERNAL] Division by zero handled for KR progress
+    /// </summary>
     [Fact]
     public void Zero_target_returns_zero_progress()
     {
@@ -25,6 +34,9 @@ public class KeyResultTests
         Assert.Equal(0, kr.ProgressPercentage);
     }
 
+    /// <summary>
+    /// [INTERNAL] Boolean KR shows 100% when complete
+    /// </summary>
     [Fact]
     public void Boolean_KR_progress_is_100_when_current_ge_1()
     {
@@ -39,6 +51,9 @@ public class KeyResultTests
         Assert.Equal(100, kr.ProgressPercentage);
     }
 
+    /// <summary>
+    /// [INTERNAL] Boolean KR shows 0% when incomplete
+    /// </summary>
     [Fact]
     public void Boolean_KR_progress_is_0_when_current_is_0()
     {
@@ -53,6 +68,9 @@ public class KeyResultTests
         Assert.Equal(0, kr.ProgressPercentage);
     }
 
+    /// <summary>
+    /// [INTERNAL] Boolean KR ignores target value for progress
+    /// </summary>
     [Fact]
     public void Boolean_KR_progress_ignores_target_value()
     {

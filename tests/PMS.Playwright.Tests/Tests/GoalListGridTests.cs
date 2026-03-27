@@ -9,6 +9,9 @@ public class GoalListGridTests : PmsPageTest
 {
     public GoalListGridTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [GL1] Search across title, employee, status, type
+    /// </summary>
     [Fact]
     public async Task GL1_Search_across_title_employee_status_type()
     {
@@ -36,6 +39,9 @@ public class GoalListGridTests : PmsPageTest
         Assert.Empty(emptyRows);
     }
 
+    /// <summary>
+    /// [GL2] Excel-style column filters on status, type, employee
+    /// </summary>
     [Fact]
     public async Task GL2_Excel_style_column_filters_on_status_type_employee()
     {
@@ -56,6 +62,9 @@ public class GoalListGridTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [GL3] Sortable columns
+    /// </summary>
     [Fact]
     public async Task GL3_Sortable_columns()
     {
@@ -78,6 +87,9 @@ public class GoalListGridTests : PmsPageTest
         Assert.NotNull(rowsDesc);
     }
 
+    /// <summary>
+    /// [GL4] Pagination default 25 and page size options
+    /// </summary>
     [Fact]
     public async Task GL4_Pagination_default_25_and_page_size_options()
     {
@@ -111,6 +123,9 @@ public class GoalListGridTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [GL5] Dense/comfortable toggle
+    /// </summary>
     [Fact]
     public async Task GL5_Dense_comfortable_toggle()
     {
@@ -139,6 +154,9 @@ public class GoalListGridTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [GL6] CSV export
+    /// </summary>
     [Fact]
     public async Task GL6_Csv_export()
     {
@@ -162,6 +180,9 @@ public class GoalListGridTests : PmsPageTest
             $"Expected CSV/Excel download, got: {filename}");
     }
 
+    /// <summary>
+    /// [GL7] Quick actions: view, edit, delete
+    /// </summary>
     [Fact]
     public async Task GL7_Quick_actions_view_edit_delete()
     {
@@ -184,6 +205,9 @@ public class GoalListGridTests : PmsPageTest
             "Expected quick action buttons or menu in grid rows");
     }
 
+    /// <summary>
+    /// [GL8] Progress bars with color coding
+    /// </summary>
     [Fact]
     public async Task GL8_Progress_bars_with_color_coding()
     {
@@ -199,6 +223,9 @@ public class GoalListGridTests : PmsPageTest
         Assert.True(count > 0, "Expected progress bars in the goals grid");
     }
 
+    /// <summary>
+    /// [GL9] Status defaults to active filter
+    /// </summary>
     [Fact]
     public async Task GL9_Status_defaults_to_active_filter()
     {
@@ -219,6 +246,9 @@ public class GoalListGridTests : PmsPageTest
         Assert.True(hasGoals, "Grid should show goals with status information");
     }
 
+    /// <summary>
+    /// [GL10] Row click navigates to goal detail
+    /// </summary>
     [Fact]
     public async Task GL10_Row_click_navigates_to_goal_detail()
     {

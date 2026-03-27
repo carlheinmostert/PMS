@@ -11,6 +11,9 @@ public class EmployeeDirectoryTests : PmsPageTest
 
     // --- E1-E4: Core Employee Features ---
 
+    /// <summary>
+    /// [E1] View searchable table of active employees
+    /// </summary>
     [Fact]
     public async Task E1_View_searchable_table_of_active_employees()
     {
@@ -36,6 +39,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.Contains(searchName, bodyText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [E2] Employee detail shows Sage read-only and PMS editable fields
+    /// </summary>
     [Fact]
     public async Task E2_Employee_detail_shows_sage_readonly_and_pms_editable_fields()
     {
@@ -53,6 +59,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.NotEmpty(fullName);
     }
 
+    /// <summary>
+    /// [E3] Edit PMS-owned fields: role, phone, channel
+    /// </summary>
     [Fact]
     public async Task E3_Edit_pms_owned_fields_role_phone_channel()
     {
@@ -76,6 +85,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         await cancelButton.First.ClickAsync();
     }
 
+    /// <summary>
+    /// [E4] Employee detail shows direct reports and goal summary
+    /// </summary>
     [Fact]
     public async Task E4_Employee_detail_shows_direct_reports_and_goal_summary()
     {
@@ -96,6 +108,9 @@ public class EmployeeDirectoryTests : PmsPageTest
 
     // --- ED1-ED12: Employee Grid Features ---
 
+    /// <summary>
+    /// [ED1] Grid column filters
+    /// </summary>
     [Fact]
     public async Task ED1_Grid_column_filters()
     {
@@ -115,6 +130,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [ED2] Grid sortable columns
+    /// </summary>
     [Fact]
     public async Task ED2_Grid_sortable_columns()
     {
@@ -135,6 +153,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.NotNull(rowsDesc);
     }
 
+    /// <summary>
+    /// [ED3] Grid pagination
+    /// </summary>
     [Fact]
     public async Task ED3_Grid_pagination()
     {
@@ -147,6 +168,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.NotNull(paginationInfo);
     }
 
+    /// <summary>
+    /// [ED4] Grid shows avatars
+    /// </summary>
     [Fact]
     public async Task ED4_Grid_shows_avatars()
     {
@@ -155,6 +179,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         var employeeList = new EmployeeListPage(Page, Fixture.WebBaseUrl);
         await employeeList.NavigateAsync();
 
+
+        // Wait for grid data to load before checking avatars
+        await Page.Locator(".mud-table-body .mud-table-row").First.WaitForAsync(new() { Timeout = 10000 });
         // Avatars are custom inline-styled divs with border-radius:50%, not MudAvatar
         var avatars = Page.Locator(
             ".mud-table-body .mud-avatar, " +
@@ -165,6 +192,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.True(count > 0, "Employee grid should display avatars (circular initials)");
     }
 
+    /// <summary>
+    /// [ED5] Grid shows manager column
+    /// </summary>
     [Fact]
     public async Task ED5_Grid_shows_manager_column()
     {
@@ -178,6 +208,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.Contains("Manager", headerText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [ED6] Grid shows channel indicator
+    /// </summary>
     [Fact]
     public async Task ED6_Grid_shows_channel_indicator()
     {
@@ -193,6 +226,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.True(hasChannel, "Employee grid should show channel indicator column");
     }
 
+    /// <summary>
+    /// [ED7] Grid quick actions
+    /// </summary>
     [Fact]
     public async Task ED7_Grid_quick_actions()
     {
@@ -200,6 +236,9 @@ public class EmployeeDirectoryTests : PmsPageTest
 
         var employeeList = new EmployeeListPage(Page, Fixture.WebBaseUrl);
         await employeeList.NavigateAsync();
+
+        // Wait for grid data to load before checking action buttons
+        await Page.Locator(".mud-table-body .mud-table-row").First.WaitForAsync(new() { Timeout = 10000 });
 
         // Look for action buttons in the first row
         var firstRow = Page.Locator(".mud-table-body .mud-table-row").First;
@@ -213,6 +252,9 @@ public class EmployeeDirectoryTests : PmsPageTest
             "Expected quick action buttons or menu in employee grid rows");
     }
 
+    /// <summary>
+    /// [ED8] Grid CSV export
+    /// </summary>
     [Fact]
     public async Task ED8_Grid_csv_export()
     {
@@ -232,6 +274,9 @@ public class EmployeeDirectoryTests : PmsPageTest
             $"Expected CSV/Excel download, got: {filename}");
     }
 
+    /// <summary>
+    /// [ED9] Grid dense toggle
+    /// </summary>
     [Fact]
     public async Task ED9_Grid_dense_toggle()
     {
@@ -255,6 +300,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [ED10] Grid search
+    /// </summary>
     [Fact]
     public async Task ED10_Grid_search()
     {
@@ -274,6 +322,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.Contains(searchName, bodyText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [ED11] Grid status filter defaults to active
+    /// </summary>
     [Fact]
     public async Task ED11_Grid_status_filter_defaults_active()
     {
@@ -290,6 +341,9 @@ public class EmployeeDirectoryTests : PmsPageTest
         Assert.True(rows.Count >= 3, $"All active employees should be shown by default, found {rows.Count}");
     }
 
+    /// <summary>
+    /// [ED12] Grid organogram link
+    /// </summary>
     [Fact]
     public async Task ED12_Grid_organogram_link()
     {

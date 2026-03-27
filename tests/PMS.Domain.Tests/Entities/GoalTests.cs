@@ -5,6 +5,9 @@ namespace PMS.Domain.Tests.Entities;
 
 public class GoalTests
 {
+    /// <summary>
+    /// [G6] New goals default to Draft status
+    /// </summary>
     [Fact]
     public void New_goal_defaults_to_Draft_status()
     {
@@ -12,6 +15,9 @@ public class GoalTests
         Assert.Equal(GoalStatus.Draft, goal.Status);
     }
 
+    /// <summary>
+    /// [G4] Goal progress calculated from key results
+    /// </summary>
     [Fact]
     public void Goal_progress_calculated_from_key_results()
     {
@@ -22,6 +28,9 @@ public class GoalTests
         Assert.Equal(75, goal.CalculatedProgress);
     }
 
+    /// <summary>
+    /// [G4] Manual progress used when no key results
+    /// </summary>
     [Fact]
     public void Goal_with_no_key_results_uses_manual_progress()
     {
@@ -29,6 +38,9 @@ public class GoalTests
         Assert.Equal(40, goal.CalculatedProgress);
     }
 
+    /// <summary>
+    /// [INTERNAL] Goals default to Individual type
+    /// </summary>
     [Fact]
     public void Goal_defaults_to_Individual_type()
     {

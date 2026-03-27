@@ -5,6 +5,9 @@ namespace PMS.Domain.Tests.Entities;
 
 public class ConversationSessionTests
 {
+    /// <summary>
+    /// [WS1] New WhatsApp session defaults to Active status
+    /// </summary>
     [Fact]
     public void New_session_defaults_to_Active()
     {
@@ -12,6 +15,9 @@ public class ConversationSessionTests
         Assert.Equal(SessionStatus.Active, session.Status);
     }
 
+    /// <summary>
+    /// [WS2] Session expires after inactivity timeout
+    /// </summary>
     [Fact]
     public void IsExpired_returns_true_after_timeout()
     {
@@ -22,6 +28,9 @@ public class ConversationSessionTests
         Assert.True(session.IsExpired(TimeSpan.FromMinutes(30)));
     }
 
+    /// <summary>
+    /// [WS2] Active session not falsely expired within timeout
+    /// </summary>
     [Fact]
     public void IsExpired_returns_false_within_timeout()
     {
@@ -32,6 +41,9 @@ public class ConversationSessionTests
         Assert.False(session.IsExpired(TimeSpan.FromMinutes(30)));
     }
 
+    /// <summary>
+    /// [WS2] Expire sets status to Expired and clears flow
+    /// </summary>
     [Fact]
     public void Expire_sets_status_and_clears_flow()
     {

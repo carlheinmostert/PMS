@@ -20,8 +20,11 @@ public class GoalProgressFlowTests
     private ConversationContext CreateContext(string? flowState = null)
         => new(Guid.NewGuid(), "+27123456789", "goal-progress", flowState, "fake-token");
 
+    /// <summary>
+    /// [WA-GOALS] No goals returns empty message with menu button
+    /// </summary>
     [Fact]
-    public async Task No_goals_returns_empty_message_with_menu_button()
+    public async Task WA_GOALS_No_goals_returns_empty_message()
     {
         _pmsApi.ListGoalsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new List<GoalListItem>());
@@ -33,8 +36,11 @@ public class GoalProgressFlowTests
         Assert.Contains(result.Buttons, b => b.Id == "main_menu");
     }
 
+    /// <summary>
+    /// [WA-GOALS] Goals returned as list message with menu row
+    /// </summary>
     [Fact]
-    public async Task Goals_returned_as_list_message_with_menu_row()
+    public async Task WA_GOALS_Returns_list_message_with_menu_row()
     {
         var employeeId = Guid.NewGuid();
         var goals = new List<GoalListItem>
@@ -57,8 +63,11 @@ public class GoalProgressFlowTests
         Assert.Equal("Main Menu", rows[^1].Title);
     }
 
+    /// <summary>
+    /// [WA-DETAIL] Goal guid routes to goal detail with flow state
+    /// </summary>
     [Fact]
-    public async Task Goal_guid_input_routes_to_goal_detail_with_flow_state()
+    public async Task WA_DETAIL_Goal_guid_routes_to_detail()
     {
         var goalId = Guid.NewGuid();
 
@@ -68,16 +77,22 @@ public class GoalProgressFlowTests
         Assert.Equal(goalId.ToString(), result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-NAV] Home routes to main menu
+    /// </summary>
     [Fact]
-    public async Task Home_routes_to_main_menu()
+    public async Task WA_NAV_Home_routes_to_main_menu()
     {
         var result = await _flow.HandleAsync(CreateContext(), "home", CancellationToken.None);
 
         Assert.Equal("main-menu", result.NextFlowId);
     }
 
+    /// <summary>
+    /// [WA-NAV] Main menu text routes to main menu
+    /// </summary>
     [Fact]
-    public async Task Main_menu_text_routes_to_main_menu()
+    public async Task WA_NAV_Main_menu_text_routes_to_main_menu()
     {
         var result = await _flow.HandleAsync(CreateContext(), "main_menu", CancellationToken.None);
 

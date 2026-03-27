@@ -18,8 +18,11 @@ public class WebhookBasicTests : IClassFixture<WhatsAppTestFixture>
         _client = fixture.CreateClient();
     }
 
+    /// <summary>
+    /// [W4] Webhook verification returns challenge
+    /// </summary>
     [Fact]
-    public async Task Webhook_verification_returns_challenge()
+    public async Task W4_Webhook_verification_returns_challenge()
     {
         // GET /webhook?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=CHALLENGE_123
         var response = await _client.GetAsync(
@@ -30,8 +33,11 @@ public class WebhookBasicTests : IClassFixture<WhatsAppTestFixture>
         Assert.Equal("CHALLENGE_123", body);
     }
 
+    /// <summary>
+    /// [WA-STATUS] Status notification returns 200 without processing
+    /// </summary>
     [Fact]
-    public async Task Status_notification_returns_200_without_processing()
+    public async Task WA_STATUS_Returns_200_without_processing()
     {
         _fixture.ClearCapturedMessages();
 
@@ -51,6 +57,9 @@ public class WebhookBasicTests : IClassFixture<WhatsAppTestFixture>
         // (status notifications don't have a phone number to look up).
     }
 
+    /// <summary>
+    /// [INTERNAL] Unregistered phone gets not-registered message
+    /// </summary>
     [Fact]
     public async Task Unknown_phone_returns_not_registered_message()
     {

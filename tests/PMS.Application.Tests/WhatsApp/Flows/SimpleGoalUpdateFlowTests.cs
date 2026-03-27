@@ -22,8 +22,11 @@ public class SimpleGoalUpdateFlowTests
     private ConversationContext CreateContext()
         => new(_employeeId, "+27123456789", "goal-update-simple", _goalId.ToString(), "fake-token");
 
+    /// <summary>
+    /// [WA-UPDATE-SIMPLE] Shows prompt with cancel button
+    /// </summary>
     [Fact]
-    public async Task Empty_input_shows_prompt_with_cancel_button()
+    public async Task WA_UPDATE_SIMPLE_Shows_prompt_with_cancel()
     {
         SetupGoal(_goalId, "Ship MVP", 50);
 
@@ -36,8 +39,11 @@ public class SimpleGoalUpdateFlowTests
         Assert.Equal(_goalId.ToString(), result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-SIMPLE] Valid number updates progress and returns to goal detail
+    /// </summary>
     [Fact]
-    public async Task Valid_number_updates_progress_and_returns_to_goal_detail()
+    public async Task WA_UPDATE_SIMPLE_Valid_number_updates_progress()
     {
         _pmsApi.UpdateGoalProgressAsync(Arg.Any<string>(), _goalId, Arg.Any<GoalProgressUpdate>(), Arg.Any<CancellationToken>())
             .Returns(true);
@@ -49,8 +55,11 @@ public class SimpleGoalUpdateFlowTests
         Assert.Equal(_goalId.ToString(), result.FlowState);
     }
 
+    /// <summary>
+    /// [WA-UPDATE-SIMPLE] Invalid input shows error message
+    /// </summary>
     [Fact]
-    public async Task Invalid_input_shows_error_message()
+    public async Task WA_UPDATE_SIMPLE_Invalid_input_shows_error()
     {
         SetupGoal(_goalId, "Ship MVP", 50);
 
@@ -61,8 +70,11 @@ public class SimpleGoalUpdateFlowTests
         Assert.Contains(result.Buttons, b => b.Id == "cancel");
     }
 
+    /// <summary>
+    /// [WA-NAV] Cancel returns to goal detail with flow state
+    /// </summary>
     [Fact]
-    public async Task Cancel_returns_to_goal_detail_with_flow_state()
+    public async Task WA_NAV_Cancel_returns_to_goal_detail_with_state()
     {
         var result = await _flow.HandleAsync(CreateContext(), "cancel", CancellationToken.None);
 

@@ -7,8 +7,11 @@ namespace PMS.Web.Tests.Components;
 
 public class ClickToEditFieldTests : MudBlazorTestContext
 {
+    /// <summary>
+    /// [CE10] ReadOnly renders bold text, no pencil icon
+    /// </summary>
     [Fact]
-    public void ReadOnly_RendersBoldText_NoPencil()
+    public void CE10_ReadOnly_RendersBoldText_NoPencil()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.ReadOnly, true)
@@ -21,8 +24,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("Alice Smith", cut.Markup);
     }
 
+    /// <summary>
+    /// [CE3] Not read-only shows editable span with pencil
+    /// </summary>
     [Fact]
-    public void NotReadOnly_NotEditing_ShowsEditableSpanWithPencil()
+    public void CE3_NotReadOnly_ShowsEditableSpanWithPencil()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.ReadOnly, false)
@@ -37,8 +43,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.NotNull(pencil);
     }
 
+    /// <summary>
+    /// [CE4] IsEditing renders edit template and cancel button
+    /// </summary>
     [Fact]
-    public void IsEditing_RendersEditTemplateAndCancelButton()
+    public void CE4_IsEditing_RendersEditTemplateAndCancelButton()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.IsEditing, true)
@@ -54,8 +63,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         cut.Find(".cte-cancel"); // cancel button present
     }
 
+    /// <summary>
+    /// [CE5] Cancel reverts value and fires ValueChanged
+    /// </summary>
     [Fact]
-    public void Cancel_RevertsValueAndFiresValueChanged()
+    public void CE5_Cancel_RevertsValueAndFiresValueChanged()
     {
         var changedValue = (string?)null;
         var editingState = true;
@@ -88,8 +100,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.False(editingState);
     }
 
+    /// <summary>
+    /// [CE7] IsDirty true when value changed from original
+    /// </summary>
     [Fact]
-    public void IsDirty_TrueWhenValueChangedFromOriginal()
+    public void CE7_IsDirty_TrueWhenValueChanged()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.Value, "Original")
@@ -110,8 +125,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("cte-dirty", cut.Markup);
     }
 
+    /// <summary>
+    /// [CE7] IsDirty false after MarkSaved
+    /// </summary>
     [Fact]
-    public void IsDirty_FalseAfterMarkSaved()
+    public void CE7_IsDirty_FalseAfterMarkSaved()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.Value, "Original")
@@ -139,8 +157,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.DoesNotContain("cte-dirty", cut.Markup);
     }
 
+    /// <summary>
+    /// [CE7] Dirty indicator shown when dirty
+    /// </summary>
     [Fact]
-    public void DirtyIndicator_ShownWhenDirty()
+    public void CE7_DirtyIndicator_ShownWhenDirty()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.Value, "Original")
@@ -159,8 +180,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("Modified", dirty.GetAttribute("title")!);
     }
 
+    /// <summary>
+    /// [CE11] ReadOnly with NavigateUrl renders anchor link
+    /// </summary>
     [Fact]
-    public void ReadOnly_WithNavigateUrl_RendersAnchorLink()
+    public void CE11_ReadOnly_WithNavigateUrl_RendersAnchorLink()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.ReadOnly, true)
@@ -172,8 +196,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("Alice Smith", link.TextContent);
     }
 
+    /// <summary>
+    /// [CE12] PlaceholderText shown in placeholder span
+    /// </summary>
     [Fact]
-    public void PlaceholderText_ShownInPlaceholderSpan()
+    public void CE12_PlaceholderText_ShownInPlaceholderSpan()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.ReadOnly, false)
@@ -185,8 +212,11 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("Click to set", placeholder.TextContent);
     }
 
+    /// <summary>
+    /// [CE9] ShowSageTooltip renders amber icon
+    /// </summary>
     [Fact]
-    public void ShowSageTooltip_RendersAmberIcon()
+    public void CE9_ShowSageTooltip_RendersAmberIcon()
     {
         var cut = Render<ClickToEditField<string>>(p => p
             .Add(x => x.ReadOnly, true)
@@ -197,6 +227,9 @@ public class ClickToEditFieldTests : MudBlazorTestContext
         Assert.Contains("#d97706", cut.Markup);
     }
 
+    /// <summary>
+    /// [INTERNAL] HideCancel parameter hides cancel button
+    /// </summary>
     [Fact]
     public void HideCancel_HidesCancelButtonInEditingMode()
     {

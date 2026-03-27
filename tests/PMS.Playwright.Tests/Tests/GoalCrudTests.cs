@@ -9,6 +9,9 @@ public class GoalCrudTests : PmsPageTest
 {
     public GoalCrudTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [G1] View goals table with status, type, progress, due date
+    /// </summary>
     [Fact]
     public async Task G1_View_goals_table_with_status_type_progress_duedate()
     {
@@ -35,6 +38,9 @@ public class GoalCrudTests : PmsPageTest
             "Expected a due date column in the grid");
     }
 
+    /// <summary>
+    /// [G2] Create new goal with all fields
+    /// </summary>
     [Fact]
     public async Task G2_Create_new_goal_with_all_fields()
     {
@@ -55,6 +61,9 @@ public class GoalCrudTests : PmsPageTest
         Assert.DoesNotContain("/new", Page.Url);
     }
 
+    /// <summary>
+    /// [G3] Edit existing goal fields
+    /// </summary>
     [Fact]
     public async Task G3_Edit_existing_goal_fields()
     {
@@ -104,6 +113,9 @@ public class GoalCrudTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [G4] Update goal progress via slider or key results
+    /// </summary>
     [Fact]
     public async Task G4_Update_goal_progress_via_slider_or_key_results()
     {
@@ -123,6 +135,9 @@ public class GoalCrudTests : PmsPageTest
             "Goal should show overall progress");
     }
 
+    /// <summary>
+    /// [G5] Delete goal with confirmation dialog
+    /// </summary>
     [Fact]
     public async Task G5_Delete_goal_with_confirmation_dialog()
     {
@@ -161,6 +176,9 @@ public class GoalCrudTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [G6] New goals default to Draft status
+    /// </summary>
     [Fact]
     public async Task G6_New_goals_default_to_draft_status()
     {
@@ -175,6 +193,9 @@ public class GoalCrudTests : PmsPageTest
         Assert.Contains("Draft", statusText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [G7] User only sees goals scoped to them
+    /// </summary>
     [Fact]
     public async Task G7_User_only_sees_goals_scoped_to_them()
     {

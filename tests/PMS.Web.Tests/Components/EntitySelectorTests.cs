@@ -8,8 +8,11 @@ public class EntitySelectorTests : MudBlazorTestContext
 {
     private record TestEntity(Guid Id, string Name, string Detail);
 
+    /// <summary>
+    /// [FC1] ReadOnly with value shows display text
+    /// </summary>
     [Fact]
-    public void ReadOnly_WithValue_ShowsDisplayText()
+    public void FC1_ReadOnly_WithValue_ShowsDisplayText()
     {
         var id = Guid.NewGuid();
 
@@ -25,8 +28,11 @@ public class EntitySelectorTests : MudBlazorTestContext
         Assert.Contains("field-value", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC1] ReadOnly with no value shows dash
+    /// </summary>
     [Fact]
-    public void ReadOnly_NoValue_ShowsDash()
+    public void FC1_ReadOnly_NoValue_ShowsDash()
     {
         var cut = Render<EntitySelector<TestEntity>>(p => p
             .Add(x => x.ReadOnly, true)
@@ -36,8 +42,11 @@ public class EntitySelectorTests : MudBlazorTestContext
         Assert.Contains("--", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC3] ReadOnly with SageLabel shows Synced from Sage
+    /// </summary>
     [Fact]
-    public void ReadOnly_WithSageLabel_ShowsSyncedFromSage()
+    public void FC3_ReadOnly_WithSageLabel_ShowsSyncedFromSage()
     {
         var id = Guid.NewGuid();
 
@@ -52,8 +61,11 @@ public class EntitySelectorTests : MudBlazorTestContext
         Assert.Contains("Synced from Sage", cut.Markup);
     }
 
+    /// <summary>
+    /// [FC2] Not read-only renders MudAutocomplete
+    /// </summary>
     [Fact]
-    public void NotReadOnly_RendersMudAutocomplete()
+    public void FC2_NotReadOnly_RendersMudAutocomplete()
     {
         var cut = Render<EntitySelector<TestEntity>>(p => p
             .Add(x => x.ReadOnly, false)
@@ -67,8 +79,11 @@ public class EntitySelectorTests : MudBlazorTestContext
         Assert.Contains("input", cut.Markup.ToLower());
     }
 
+    /// <summary>
+    /// [FC3] ShowOverrideWarning renders amber tooltip
+    /// </summary>
     [Fact]
-    public void ShowOverrideWarning_RendersAmberTooltip()
+    public void FC3_ShowOverrideWarning_RendersAmberTooltip()
     {
         var cut = Render<EntitySelector<TestEntity>>(p => p
             .Add(x => x.ReadOnly, false)
@@ -80,6 +95,9 @@ public class EntitySelectorTests : MudBlazorTestContext
         Assert.Contains("#d97706", cut.Markup);
     }
 
+    /// <summary>
+    /// [INTERNAL] EntitySelector Clear resets value to null
+    /// </summary>
     [Fact]
     public async Task Clear_SetsValueToNull()
     {

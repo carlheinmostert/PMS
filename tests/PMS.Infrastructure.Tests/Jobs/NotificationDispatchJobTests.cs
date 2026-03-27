@@ -21,8 +21,11 @@ public class NotificationDispatchJobTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
+    /// <summary>
+    /// [NT2] Dispatches pending notifications
+    /// </summary>
     [Fact]
-    public async Task Dispatches_pending_notifications()
+    public async Task NT2_Dispatches_pending_notifications()
     {
         _db.Notifications.Add(new Notification
         {
@@ -40,8 +43,11 @@ public class NotificationDispatchJobTests : IDisposable
         Assert.Equal(NotificationStatus.Sent, notification.Status);
     }
 
+    /// <summary>
+    /// [NT2] Ignores already sent notifications
+    /// </summary>
     [Fact]
-    public async Task Ignores_already_sent_notifications()
+    public async Task NT2_Ignores_already_sent_notifications()
     {
         var notification = new Notification
         {

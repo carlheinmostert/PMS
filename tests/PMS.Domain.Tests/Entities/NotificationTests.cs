@@ -5,6 +5,9 @@ namespace PMS.Domain.Tests.Entities;
 
 public class NotificationTests
 {
+    /// <summary>
+    /// [NT4] New notification defaults to Pending status
+    /// </summary>
     [Fact]
     public void New_notification_defaults_to_Pending()
     {
@@ -12,6 +15,9 @@ public class NotificationTests
         Assert.Equal(NotificationStatus.Pending, notification.Status);
     }
 
+    /// <summary>
+    /// [NT3] Failed notification retryable under max retries
+    /// </summary>
     [Fact]
     public void CanRetry_true_when_failed_under_max()
     {
@@ -19,6 +25,9 @@ public class NotificationTests
         Assert.True(notification.CanRetry);
     }
 
+    /// <summary>
+    /// [NT3] Notification not retryable at max retries
+    /// </summary>
     [Fact]
     public void CanRetry_false_when_max_retries_exceeded()
     {
@@ -26,6 +35,9 @@ public class NotificationTests
         Assert.False(notification.CanRetry);
     }
 
+    /// <summary>
+    /// [NT3] MarkFailed increments retry counter
+    /// </summary>
     [Fact]
     public void MarkFailed_increments_retry_count()
     {
@@ -36,6 +48,9 @@ public class NotificationTests
         Assert.Equal("Timeout", notification.FailureReason);
     }
 
+    /// <summary>
+    /// [NT4] MarkSent updates status to Sent with timestamp
+    /// </summary>
     [Fact]
     public void MarkSent_sets_status_and_timestamp()
     {

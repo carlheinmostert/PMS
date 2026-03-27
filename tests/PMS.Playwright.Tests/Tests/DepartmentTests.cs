@@ -9,6 +9,9 @@ public class DepartmentTests : PmsPageTest
 {
     public DepartmentTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [DEP1] View department tree and selected detail
+    /// </summary>
     [Fact]
     public async Task DEP1_View_department_tree_and_selected_detail()
     {
@@ -33,6 +36,9 @@ public class DepartmentTests : PmsPageTest
         Assert.True(hasDeptName, "Clicking a department should show detail panel with department info");
     }
 
+    /// <summary>
+    /// [DEP2] Department detail shows employees and head
+    /// </summary>
     [Fact]
     public async Task DEP2_Department_detail_shows_employees_and_head()
     {
@@ -53,6 +59,9 @@ public class DepartmentTests : PmsPageTest
         Assert.Contains("Employees", pageText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [DEP3] Edit department head assignment
+    /// </summary>
     [Fact]
     public async Task DEP3_Edit_department_head_assignment()
     {

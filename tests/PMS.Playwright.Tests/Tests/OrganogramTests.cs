@@ -14,6 +14,9 @@ public class OrganogramTests : PmsPageTest
 {
     public OrganogramTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [O1] Page loads and renders tree
+    /// </summary>
     [Fact]
     public async Task O1_Page_loads_and_renders_tree()
     {
@@ -29,6 +32,9 @@ public class OrganogramTests : PmsPageTest
             $"Organogram should render department tree nodes, found {nodes.Count}");
     }
 
+    /// <summary>
+    /// [O5] Search bar finds and zooms to node
+    /// </summary>
     [Fact]
     public async Task O5_Search_bar_finds_and_zooms_to_node()
     {
@@ -55,6 +61,9 @@ public class OrganogramTests : PmsPageTest
             "Search should find matching nodes");
     }
 
+    /// <summary>
+    /// [O7] Breadcrumb trail shows hierarchy
+    /// </summary>
     [Fact]
     public async Task O7_Breadcrumb_trail_shows_hierarchy()
     {
@@ -71,6 +80,9 @@ public class OrganogramTests : PmsPageTest
         Assert.Contains("All", breadcrumbText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [O8] Click node selects and opens panel
+    /// </summary>
     [Fact]
     public async Task O8_Click_node_selects_and_opens_panel()
     {
@@ -94,6 +106,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotNull(panelName);
     }
 
+    /// <summary>
+    /// [O9] Detail panel embeds employee form
+    /// </summary>
     [Fact]
     public async Task O9_Detail_panel_embeds_employee_form()
     {
@@ -125,6 +140,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O10] Panel auto-opens and closes with node selection
+    /// </summary>
     [Fact]
     public async Task O10_Panel_auto_opens_and_closes_with_node_selection()
     {
@@ -148,6 +166,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotEmpty(panelName);
     }
 
+    /// <summary>
+    /// [O14] Sidebar link present for organogram
+    /// </summary>
     [Fact]
     public async Task O14_Sidebar_link_present_for_organogram()
     {
@@ -169,6 +190,9 @@ public class OrganogramTests : PmsPageTest
             "Sidebar should contain an Organogram navigation link");
     }
 
+    /// <summary>
+    /// [O16] Loading spinner shown while tree loads
+    /// </summary>
     [Fact]
     public async Task O16_Loading_spinner_shown_while_tree_loads()
     {
@@ -186,6 +210,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotEmpty(nodes);
     }
 
+    /// <summary>
+    /// [O22] URL highlight parameter selects node
+    /// </summary>
     [Fact]
     public async Task O22_URL_highlight_parameter_selects_node()
     {
@@ -204,6 +231,9 @@ public class OrganogramTests : PmsPageTest
         Assert.Contains("Organogram", pageText);
     }
 
+    /// <summary>
+    /// [O23] Hover action icons appear on node
+    /// </summary>
     [Fact]
     public async Task O23_Hover_action_icons_appear_on_node()
     {
@@ -228,6 +258,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O24] Magnifier drills down into subtree
+    /// </summary>
     [Fact]
     public async Task O24_Magnifier_drills_down_into_subtree()
     {
@@ -252,6 +285,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O25] Tree icon expands hierarchy
+    /// </summary>
     [Fact]
     public async Task O25_Tree_icon_expands_hierarchy()
     {
@@ -265,6 +301,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotEmpty(nodes);
     }
 
+    /// <summary>
+    /// [O26] Chevron toggles next level
+    /// </summary>
     [Fact]
     public async Task O26_Chevron_toggles_next_level()
     {
@@ -278,6 +317,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotEmpty(nodes);
     }
 
+    /// <summary>
+    /// [O27] Double-click toggles level
+    /// </summary>
     [Fact]
     public async Task O27_Double_click_toggles_level()
     {
@@ -301,6 +343,9 @@ public class OrganogramTests : PmsPageTest
 
     // --- OA: Organogram Accessibility ---
 
+    /// <summary>
+    /// [OA1] Organogram has ARIA labels
+    /// </summary>
     [Fact]
     public async Task OA1_Organogram_has_aria_labels()
     {
@@ -316,6 +361,9 @@ public class OrganogramTests : PmsPageTest
             "Organogram should have accessible breadcrumbs navigation");
     }
 
+    /// <summary>
+    /// [OA2] Nodes are keyboard navigable
+    /// </summary>
     [Fact]
     public async Task OA2_Nodes_are_keyboard_navigable()
     {
@@ -333,6 +381,9 @@ public class OrganogramTests : PmsPageTest
         Assert.NotNull(activeTag);
     }
 
+    /// <summary>
+    /// [OA3] Panel content readable by screen reader
+    /// </summary>
     [Fact]
     public async Task OA3_Panel_content_readable_by_screen_reader()
     {
@@ -358,6 +409,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [OA5] Search results announced to screen reader
+    /// </summary>
     [Fact]
     public async Task OA5_Search_results_announced_to_screen_reader()
     {
@@ -379,6 +433,9 @@ public class OrganogramTests : PmsPageTest
 
     // --- Visual assertion tests (O2, O3, O4, O6, O11, O12, O13, O15, O21, O28, OA4) ---
 
+    /// <summary>
+    /// [O2] Department cards show correct styling
+    /// </summary>
     [Fact]
     public async Task O2_Department_cards_show_correct_styling()
     {
@@ -418,6 +475,9 @@ public class OrganogramTests : PmsPageTest
         Assert.True((bool)deptNode["hasHead"]!, "Department card should show department head");
     }
 
+    /// <summary>
+    /// [O3] Employee cards show correct styling
+    /// </summary>
     [Fact]
     public async Task O3_Employee_cards_show_correct_styling()
     {
@@ -460,6 +520,9 @@ public class OrganogramTests : PmsPageTest
         Assert.True((bool)empNode["hasBlueHeader"]!, "Employee card should have blue header (#3b82f6)");
     }
 
+    /// <summary>
+    /// [O4] Department heads have crown icon
+    /// </summary>
     [Fact]
     public async Task O4_Department_heads_have_crown_icon()
     {
@@ -503,6 +566,9 @@ public class OrganogramTests : PmsPageTest
             "Should find either department heads with crown or regular employees without crown");
     }
 
+    /// <summary>
+    /// [O6] Search results formatted correctly
+    /// </summary>
     [Fact]
     public async Task O6_Search_results_formatted_correctly()
     {
@@ -545,6 +611,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O11] Focus drill-down shows breadcrumbs
+    /// </summary>
     [Fact]
     public async Task O11_Focus_drill_down_shows_breadcrumbs()
     {
@@ -582,6 +651,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O12] Expand hierarchy shows children
+    /// </summary>
     [Fact]
     public async Task O12_Expand_hierarchy_shows_children()
     {
@@ -620,6 +692,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O13] Floating action icons appear on hover
+    /// </summary>
     [Fact]
     public async Task O13_Floating_action_icons_appear_on_hover()
     {
@@ -652,6 +727,9 @@ public class OrganogramTests : PmsPageTest
             "Floating action icons (magnifier + expand + chevron) should appear on hover");
     }
 
+    /// <summary>
+    /// [O15] Dashboard My Team links to organogram
+    /// </summary>
     [Fact]
     public async Task O15_Dashboard_my_team_links_to_organogram()
     {
@@ -675,6 +753,9 @@ public class OrganogramTests : PmsPageTest
         Assert.Contains("/organogram", Page.Url, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// [O21] Chart resizes when panel opens
+    /// </summary>
     [Fact]
     public async Task O21_Chart_resizes_when_panel_opens()
     {
@@ -718,6 +799,9 @@ public class OrganogramTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [O28] Selected node shows amber highlight
+    /// </summary>
     [Fact]
     public async Task O28_Selected_node_shows_amber_highlight()
     {
@@ -754,6 +838,9 @@ public class OrganogramTests : PmsPageTest
         Assert.Equal("none", highlight["pointerEvents"]?.ToString());
     }
 
+    /// <summary>
+    /// [O31] Clicked node positions near top of viewport
+    /// </summary>
     [Fact]
     public async Task O31_Clicked_node_positions_near_top_of_viewport()
     {
@@ -784,6 +871,9 @@ public class OrganogramTests : PmsPageTest
             $"Expected node near top of viewport (< 30%), but was at {position:P0}");
     }
 
+    /// <summary>
+    /// [O33] Native expand button hidden on cards
+    /// </summary>
     [Fact]
     public async Task O33_Native_expand_button_hidden_on_cards()
     {
@@ -817,6 +907,9 @@ public class OrganogramTests : PmsPageTest
         Assert.True(hiddenCorrectly, "Native d3-org-chart expand/collapse buttons or their content are still visible");
     }
 
+    /// <summary>
+    /// [OA4] Drag-and-drop enabled for HR Admin
+    /// </summary>
     [Fact]
     public async Task OA4_Drag_and_drop_enabled_for_hr_admin()
     {

@@ -14,8 +14,11 @@ public class ImportEngineTests
     private readonly IRepository<Department> _deptRepo = Substitute.For<IRepository<Department>>();
     private readonly IImportDataProvider _provider = Substitute.For<IImportDataProvider>();
 
+    /// <summary>
+    /// [IE4] Creates new employee when not found in existing records
+    /// </summary>
     [Fact]
-    public async Task Creates_new_employee_when_not_found()
+    public async Task IE4_Creates_new_employee_when_not_found()
     {
         _empRepo.GetAllAsync().Returns([]);
         _deptRepo.GetAllAsync().Returns([]);
@@ -31,8 +34,11 @@ public class ImportEngineTests
         await _empRepo.Received(1).AddAsync(Arg.Is<Employee>(e => e.FirstName == "Thandi"));
     }
 
+    /// <summary>
+    /// [IE3] Updates existing employee when data changed
+    /// </summary>
     [Fact]
-    public async Task Updates_existing_employee_when_data_changed()
+    public async Task IE3_Updates_existing_employee_when_data_changed()
     {
         var existing = new Employee
         {
@@ -53,8 +59,11 @@ public class ImportEngineTests
         Assert.Equal("Senior", existing.Title);
     }
 
+    /// <summary>
+    /// [DA1] Deactivates employee via status field
+    /// </summary>
     [Fact]
-    public async Task Deactivates_employee_via_status_field()
+    public async Task DA1_Deactivates_employee_via_status_field()
     {
         var existing = new Employee
         {
@@ -77,8 +86,11 @@ public class ImportEngineTests
 
     // --- FK Resolution: Department by name ---
 
+    /// <summary>
+    /// [FK1] Resolves department by name
+    /// </summary>
     [Fact]
-    public async Task Resolves_department_by_name()
+    public async Task FK1_Resolves_department_by_name()
     {
         var dept = new Department { Name = "Engineering" };
         _deptRepo.GetAllAsync().Returns([dept]);
@@ -96,8 +108,11 @@ public class ImportEngineTests
         await _empRepo.Received(1).AddAsync(Arg.Is<Employee>(e => e.DepartmentId == dept.Id));
     }
 
+    /// <summary>
+    /// [FK7] Unknown department name produces error
+    /// </summary>
     [Fact]
-    public async Task Unknown_department_name_produces_error()
+    public async Task FK7_Unknown_department_name_produces_error()
     {
         _deptRepo.GetAllAsync().Returns([]);
         _empRepo.GetAllAsync().Returns([]);
@@ -117,8 +132,11 @@ public class ImportEngineTests
         await _empRepo.Received(1).AddAsync(Arg.Is<Employee>(e => e.DepartmentId == null));
     }
 
+    /// <summary>
+    /// [FK5] Ambiguous department name produces error
+    /// </summary>
     [Fact]
-    public async Task Ambiguous_department_name_produces_error()
+    public async Task FK5_Ambiguous_department_name_produces_error()
     {
         var dept1 = new Department { Name = "Engineering" };
         var dept2 = new Department { Name = "Engineering" };
@@ -140,8 +158,11 @@ public class ImportEngineTests
 
     // --- FK Resolution: Manager by email ---
 
+    /// <summary>
+    /// [FK2] Resolves manager by email
+    /// </summary>
     [Fact]
-    public async Task Resolves_manager_by_email()
+    public async Task FK2_Resolves_manager_by_email()
     {
         var manager = new Employee { FirstName = "Jane", LastName = "Boss", Email = "jane@co.za" };
         _empRepo.GetAllAsync().Returns([manager]);
@@ -159,8 +180,11 @@ public class ImportEngineTests
         await _empRepo.Received(1).AddAsync(Arg.Is<Employee>(e => e.ManagerId == manager.Id));
     }
 
+    /// <summary>
+    /// [FK6] Unknown manager email produces error
+    /// </summary>
     [Fact]
-    public async Task Unknown_manager_email_produces_error()
+    public async Task FK6_Unknown_manager_email_produces_error()
     {
         _empRepo.GetAllAsync().Returns([]);
         _deptRepo.GetAllAsync().Returns([]);
@@ -180,8 +204,11 @@ public class ImportEngineTests
 
     // --- FK Resolution: Department head by email ---
 
+    /// <summary>
+    /// [FK3] Resolves head by email on department
+    /// </summary>
     [Fact]
-    public async Task Resolves_head_by_email_on_department()
+    public async Task FK3_Resolves_head_by_email_on_department()
     {
         var head = new Employee { FirstName = "Zara", LastName = "Head", Email = "zara@co.za" };
         _empRepo.GetAllAsync().Returns([head]);
@@ -201,6 +228,9 @@ public class ImportEngineTests
 
     // --- Cross-phase resolution ---
 
+    /// <summary>
+    /// [INTERNAL] Cross-phase: new dept available for employee FK resolution
+    /// </summary>
     [Fact]
     public async Task New_department_available_for_employee_resolution()
     {
@@ -225,8 +255,11 @@ public class ImportEngineTests
 
     // --- Record matching ---
 
+    /// <summary>
+    /// [RM1] Matches by id when present
+    /// </summary>
     [Fact]
-    public async Task Matches_by_id_when_present()
+    public async Task RM1_Matches_by_id_when_present()
     {
         var existing = new Employee
         {
@@ -247,8 +280,11 @@ public class ImportEngineTests
         Assert.Equal("Senior", existing.Title);
     }
 
+    /// <summary>
+    /// [RM2] Matches by sage id when no id
+    /// </summary>
     [Fact]
-    public async Task Matches_by_sage_id_when_no_id()
+    public async Task RM2_Matches_by_sage_id_when_no_id()
     {
         var existing = new Employee
         {
@@ -269,8 +305,11 @@ public class ImportEngineTests
         Assert.Equal("Senior", existing.Title);
     }
 
+    /// <summary>
+    /// [RM3] Creates new when no id or sage id
+    /// </summary>
     [Fact]
-    public async Task Creates_new_when_no_id_or_sage_id()
+    public async Task RM3_Creates_new_when_no_id_or_sage_id()
     {
         _empRepo.GetAllAsync().Returns([]);
         _deptRepo.GetAllAsync().Returns([]);
@@ -289,6 +328,9 @@ public class ImportEngineTests
 
     // --- Date handling ---
 
+    /// <summary>
+    /// [INTERNAL] HireDate comparison uses date-only (ignores time)
+    /// </summary>
     [Fact]
     public async Task HireDate_comparison_uses_date_only()
     {

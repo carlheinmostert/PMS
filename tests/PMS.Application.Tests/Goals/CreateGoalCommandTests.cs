@@ -13,8 +13,11 @@ public class CreateGoalCommandTests
     private readonly IRepository<Goal> _goalRepo = Substitute.For<IRepository<Goal>>();
     private readonly IRepository<Employee> _empRepo = Substitute.For<IRepository<Employee>>();
 
+    /// <summary>
+    /// [G2] Create new goal with key results via command
+    /// </summary>
     [Fact]
-    public async Task Creates_goal_with_key_results()
+    public async Task G2_Creates_goal_with_key_results()
     {
         var employeeId = Guid.NewGuid();
         _empRepo.GetByIdAsync(employeeId).Returns(new Employee { FirstName = "A", LastName = "B", Email = "a@b.com" });
@@ -38,8 +41,11 @@ public class CreateGoalCommandTests
         await _goalRepo.Received(1).AddAsync(Arg.Is<Goal>(g => g.KeyResults.Count == 1));
     }
 
+    /// <summary>
+    /// [A3] Missing employee returns error on goal create
+    /// </summary>
     [Fact]
-    public async Task Throws_when_employee_not_found()
+    public async Task A3_Throws_when_employee_not_found()
     {
         _empRepo.GetByIdAsync(Arg.Any<Guid>()).Returns((Employee?)null);
         var handler = new CreateGoalCommandHandler(_goalRepo, _empRepo, NullLogger<CreateGoalCommandHandler>.Instance);
@@ -52,6 +58,9 @@ public class CreateGoalCommandTests
             }, CancellationToken.None));
     }
 
+    /// <summary>
+    /// [INTERNAL] Boolean KR target clamped to 1 on create
+    /// </summary>
     [Fact]
     public async Task Create_goal_forces_boolean_kr_target_to_1()
     {

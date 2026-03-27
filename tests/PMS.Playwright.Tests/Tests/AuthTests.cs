@@ -9,6 +9,9 @@ public class AuthTests : PmsPageTest
 {
     public AuthTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [AA1] Login returns JWT with role claims
+    /// </summary>
     [Fact]
     public async Task AA1_Login_returns_jwt_with_role_claims()
     {
@@ -32,6 +35,9 @@ public class AuthTests : PmsPageTest
             "JWT payload should contain role claims");
     }
 
+    /// <summary>
+    /// [AA2] Role chips displayed in app bar
+    /// </summary>
     [Fact]
     public async Task AA2_Role_chips_displayed_in_app_bar()
     {
@@ -53,6 +59,9 @@ public class AuthTests : PmsPageTest
         Assert.True(hasRoleText, "App bar should display current user's role names");
     }
 
+    /// <summary>
+    /// [AA3] Clicking role chip switches active role
+    /// </summary>
     [Fact]
     public async Task AA3_Clicking_role_chip_switches_active_role()
     {
@@ -75,6 +84,9 @@ public class AuthTests : PmsPageTest
             "Role chip should remain visible after clicking");
     }
 
+    /// <summary>
+    /// [AA4] Active role persists across page reload
+    /// </summary>
     [Fact]
     public async Task AA4_Active_role_persists_across_page_reload()
     {
@@ -105,6 +117,9 @@ public class AuthTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [AA5] Clicking active chip again deactivates
+    /// </summary>
     [Fact]
     public async Task AA5_Clicking_active_chip_again_deactivates()
     {
@@ -130,6 +145,9 @@ public class AuthTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [AA6] HRAdmin role enables Sage field editing with override warning
+    /// </summary>
     [Fact]
     public async Task AA6_HrAdmin_role_enables_sage_field_editing_with_override_warning()
     {
@@ -147,6 +165,9 @@ public class AuthTests : PmsPageTest
         Assert.True(count > 0, "HR Admin should see Sage indicators when editing");
     }
 
+    /// <summary>
+    /// [AA7] Employee can edit own phone and preferred channel
+    /// </summary>
     [Fact]
     public async Task AA7_Employee_can_edit_own_phone_and_preferred_channel()
     {
@@ -175,6 +196,9 @@ public class AuthTests : PmsPageTest
         }
     }
 
+    /// <summary>
+    /// [AA8] Non-HRAdmin sees Sage fields read-only with label
+    /// </summary>
     [Fact]
     public async Task AA8_NonHrAdmin_sees_sage_fields_readonly_with_label()
     {

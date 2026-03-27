@@ -8,6 +8,9 @@ public class DashboardTests : PmsPageTest
 {
     public DashboardTests(PmsFixture fixture) : base(fixture) { }
 
+    /// <summary>
+    /// [D1] Dashboard shows KPI cards for Active Goals, Pending Reviews, Feedback Given, Action Items
+    /// </summary>
     [Fact]
     public async Task D1_Dashboard_shows_kpi_cards()
     {
@@ -30,6 +33,9 @@ public class DashboardTests : PmsPageTest
         Assert.Contains(titles, t => t.Contains("action"));
     }
 
+    /// <summary>
+    /// [D2] KPI cards show placeholder values when no data
+    /// </summary>
     [Fact]
     public async Task D2_Kpi_cards_show_placeholder_values()
     {
