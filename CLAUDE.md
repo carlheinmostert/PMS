@@ -97,7 +97,7 @@ When the user reports test feedback (e.g., "G2 works", "S1 is broken"), just ack
 
 The user will batch feedback across multiple messages, then say "update the acceptance criteria" when ready. Only investigate bugs when explicitly asked.
 
-Test & acceptance criteria: `docs/superpowers/plans/2026-03-19-pms-phase1-test-acceptance.md`
+Test & acceptance criteria (product-wide, grows across all phases): `docs/superpowers/plans/T1-2026-03-19-pms-phase1-test-acceptance.md`
 
 ## Active work
 
@@ -106,7 +106,7 @@ Test & acceptance criteria: `docs/superpowers/plans/2026-03-19-pms-phase1-test-a
 - WhatsApp channel live with interactive messages (reply buttons, list messages).
 - Global `[Authorize]` + role-based access deployed to all controllers.
 - BUG-3 fixed (goal filtering by role), BUG-4 was already fixed.
-- Specs: S1-S5, Plans: P1-P3, Test: T1 (all with number prefixes in filenames).
+- Specs: S1-S6, Plans: P1-P3, Test: T1 (single growing document, all phases). All with number prefixes in filenames.
 - WhatsApp testing requires Meta Cloud API test account + ngrok tunnel.
 - WhatsApp access token expires every 24 hours — regenerate in Meta dashboard.
 - 5 phases total. Only Phase 1 has a plan so far.

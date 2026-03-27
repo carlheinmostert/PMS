@@ -1,8 +1,10 @@
-# Phase 1: Test Matrix & Acceptance Criteria
+# Test Acceptance Criteria
 
-> **Companion to:** [Phase 1 Implementation Plan](P1-2026-03-19-pms-phase1-foundation-goals.md)
+> **Living document** -- this is the single acceptance criteria specification for the entire PMS product. It grows with each phase as new features are delivered. Sections are grouped by feature area (Goals, Reviews, Feedback, etc.), not by phase. Phase 1 criteria form the foundation; Phase 2+ criteria will be added as new sections or rows within existing sections.
 >
 > This document is a **test specification** -- it defines what to test and whether each criterion has automated coverage. It does not track pass/fail results or bug status. Test results are recorded in auto-generated test reports; bugs are tracked in git issues.
+>
+> **Companion to:** [Phase 1 Implementation Plan](P1-2026-03-19-pms-phase1-foundation-goals.md)
 
 ---
 

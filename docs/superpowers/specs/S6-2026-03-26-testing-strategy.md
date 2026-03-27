@@ -29,6 +29,7 @@
 |---------|------------|----------------------------------------------|
 | 1.0     | 2026-03-26 | Initial testing strategy specification        |
 | 1.1     | 2026-03-26 | Updated to reflect test reports as single source of truth for all results (automated + manual). T-documents simplified to pure specifications. |
+| 1.2     | 2026-03-27 | T1 is the single growing acceptance criteria document for all phases (not one T-document per phase). |
 
 ---
 
@@ -36,7 +37,7 @@
 
 [^ toc](#table-of-contents)
 
-The PMS testing strategy uses a tiered approach: fast unit/integration tests gate every commit, full E2E browser tests run nightly/on-demand, and manual verification covers channels that cannot be automated (WhatsApp real device, Excel visual formatting). Each test maps to acceptance criteria in phase-specific T-documents (T1, T2, etc.). An auto-generated test report bridges automated results with acceptance criteria.
+The PMS testing strategy uses a tiered approach: fast unit/integration tests gate every commit, full E2E browser tests run nightly/on-demand, and manual verification covers channels that cannot be automated (WhatsApp real device, Excel visual formatting). Each test maps to acceptance criteria in T1, the single living acceptance criteria document that grows across all phases. An auto-generated test report bridges automated results with acceptance criteria.
 
 ---
 
@@ -97,18 +98,21 @@ Current: 143 tests (133 passing, 10 UI assertion failures to fix)
 
 [^ toc](#table-of-contents)
 
-Each phase has its own T-document:
+**T1** is the single acceptance criteria document for the entire product. It is not phase-specific -- it grows as each phase delivers new features:
 
-- **T1**: Phase 1 (Foundation + Goals + WhatsApp)
-- **T2**: Phase 2 (Performance Reviews) -- future
-- **T3**: Phase 3 (Feedback + 360) -- future
+- **One document**: all criteria live in T1, not separate T2/T3 files
+- **Grouped by feature area**: sections are organized by domain (Goals, Reviews, Feedback, etc.), not by phase
+- **Phase tagging**: each criteria row can optionally note which phase introduced it
+- **Living document**: Phase 2 criteria are added to T1 as new sections or rows within existing sections
+- **Backward updates**: earlier phase criteria may be updated when later phases affect them (design-criteria sync)
+- **Report mapping**: the test report maps to T1 criteria IDs regardless of which phase introduced them
 
-T-documents are **pure specifications** that define WHAT to test and what "done" looks like. They do NOT track results -- results live exclusively in test reports. T-documents contain:
+T1 is a **pure specification** that defines WHAT to test and what "done" looks like. It does NOT track results -- results live exclusively in test reports. T1 contains:
 
 - Criteria ID and description
 - Automation type: Automated, Manual, or Pending
 
-They do NOT contain Status, Build, or Notes columns. The separation is deliberate: T-documents define the acceptance criteria; test reports show what actually happened.
+It does NOT contain Status, Build, or Notes columns. The separation is deliberate: T1 defines the acceptance criteria; test reports show what actually happened.
 
 Format:
 
@@ -181,7 +185,7 @@ Format:
 
 [^ toc](#table-of-contents)
 
-Tests map to T-document criteria via naming:
+Tests map to T1 criteria via naming:
 
 - `L1_Login_stores_jwt_in_localStorage` maps to criteria `L1`
 - `WA_PIN_setup_with_welcoming_prompt` maps to criteria `WA-PIN`
@@ -265,7 +269,7 @@ Tier 1 blocks merge. Tier 2 runs nightly and reports failures. Manual items trac
 2. **No flaky tests**: if a test is flaky, fix it or move it to Tier 2
 3. **Every new code has tests**: no feature or bugfix without corresponding test coverage
 4. **ILogger everywhere**: test failures should have clear log context
-5. **Tests map to criteria**: every automated test references a T-document criteria ID
+5. **Tests map to criteria**: every automated test references a T1 criteria ID
 6. **Progressive automation**: manual items are candidates for future automation
-7. **Reports are the single source of truth**: test runs generate reports with automated results; users update manual results in the same report. T-documents are pure specs defining what to test.
+7. **Reports are the single source of truth**: test runs generate reports with automated results; users update manual results in the same report. T1 is the pure spec defining what to test.
 8. **Design-criteria sync**: every design or code change must identify which acceptance criteria are contradicted (update/remove them) and which new criteria are needed (create them + matching tests). No code ships without corresponding criteria and test coverage.
